@@ -1,448 +1,115 @@
-import { faCamera, faXmark } from "@fortawesome/free-solid-svg-icons";
+import { faEye } from "@fortawesome/free-regular-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { useEffect, useRef, useState } from "react";
-import { deleteFreePost, submitFreePost } from "../../api/free";
-import { deleteNotice, submitNotice } from "../../api/notice";
-import { deleteReport, submitReport, updateStatus } from "../../api/report";
+import { useState } from "react";
+import Markdown from "react-markdown";
+import { deleteBoardPost, resolveBoardImageUrl, updateReportStatus } from "../../api/board";
 import { BOARD_TYPE, POST_FORM_MODE } from "../../constants/board";
 import { REPORT_TYPE_MAP, STATUS_LABEL_MAP } from "../../constants/report";
+import { useModal } from "../../context/ModalContext";
 import { useErrorHandler } from "../../hooks/useErrorHandler";
-import ColorButton from "../common/ColorButton";
 import Dropdown from "../common/Dropdown";
 import Loading from "../common/Loading";
+import BoardComments from "./BoardComments";
+import BoardPostForm from "./BoardPostForm";
+import BoardTime from "./BoardTime";
+import { boardMarkdown } from "./boardMarkdown.mjs";
 
-const MAX_TITLE_LENGTH = 50;
-const MAX_LENGTH = 2000;
-const MAX_IMAGES = 6;
-const ALLOWED_EXTENSIONS = ["jpg", "jpeg", "png", "gif", "webp", "bmp"];
-const ALLOWED_MIME_TYPES = [
-  "image/jpeg",
-  "image/png",
-  "image/gif",
-  "image/webp",
-  "image/bmp",
-];
-
-export default function BoardPost({
-  user,
-  formMode,
-  setFormMode,
-  boardType,
-  onClose,
-  openModal,
-  openConfirm,
-  post,
-}) {
-  const fileInputRef = useRef(null);
-  const typeRef = useRef(null);
-  const statusRef = useRef(null);
-
-  const [title, setTitle] = useState("");
-  const [content, setContent] = useState("");
-  const [serverImages, setServerImages] = useState([]);
-  const [newImages, setNewImages] = useState([]);
-  const [isLoading, setIsLoading] = useState(false);
-
-  const isReadOnly = formMode === POST_FORM_MODE.VIEW;
-  const isWriter = user?.id === post?.userId;
-  const isReport = boardType === BOARD_TYPE.REPORT;
-  const isAdmin = user.role === "admin";
+export default function BoardPost({ user, formMode, setFormMode, boardType, onClose, detailAction, viewCount, post }) {
+  const { openModal, openConfirm } = useModal();
   const handleError = useErrorHandler();
+  const [isLoading, setIsLoading] = useState(false);
+  const [currentStatus, setCurrentStatus] = useState(post?.status);
+  const [nextStatus, setNextStatus] = useState(post?.status);
+  const [savingStatus, setSavingStatus] = useState(false);
+  const isWriter = Boolean(user?.id && user.id === post?.userId);
+  const isReport = boardType === BOARD_TYPE.REPORT;
+  const isAdmin = user?.role === "admin";
+  const canDelete = isAdmin || (boardType !== BOARD_TYPE.NOTICE && isWriter);
 
-  useEffect(() => {
-    if (post) {
-      setTitle(post.title || "");
-      setContent(post.content || "");
-      setServerImages(post.images || []);
-      setNewImages([]);
-
-      if (isReport) {
-        if (typeRef.current) {
-          typeRef.current.value = post.type || Object.keys(REPORT_TYPE_MAP)[0];
-        }
-        if (statusRef.current) {
-          statusRef.current.value =
-            post.status || Object.keys(STATUS_LABEL_MAP)[0];
-        }
+  function confirmDelete() {
+    openConfirm("게시글을 삭제할까요?", "삭제한 게시글은 되돌릴 수 없어요.", async () => {
+      if (!canDelete || isLoading) return;
+      setIsLoading(true);
+      try {
+        await deleteBoardPost(boardType, post.id);
+        onClose();
+      } catch (error) {
+        handleError(error);
+      } finally {
+        setIsLoading(false);
       }
-    }
-  }, [formMode, post]);
-
-  // 이미지 유효성 검사
-  function isValidImage(file) {
-    const ext = file.name.split(".").pop().toLowerCase();
-    if (!ALLOWED_EXTENSIONS.includes(ext)) {
-      openModal(`허용하지 않는 파일 확장자입니다: ${file.name}`);
-      return false;
-    }
-    if (!ALLOWED_MIME_TYPES.includes(file.type)) {
-      openModal(`허용하지 않는 파일 형식입니다: ${file.name}`);
-      return false;
-    }
-    return true;
-  }
-
-  // 이미지 선택
-  function handleImageSelect(e) {
-    const selectedFiles = Array.from(e.target.files);
-    let updatedImages = [...newImages];
-
-    for (const file of selectedFiles) {
-      if (!isValidImage(file)) continue;
-      updatedImages.push(file);
-      if (serverImages.length + updatedImages.length > MAX_IMAGES) {
-        openModal(`최대 ${MAX_IMAGES}장까지만 업로드할 수 있습니다.`);
-        updatedImages = updatedImages.slice(
-          0,
-          MAX_IMAGES - serverImages.length
-        );
-        break;
-      }
-    }
-
-    setNewImages(updatedImages);
-    e.target.value = "";
-  }
-
-  // 기존 이미지 삭제
-  function handleRemoveServerImage(index) {
-    setServerImages((prev) => prev.filter((_, i) => i !== index));
-  }
-
-  // 새로 추가된 이미지 삭제
-  function handleRemoveNewImage(index) {
-    setNewImages((prev) => {
-      URL.revokeObjectURL(prev[index].url);
-      return prev.filter((_, i) => i !== index);
     });
   }
 
-  // Input 유효성 검사
-  function validateInputs() {
-    if (!title.trim()) {
-      openModal("제목을 입력해주세요.");
-      return false;
-    }
-    if (!content.trim()) {
-      openModal("내용을 입력해주세요.");
-      return false;
-    }
-    return true;
-  }
-
-  // 게시글 등록
-  async function handleSubmitPost() {
-    if (!validateInputs()) return;
-    setIsLoading(true);
+  async function handleUpdateStatus() {
+    if (savingStatus || currentStatus === nextStatus) return;
+    setSavingStatus(true);
     try {
-      switch (boardType) {
-        case BOARD_TYPE.NOTICE:
-          await submitNotice({
-            userId: user.id,
-            title,
-            content,
-            serverImages,
-            newImages,
-            postId: post?.id,
-            mode: formMode,
-          });
-          break;
-        case BOARD_TYPE.FREE:
-          await submitFreePost({
-            userId: user.id,
-            title,
-            content,
-            serverImages,
-            newImages,
-            postId: post?.id,
-            mode: formMode,
-          });
-          break;
-        case BOARD_TYPE.REPORT:
-          const type = typeRef.current.value;
-          await submitReport({
-            userId: user.id,
-            type,
-            title,
-            content,
-            serverImages,
-            newImages,
-            postId: post?.id,
-            mode: formMode,
-          });
-          break;
-      }
-      onClose();
-    } catch (error) {
-      handleError(error);
-    } finally {
-      setIsLoading(false);
-    }
-  }
-
-  // 게시글 삭제
-  async function handleDeletePost() {
-    openConfirm(
-      "정말로 삭제하시겠습니까?",
-      "한번 삭제한 게시글은 되돌릴 수 없습니다.",
-      async () => {
-        setIsLoading(true);
-        try {
-          if (!isWriter && !isAdmin) return;
-          const id = post.id;
-          switch (boardType) {
-            case BOARD_TYPE.NOTICE:
-              await deleteNotice(id);
-              break;
-            case BOARD_TYPE.FREE:
-              await deleteFreePost(id);
-              break;
-            case BOARD_TYPE.REPORT:
-              await deleteReport(id);
-              break;
-          }
-          onClose();
-        } catch (error) {
-          handleError(error);
-        } finally {
-          setIsLoading(false);
-        }
-      }
-    );
-  }
-
-  // 편집
-  async function handleEditPost() {
-    setFormMode(POST_FORM_MODE.EDIT);
-  }
-
-  // 편집 취소
-  function handleEditCancelPost() {
-    setFormMode(POST_FORM_MODE.VIEW);
-  }
-
-  // 게시글 진행상태 변경
-  const handleUpdateStatus = async () => {
-    try {
-      await updateStatus(post.id, statusRef.current.value);
+      await updateReportStatus(post.id, nextStatus);
+      setCurrentStatus(nextStatus);
       openModal("변경이 완료되었습니다.");
     } catch (error) {
       handleError(error);
+    } finally {
+      setSavingStatus(false);
     }
-  };
+  }
+
+  if (formMode !== POST_FORM_MODE.VIEW) {
+    const editing = formMode === POST_FORM_MODE.EDIT;
+    return <BoardPostForm board={boardType} post={editing ? post : null} onSave={onClose}
+      onCancel={editing ? () => setFormMode(POST_FORM_MODE.VIEW) : onClose} />;
+  }
 
   return (
-    <div className="flex flex-col p-5">
-      <div className="border-b border-mapl-slate">
-        {isReport && isReadOnly && isAdmin && (
-          <FormRow label="진행상태">
-            <div className="flex w-full gap-2">
-                <Dropdown
-                  ref={statusRef}
-                  className="flex-grow h-12"
-                  aria-label="진행상태"
-                  defaultValue={Object.keys(STATUS_LABEL_MAP)[0]}
-                >
-                  {Object.entries(STATUS_LABEL_MAP).map(([key, label]) => (
-                    <option key={key} value={key}>
-                      {label}
-                    </option>
-                  ))}
-                </Dropdown>
-              <div className="h-12">
-                <button
-                  className="h-full py-3 text-white rounded cursor-pointer px-7 bg-deep-green"
-                  onClick={handleUpdateStatus}
-                >
-                  변경
-                </button>
-              </div>
+    <div className="board-post">
+      <article className="board-post-article">
+        <header className="board-post-heading">
+          <div className="board-post-title-row">
+            <h1 id="board-heading">{post.title}</h1>
+            {detailAction || (post.pinned && <span className="board-pinned-label">고정 공지</span>)}
+          </div>
+          <div className="board-post-meta">
+            <div className="board-post-byline">
+              {post.name && <span>{post.name}</span>}
+              {post.createdAt && <BoardTime value={post.createdAt} exact />}
             </div>
-          </FormRow>
-        )}
-        {isReport && (
-          <FormRow label="유형">
-              <Dropdown
-                ref={typeRef}
-                className="w-full h-12"
-                aria-label="오류 유형"
-                defaultValue={Object.keys(REPORT_TYPE_MAP)[0]}
-                disabled={isReadOnly}
-              >
-                {Object.entries(REPORT_TYPE_MAP).map(([key, label]) => (
-                  <option key={key} value={key}>
-                    {label}
-                  </option>
-                ))}
-              </Dropdown>
-          </FormRow>
-        )}
-
-        <FormRow label="제목">
-          <input
-            type="text"
-            className="w-full h-12 px-3 border rounded border-mapl-slate"
-            placeholder="제목을 입력해주세요."
-            value={title}
-            onChange={(e) => {
-              if (e.target.value.length <= MAX_TITLE_LENGTH) {
-                setTitle(e.target.value);
-              }
-            }}
-            readOnly={isReadOnly}
-          />
-        </FormRow>
-
-        <FormRow label="내용" isTextarea>
-          <textarea
-            className="w-full p-3 border rounded border-mapl-slate h-[400px] resize-none"
-            placeholder="내용을 자세히 작성할수록 개선에 도움이됩니다."
-            value={content}
-            onChange={(e) => {
-              if (e.target.value.length <= MAX_LENGTH)
-                setContent(e.target.value);
-            }}
-            readOnly={isReadOnly}
-          />
-          <div className="text-sm text-right text-gray-500">
-            {content.length} / {MAX_LENGTH}
+            {!isReport && <span className="board-post-views">
+              <FontAwesomeIcon icon={faEye} aria-hidden="true" />
+              <span>조회</span>
+              <span>{(viewCount ?? 0).toLocaleString("ko-KR")}</span>
+            </span>}
           </div>
-        </FormRow>
-
-        <FormRow label="">
-          <div className="flex w-full gap-8">
-            {/* 기존 서버 이미지 */}
-            {serverImages.map((imgPath, idx) => (
-              <div
-                key={`server-${idx}`}
-                className="relative w-20 h-20 overflow-hidden border rounded border-mapl-slate"
-              >
-                <ImageViewer
-                  src={imgPath}
-                  alt={`서버이미지-${idx}`}
-                  readOnly={isReadOnly}
-                />
-
-                {!isReadOnly && (
-                  <button
-                    className="absolute top-0 right-0 flex items-center justify-center w-5 h-5 bg-gray-500 rounded-full hover:cursor-pointer"
-                    onClick={() => handleRemoveServerImage(idx)}
-                    type="button"
-                  >
-                    <FontAwesomeIcon icon={faXmark} color="white" />
-                  </button>
-                )}
-              </div>
-            ))}
-
-            {/* 새로 추가된 이미지 */}
-            {newImages.map((img, idx) => (
-              <div
-                key={`local-${idx}`}
-                className="relative w-20 h-20 overflow-hidden border rounded border-mapl-slate"
-              >
-                <img
-                  src={URL.createObjectURL(img)}
-                  alt={`preview-${idx}`}
-                  className="object-cover w-full h-full"
-                />
-                <button
-                  className="absolute top-0 right-0 flex items-center justify-center w-5 h-5 bg-gray-500 rounded-full hover:cursor-pointer"
-                  onClick={() => handleRemoveNewImage(idx)}
-                  type="button"
-                >
-                  <FontAwesomeIcon icon={faXmark} color="white" />
-                </button>
-              </div>
-            ))}
-
-            {!isReadOnly &&
-              serverImages.length + newImages.length < MAX_IMAGES && (
-                <div
-                  className="flex items-center justify-center w-20 h-20 border rounded border-mapl-slate hover:cursor-pointer"
-                  onClick={() => fileInputRef.current.click()}
-                  role="button"
-                  tabIndex={0}
-                >
-                  <FontAwesomeIcon icon={faCamera} color="#666" size="xl" />
-                </div>
-              )}
-            <input
-              type="file"
-              accept=".jpg,.jpeg,.png,.gif,.webp,.bmp"
-              ref={fileInputRef}
-              className="hidden"
-              onChange={handleImageSelect}
-              multiple
-            />
-          </div>
-        </FormRow>
-      </div>
-
-      {/* 버튼 영역 */}
-      <div className="flex items-center justify-center mt-7">
-        {formMode === POST_FORM_MODE.VIEW && (
-          <>
-            {isWriter && (
-              <ColorButton text="편집" onClick={handleEditPost} color="green" />
-            )}
-            <ColorButton text="목록" onClick={onClose} />
-            {(isWriter || isAdmin) && (
-              <ColorButton text="삭제" onClick={handleDeletePost} color="red" />
-            )}
-          </>
-        )}
-        {formMode === POST_FORM_MODE.CREATE && (
-          <>
-            <ColorButton text="목록" onClick={onClose} />
-            <ColorButton text="등록" onClick={handleSubmitPost} color="green" />
-          </>
-        )}
-        {formMode === POST_FORM_MODE.EDIT && (
-          <>
-            <ColorButton text="취소" onClick={handleEditCancelPost} />
-            <ColorButton text="등록" onClick={handleSubmitPost} color="green" />
-          </>
-        )}
-      </div>
+          {isReport && <div className="board-post-classification">
+            <div className="board-post-tags">
+              <span className="board-status" aria-label={`분류: ${REPORT_TYPE_MAP[post.type] ?? "기타"}`}>{REPORT_TYPE_MAP[post.type] ?? "기타"}</span>
+              <span className="board-status" data-status={currentStatus}>{STATUS_LABEL_MAP[currentStatus] ?? "—"}</span>
+            </div>
+            {isAdmin && <div className="board-post-status-control">
+                <Dropdown compact aria-label="처리 상태 변경" value={nextStatus} disabled={savingStatus} onChange={(event) => setNextStatus(event.target.value)}>
+                  {Object.entries(STATUS_LABEL_MAP).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+                </Dropdown>
+                <button type="button" className="mapl-button" disabled={savingStatus || nextStatus === currentStatus} onClick={handleUpdateStatus}>저장</button>
+            </div>}
+          </div>}
+        </header>
+        <div className="board-post-body board-post-markdown">
+          <Markdown skipHtml allowedElements={["p", "strong", "em", "ul", "ol", "li", "br", "img"]} unwrapDisallowed
+            components={{ img: ({ src, alt }) => post.images?.includes(src)
+              ? <img className="board-inline-image" src={resolveBoardImageUrl(src)} alt={alt ?? ""} loading="lazy" />
+              : null }}>
+            {boardMarkdown(post)}
+          </Markdown>
+        </div>
+      </article>
+      {(isReport || boardType === BOARD_TYPE.FREE) &&
+        <BoardComments key={`${user?.id ?? "guest"}:${user?.role ?? ""}`} board={boardType} post={post} user={user} />}
+      <footer className="board-post-actions">
+        <button type="button" className="mapl-button mapl-button-outline" onClick={onClose}>목록</button>
+        {isWriter && <button type="button" className="mapl-button" onClick={() => setFormMode(POST_FORM_MODE.EDIT)}>편집</button>}
+        {canDelete && <button type="button" className="mapl-button mapl-button-outline board-post-delete" onClick={confirmDelete}>삭제</button>}
+      </footer>
       {isLoading && <Loading label="처리 중" />}
     </div>
-  );
-}
-
-function FormRow({ label, children, isTextarea = false }) {
-  return (
-    <div className="flex justify-center mb-5">
-      <label
-        className={`flex items-${
-          isTextarea ? "start pt-2" : "center"
-        } font-medium w-28`}
-      >
-        {label}
-      </label>
-      <div className="w-full">{children}</div>
-    </div>
-  );
-}
-
-function ImageViewer({ src, alt, readOnly }) {
-  const fullSrc = src.startsWith("http")
-    ? src
-    : `${import.meta.env.VITE_API_URL}${src}`;
-
-  return readOnly ? (
-    <a href={fullSrc} target="_blank" rel="noopener noreferrer">
-      <img
-        src={fullSrc}
-        alt={alt}
-        className="object-cover w-full h-full cursor-pointer"
-      />
-    </a>
-  ) : (
-    <img
-      src={fullSrc}
-      alt={alt}
-      className="object-cover w-full h-full cursor-default"
-    />
   );
 }
