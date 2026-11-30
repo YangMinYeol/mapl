@@ -7,10 +7,10 @@ import {
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 
 export default function Paging({ currentPage, totalPages, onPageChange }) {
-  if (totalPages === 0) return null;
+  if (totalPages < 2) return null;
 
   const MAX_PAGES = 5;
-  const startPage = Math.max(1, currentPage - Math.floor(MAX_PAGES / 2));
+  const startPage = Math.max(1, Math.min(totalPages - MAX_PAGES + 1, currentPage - Math.floor(MAX_PAGES / 2)));
   const endPage = Math.min(totalPages, startPage + MAX_PAGES - 1);
   const pageNumbers = [];
 
@@ -18,33 +18,30 @@ export default function Paging({ currentPage, totalPages, onPageChange }) {
     pageNumbers.push(i);
   }
 
-  const totalButtons = pageNumbers.length + 4;
-  const buttonWidth = 32;
-  const totalWidth = buttonWidth * totalButtons;
-
   return (
-    <div
-      className="flex h-8 border divide-x border-mapl-slate divide-mapl-slate"
-      style={{ width: `${totalWidth}px` }}
-    >
+    <div className="flex flex-wrap items-center justify-center gap-1">
       {/* 처음 페이지 */}
       <PageButton
         icon={faAnglesLeft}
+        label="첫 페이지"
         disabled={currentPage === 1}
         onClick={() => onPageChange(1)}
       />
       {/* 이전 페이지 */}
       <PageButton
         icon={faAngleLeft}
+        label="이전 페이지"
         disabled={currentPage === 1}
         onClick={() => onPageChange(currentPage - 1)}
       />
       {pageNumbers.map((num) => (
         <button
           key={num}
+          type="button"
+          aria-current={currentPage === num ? "page" : undefined}
           onClick={() => onPageChange(num)}
-          className={`flex items-center justify-center w-8 hover:bg-gray-100 hover:cursor-pointer
-          ${currentPage === num && "bg-gray-100"}`}
+          className={`grid h-8 min-w-7 place-items-center rounded-md px-1 text-xs tabular-nums cursor-pointer
+          ${currentPage === num ? "bg-deep-green font-semibold text-white" : "text-deep-green hover:bg-[#eef5f1]"}`}
         >
           {num}
         </button>
@@ -52,12 +49,14 @@ export default function Paging({ currentPage, totalPages, onPageChange }) {
       {/* 다음 페이지 */}
       <PageButton
         icon={faAngleRight}
+        label="다음 페이지"
         disabled={currentPage === totalPages}
         onClick={() => onPageChange(currentPage + 1)}
       />
       {/* 마지막 페이지 */}
       <PageButton
         icon={faAnglesRight}
+        label="마지막 페이지"
         disabled={currentPage === totalPages}
         onClick={() => onPageChange(totalPages)}
       />
@@ -65,12 +64,14 @@ export default function Paging({ currentPage, totalPages, onPageChange }) {
   );
 }
 
-function PageButton({ icon, onClick, disabled }) {
+function PageButton({ icon, label, onClick, disabled }) {
   return (
     <button
+      type="button"
+      aria-label={label}
       onClick={onClick}
       disabled={disabled}
-      className="flex items-center justify-center w-8 hover:bg-gray-100 hover:cursor-pointer"
+      className="grid h-8 w-7 place-items-center rounded-md text-deep-green enabled:cursor-pointer enabled:hover:bg-[#eef5f1] disabled:opacity-35"
     >
       <FontAwesomeIcon icon={icon} size="xs" />
     </button>

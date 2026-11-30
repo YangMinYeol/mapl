@@ -6,6 +6,16 @@
   --color-mapl-slate: #ddd;
 }
 
+:root {
+  --mapl-scrollbar-thumb: #80a993;
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  :root { scrollbar-color: var(--mapl-scrollbar-thumb) transparent; }
+}
+
+::-webkit-scrollbar-thumb { background-color: var(--mapl-scrollbar-thumb); }
+
 body {
   --dashboard-row-hover: #f4f8f5;
   font-family: "Pretendard", "Noto Sans KR", sans-serif;
@@ -27,7 +37,6 @@ code {
 
 .dashboard-main-content::-webkit-scrollbar-thumb,
 .dashboard-sub-content::-webkit-scrollbar-thumb {
-  background-color: #173836;
   border-radius: 10px;
 }
 

@@ -1,5 +1,6 @@
 const db = require("../db");
-const { cloudinary } = require("../middleware/multer");
+const getBoardList = require("./boardList");
+const { withBoardTransaction, readBoardImages, insertBoardImages, syncBoardImages, cleanBoardImageFiles } = require("../util/boardImageStorage");
 
 function mapNoticeRow(row) {
   return {
@@ -8,185 +9,84 @@ function mapNoticeRow(row) {
     name: row.name,
     title: row.title,
     content: row.content,
+    contentFormat: row.content_format,
     createdAt: row.created_at,
     images: row.image_paths || [],
+    pinned: row.is_pinned,
+    viewCount: row.view_count,
   };
 }
 
 // 공지사항 목록 가져오기
-async function getNoticeBoardList(page) {
-  const query = `
-    SELECT
-      n.*,
-      u.name,
-      COALESCE(array_agg(ni.url) FILTER (WHERE ni.url IS NOT NULL), '{}') AS image_paths
-    FROM notice n
-    LEFT JOIN notice_image ni ON n.id = ni.notice_id
-    LEFT JOIN users u ON n.user_id = u.id
-    GROUP BY n.id, u.name
-    ORDER BY n.id DESC, n.created_at DESC
-    LIMIT 15 OFFSET ($1 - 1) * 15
-  `;
-
-  const result = await db.query(query, [page]);
-  const posts = result.rows.map(mapNoticeRow);
-
-  // 전체 게시글 수 가져오기
-  const countQuery = `SELECT COUNT(*) FROM notice`;
-  const countResult = await db.query(countQuery);
-  const totalCount = parseInt(countResult.rows[0].count, 10);
-
-  return { posts, totalCount };
+async function getNoticeBoardList(query) {
+  return getBoardList("notice", query, mapNoticeRow);
 }
 
 // 공지사항 게시글 등록
-async function addNoticeWithImages({ userId, title, content, images }) {
-  const client = await db.connect();
-  try {
-    await client.query("BEGIN");
+async function addNoticeWithImages({ userId, title, content, contentFormat = "plain", pinned, images }) {
+  return withBoardTransaction(async (client) => {
 
-    const insertNoticeQuery = `
-      INSERT INTO notice (user_id, title, content)
-      VALUES ($1, $2, $3)
-      RETURNING id
-    `;
-    const noticeResult = await client.query(insertNoticeQuery, [
-      userId,
-      title,
-      content,
-    ]);
+    const noticeResult = pinned === undefined
+      ? await client.query(
+        "INSERT INTO notice (user_id, title, content, content_format) VALUES ($1, $2, $3, $4) RETURNING id",
+        [userId, title, content, contentFormat]
+      )
+      : await client.query(
+        "INSERT INTO notice (user_id, title, content, is_pinned, content_format) VALUES ($1, $2, $3, $4, $5) RETURNING id",
+        [userId, title, content, pinned, contentFormat]
+      );
     const noticeId = noticeResult.rows[0].id;
 
-    if (images && images.length > 0) {
-      const insertImageQuery = `
-        INSERT INTO notice_image (notice_id, url)
-        VALUES ${images.map((_, i) => `($1, $${i + 2})`).join(", ")}
-      `;
+    await insertBoardImages(client, "notice", noticeId, images);
 
-      const imagePaths = images.map((file) => file.path);
-      await client.query(insertImageQuery, [noticeId, ...imagePaths]);
-    }
-
-    await client.query("COMMIT");
     return noticeId;
-  } catch (error) {
-    await client.query("ROLLBACK");
-    throw error;
-  } finally {
-    client.release();
-  }
-}
-
-// Cloudinary public_id 추출 함수
-function getPublicIdFromUrl(url) {
-  const match = url.match(/\/([^\/]+\/[^\/]+)\.\w+$/);
-  return match ? match[1] : null;
+  });
 }
 
 async function updateNoticeWithImages({
   noticeId,
-  userId,
   title,
   content,
+  contentFormat = "plain",
+  pinned,
   serverImages,
   newImages,
 }) {
-  const client = await db.connect();
-  try {
-    await client.query("BEGIN");
+  const removed = await withBoardTransaction(async (client) => {
+    const post = await client.query("SELECT id FROM notice WHERE id = $1 FOR UPDATE", [noticeId]);
+    if (!post.rows.length) return null;
 
     // 게시글 수정
-    const updateNoticeQuery = `
-      UPDATE notice
-      SET user_id = $1, title = $2, content = $3
-      WHERE id = $4
-    `;
-    await client.query(updateNoticeQuery, [userId, title, content, noticeId]);
-
-    // 기존 이미지 삭제 (남겨둔 서버 이미지 외 나머지 삭제)
-    const selectQuery = `SELECT url FROM notice_image WHERE notice_id = $1`;
-    const existing = await client.query(selectQuery, [noticeId]);
-    const existingImages = existing.rows.map((row) => row.url);
-
-    const imagesToDelete = existingImages.filter(
-      (url) => !serverImages.includes(url)
-    );
-
-    // Cloudinary에서 이미지 삭제
-    if (imagesToDelete.length > 0) {
-      for (const imageUrl of imagesToDelete) {
-        const publicId = getPublicIdFromUrl(imageUrl);
-        if (publicId) {
-          try {
-            await cloudinary.uploader.destroy(publicId);
-            console.log(`Cloudinary 이미지 삭제 성공: ${publicId}`);
-          } catch (error) {
-            console.error(`Cloudinary 이미지 삭제 실패: ${publicId}`, error);
-          }
-        }
-      }
-
-      const deleteQuery = `
-        DELETE FROM notice_image 
-        WHERE notice_id = $1 AND url = ANY($2)
-      `;
-      await client.query(deleteQuery, [noticeId, imagesToDelete]);
+    if (pinned === undefined) {
+      await client.query("UPDATE notice SET title = $2, content = $3, content_format = $4 WHERE id = $1", [noticeId, title, content, contentFormat]);
+    } else {
+      await client.query(
+        "UPDATE notice SET title = $2, content = $3, is_pinned = $4, content_format = $5 WHERE id = $1",
+        [noticeId, title, content, pinned, contentFormat]
+      );
     }
 
-    // 새 이미지 삽입
-    if (newImages.length > 0) {
-      const insertQuery = `
-        INSERT INTO notice_image (notice_id, url)
-        VALUES ${newImages.map((_, i) => `($1, $${i + 2})`).join(", ")}
-      `;
-      const newImagePaths = newImages.map((file) => file.path);
-      await client.query(insertQuery, [noticeId, ...newImagePaths]);
-    }
-
-    await client.query("COMMIT");
-  } catch (error) {
-    await client.query("ROLLBACK");
-    throw error;
-  } finally {
-    client.release();
-  }
+    return syncBoardImages(client, "notice", noticeId, serverImages, newImages);
+  });
+  if (!removed) return false;
+  await cleanBoardImageFiles(removed);
+  return true;
 }
 
 // 공지사항 게시글 삭제
 async function deleteNotice(noticeId) {
-  const client = await db.connect();
-  try {
-    await client.query("BEGIN");
+  const imageUrls = await withBoardTransaction(async (client) => {
+    await client.query("SELECT id FROM notice WHERE id = $1 FOR UPDATE", [noticeId]);
 
-    // 삭제 전 이미지 목록 조회
-    const selectQuery = `SELECT url FROM notice_image WHERE notice_id = $1`;
-    const result = await client.query(selectQuery, [noticeId]);
-    const imageUrls = result.rows.map((row) => row.url);
-
-    // Cloudinary에서 이미지 삭제
-    for (const imageUrl of imageUrls) {
-      const publicId = getPublicIdFromUrl(imageUrl);
-      if (publicId) {
-        try {
-          await cloudinary.uploader.destroy(publicId);
-          console.log(`Cloudinary 이미지 삭제 성공: ${publicId}`);
-        } catch (error) {
-          console.error(`Cloudinary 이미지 삭제 실패: ${publicId}`, error);
-        }
-      }
-    }
+    const urls = await readBoardImages(client, "notice", noticeId);
 
     // DB에서 게시글 삭제 (CASCADE로 이미지도 삭제)
     const deleteQuery = `DELETE FROM notice WHERE id = $1`;
     await client.query(deleteQuery, [noticeId]);
 
-    await client.query("COMMIT");
-  } catch (error) {
-    await client.query("ROLLBACK");
-    throw error;
-  } finally {
-    client.release();
-  }
+    return urls;
+  });
+  await cleanBoardImageFiles(imageUrls);
 }
 
 module.exports = {

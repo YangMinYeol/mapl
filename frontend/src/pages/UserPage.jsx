@@ -16,9 +16,9 @@ export default function UserPage() {
   if (!user) return <Navigate to="/login" replace />;
 
   return (
-    <div className="account-page mx-auto grid w-full max-w-[1200px] items-start gap-3 px-3 py-4 md:grid-cols-[190px_minmax(0,1fr)] md:gap-5 md:px-5 md:py-8 lg:grid-cols-[280px_minmax(0,1fr)]">
+    <div className="account-page">
       <UserSidebar selectedItem={selectedItem} />
-      <div className="account-content min-w-0">
+      <div className="account-content">
         <Routes>
           <Route path="accountbook/category" element={<AccountBookCategory />} />
           <Route element={

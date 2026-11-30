@@ -1,11 +1,37 @@
+const resolveBoardImages = require("../util/boardInlineImages");
+const { BoardImageError } = resolveBoardImages;
+const { cleanBoardImageFiles } = require("../util/boardImageStorage");
 const reportModel = require("../model/reportModel");
+const db = require("../db");
+const reportStatuses = new Set(["open", "in_progress", "closed", "no_plan"]);
+
+function requireReportAccess({ allowAdmin = false } = {}) {
+  return async (req, res, next) => {
+    const { id } = req.params;
+    if (!/^\d{1,10}$/.test(id) || Number(id) < 1 || Number(id) > 2147483647) {
+      return res.status(400).json({ message: "게시글 번호가 올바르지 않아요." });
+    }
+    try {
+      const { rows: [post] } = await db.query(
+        "SELECT p.user_id = u.id AS author, u.role FROM report p LEFT JOIN users u ON u.id = $2 WHERE p.id = $1",
+        [id, req.user.id]
+      );
+      if (!post) return res.status(404).json({ message: "게시글을 찾을 수 없어요." });
+      if (!post.author && !(allowAdmin && post.role === "admin")) {
+        return res.status(403).json({ message: "게시글을 변경할 권한이 없어요." });
+      }
+      return next();
+    } catch (error) {
+      return next(error);
+    }
+  };
+}
 
 // 오류 보고 게시글 목록 불러오기
 async function getReportBoardList(req, res) {
-  const { page } = req.query;
 
   try {
-    const result = await reportModel.getReportBoardList(page);
+    const result = await reportModel.getReportBoardList(req.query);
     return res.status(200).json(result);
   } catch (error) {
     console.error("오류 보고 게시글 목록 오류:", error);
@@ -17,20 +43,23 @@ async function getReportBoardList(req, res) {
 
 // 오류 보고 게시글 등록
 async function addReport(req, res) {
-  const { userId, type, title, content } = req.body;
+  const { type, title, content } = req.body;
   const images = req.files;
 
   try {
     const result = await reportModel.addReportWithImages({
-      userId,
+      userId: req.user.id,
       type,
       title,
-      content,
+      content: resolveBoardImages(content, req.body.inlineImageIds, images || []),
+      contentFormat: req.body.contentFormat === "markdown" ? "markdown" : "plain",
       images,
     });
 
     return res.status(200).json({ reportId: result });
   } catch (error) {
+    await cleanBoardImageFiles([], images);
+    if (error instanceof BoardImageError) return res.status(400).json({ message: error.message });
     console.error("오류 보고 게시글 등록 오류:", error);
     return res.status(500).json({
       message: "오류 보고 게시글 등록 중 문제가 발생하였습니다.",
@@ -57,7 +86,7 @@ async function deleteReport(req, res) {
 // 오류 보고 게시글 수정
 async function updateReport(req, res) {
   const reportId = req.params.id;
-  const { userId, type, title, content } = req.body;
+  const { type, title, content } = req.body;
   const newImages = req.files || [];
   let serverImages = req.body.serverImages || [];
 
@@ -66,20 +95,26 @@ async function updateReport(req, res) {
   }
 
   try {
-    await reportModel.updateReportWithImages({
+    const updated = await reportModel.updateReportWithImages({
       reportId,
-      userId,
       type,
       title,
-      content,
+      content: resolveBoardImages(content, req.body.inlineImageIds, newImages),
+      contentFormat: req.body.contentFormat === "markdown" ? "markdown" : "plain",
       serverImages,
       newImages,
     });
+    if (!updated) {
+      await cleanBoardImageFiles([], newImages);
+      return res.status(404).json({ message: "게시글을 찾을 수 없어요." });
+    }
 
     return res
       .status(200)
       .json({ message: "오류 보고 게시글이 수정되었습니다." });
   } catch (error) {
+    await cleanBoardImageFiles([], newImages);
+    if (error instanceof BoardImageError) return res.status(400).json({ message: error.message });
     console.error("오류 보고 게시글 수정 오류:", error);
     return res.status(500).json({
       message: "오류 보고 게시글 수정 중 문제가 발생하였습니다.",
@@ -90,12 +125,15 @@ async function updateReport(req, res) {
 // 진행 상태 변경
 async function updateStatus(req, res) {
   const { id } = req.params;
-  const { status } = req.body;
+  const { status } = req.body ?? {};
+  if (!/^\d{1,10}$/.test(id) || Number(id) < 1 || Number(id) > 2147483647 || !reportStatuses.has(status)) {
+    return res.status(400).json({ message: "게시글 번호와 진행 상태를 확인해 주세요." });
+  }
 
   try {
-    await reportModel.updateStatus(id, status);
-
-    res.json({ message: "진행상태가 변경되었습니다." });
+    const result = await reportModel.updateStatus(id, status);
+    if (!result.rowCount) return res.status(404).json({ message: "게시글을 찾을 수 없어요." });
+    return res.json({ message: "진행상태가 변경되었습니다." });
   } catch (error) {
     console.error("진행상태 변경 중 오류:", error);
     res.status(500).json({ message: "진행상태 변경 중 오류 발생" });
@@ -104,6 +142,8 @@ async function updateStatus(req, res) {
 
 module.exports = {
   getReportBoardList,
+  requireReportAuthor: requireReportAccess(),
+  requireReportDeleteAccess: requireReportAccess({ allowAdmin: true }),
   addReport,
   deleteReport,
   updateReport,

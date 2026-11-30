@@ -29,3 +29,7 @@ function verifyToken(req, res, next) {
 }
 
 module.exports = verifyToken;
+module.exports.optional = (req, res, next) => {
+  if (req.headers.authorization) return verifyToken(req, res, next);
+  return next();
+};

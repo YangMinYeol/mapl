@@ -1,5 +1,15 @@
 .app-container:has(.account-page) { min-height: 100dvh; background: #f4f5f7; }
 .app-container:has(.account-page) > footer { background: #f4f5f7; }
+.account-page {
+  display: grid;
+  width: 100%;
+  max-width: 1200px;
+  margin-inline: auto;
+  align-items: start;
+  gap: 12px;
+  padding: 16px 12px;
+}
+.account-content { min-width: 0; }
 .category-report, .category-editor {
   color: #192123;
   font: 14px/1.5 "Pretendard", "Malgun Gothic", Arial, sans-serif;
@@ -100,11 +110,11 @@
   overscroll-behavior-y: contain;
   background: white;
 }
-.report-ranking::-webkit-scrollbar { width: 3px; }
-.report-ranking::-webkit-scrollbar-thumb { background: #91b8a0; border-radius: 4px; }
-.report-ranking::-webkit-scrollbar-track { background: transparent; }
+.mapl-thin-scrollbar::-webkit-scrollbar { width: 3px; }
+.mapl-thin-scrollbar::-webkit-scrollbar-thumb { border-radius: 4px; }
+.mapl-thin-scrollbar::-webkit-scrollbar-track { background: transparent; }
 @supports not selector(::-webkit-scrollbar) {
-  .report-ranking { scrollbar-width: thin; scrollbar-color: #91b8a0 transparent; }
+  .mapl-thin-scrollbar { scrollbar-width: thin; }
 }
 .report-ranking li + li { border-top: 1px solid #dce0e3; }
 .report-ranking .report-edit {
@@ -166,11 +176,15 @@
 .category-editor .record-field input { background: white; padding: 7px; border: 1px solid #c6cdd2; border-radius: 4px; }
 .category-tag-preview { display: grid; justify-items: start; gap: 4px; }
 .category-tag-preview span { font-size: 12px; color: #182328; padding: 3px 8px; border-radius: 4px; }
+@media (min-width: 768px) {
+  .account-page { grid-template-columns: 190px minmax(0, 1fr); gap: 20px; padding: 32px 20px; }
+}
 @media (min-width: 1024px) {
   .app-container:has(.account-page) { height: 100dvh; min-height: 640px; }
   .content:has(.account-page) { min-height: 0; }
   .account-page {
     height: 100%;
+    grid-template-columns: 280px minmax(0, 1fr);
     padding-block: 16px 0;
     grid-template-rows: minmax(0, 1fr);
   }
