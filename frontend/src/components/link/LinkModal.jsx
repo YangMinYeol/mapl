@@ -69,9 +69,9 @@ export default function LinkModal({
       </>}
       footer={<div className="record-actions">
         {selectedLinkMemo && selectedLinkMemo.id !== selectedLinkMemo.link && (
-          <button type="button" className="record-delete" disabled={isLoading} onClick={handleUnlinkMemo}>현재 메모 연결 해제</button>
+          <button type="button" className="record-delete mapl-button mapl-button-danger" disabled={isLoading} onClick={handleUnlinkMemo}>현재 메모 연결 해제</button>
         )}
-        <button type="button" className="record-cancel" onClick={onClose}>닫기</button>
+        <button type="button" className="record-cancel mapl-button mapl-button-outline" onClick={onClose}>닫기</button>
       </div>}
     />
   );

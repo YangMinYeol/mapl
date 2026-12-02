@@ -18,7 +18,7 @@ export default function MainMemoItem({
   selectedPeriod,
 }) {
   return (
-    <div className="planner-edit-row flex items-center px-1 py-1 hover:bg-gray-50 group">
+    <div className="planner-edit-row flex items-center px-1 py-1 hover:bg-mapl-hover group">
       {/* 체크박스 (완료 여부) */}
       <div className="planner-row-control flex justify-center w-1/20">
         <IconButton
@@ -57,6 +57,7 @@ export default function MainMemoItem({
         {/* 삭제 아이콘 */}
         <IconButton
           icon={faTrashCan}
+          tone="danger"
           onClick={() => onDelete(memo)}
           title="삭제"
         />

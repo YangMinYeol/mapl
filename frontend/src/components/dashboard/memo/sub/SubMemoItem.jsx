@@ -10,7 +10,7 @@ export default function SubMemoItem({
   onEdit,
 }) {
   return (
-    <div className="planner-edit-row flex items-center px-1 py-1 hover:bg-gray-50 group">
+    <div className="planner-edit-row flex items-center px-1 py-1 hover:bg-mapl-hover group">
       <div className="planner-row-control flex justify-center w-1/20">
         <IconButton
           icon={checked ? faSquareCheck : faSquare}

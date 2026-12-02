@@ -1,10 +1,12 @@
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 
-export default function IconButton({ icon, onClick, title }) {
+export default function IconButton({ icon, onClick, title, tone }) {
   return (
     <button
+      type="button"
       onClick={onClick}
-      className="flex items-center justify-center w-[18px] rounded cursor-pointer hover:bg-mapl-slate h-[18px]"
+      className="mapl-icon-button flex items-center justify-center size-[18px] rounded cursor-pointer"
+      data-tone={tone}
       title={title}
     >
       <FontAwesomeIcon icon={icon} className="w-[14px] h-[14px]" />

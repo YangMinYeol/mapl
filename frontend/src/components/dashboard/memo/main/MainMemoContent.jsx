@@ -98,26 +98,17 @@ export default function MainMemoContent({
   }
 
   // 메모 삭제
-  async function handleDeleteMemo(memo) {
-    try {
-      if (memo.isLinked) {
-        openConfirm(
-          LINKED_MEMO.TITLE,
-          "연결된 메모를 모두 삭제할까요?",
-          async () => {
-            await deleteLinkedMemos(memo.link);
-            await loadDashboardDatas();
-            await loadCalendarDatas();
-          }
-        );
-      } else {
-        await deleteMemo(memo.id);
+  function handleDeleteMemo(memo) {
+    openConfirm(
+      memo.isLinked ? "연결된 메모를 모두 삭제할까요?" : "메모를 삭제할까요?",
+      "삭제한 메모는 되돌릴 수 없어요.",
+      async () => {
+        if (memo.isLinked) await deleteLinkedMemos(memo.link);
+        else await deleteMemo(memo.id);
         await loadDashboardDatas();
         await loadCalendarDatas();
       }
-    } catch (error) {
-      handleError(error);
-    }
+    );
   }
 
   // 메모 미루기,연장하기
@@ -198,7 +189,7 @@ export default function MainMemoContent({
       </div>
       <div className="flex items-center p-2 h-1/12 dashboard-content-add">
         <input
-          className="px-1 border rounded outline-none border-mapl-black w-15/16"
+          className="px-1 mapl-input w-15/16"
           aria-label="빠른 메모"
           placeholder="메모 입력"
           value={memoText}

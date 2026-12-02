@@ -21,9 +21,9 @@ export default function PeriodSelector({
               key={period.id}
               type="button"
               aria-pressed={period.id === selectedPeriod.id}
-              className={`flex-1 min-w-0 flex items-center justify-center cursor-pointer nav-item hover:text-green-900 hover:underline hover:decoration-green-900 ${
+              className={`flex-1 min-w-0 flex items-center justify-center cursor-pointer nav-item hover:text-deep-green hover:underline hover:decoration-deep-green ${
                 period.id === selectedPeriod.id
-                  ? "text-green-900 underline decoration-green-900"
+                  ? "text-deep-green underline decoration-deep-green"
                   : ""
               }`}
               onClick={() => setSelectedPeriod(period)}

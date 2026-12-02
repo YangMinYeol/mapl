@@ -19,11 +19,11 @@ export default function SubMemoContent({
     <div className={`h-[300px] overflow-auto dashboard-sub-content${isBucketList ? " bucket-quote-content" : ""}`}>
       {isBucketList ? (
         <div className="bucket-quote px-4 py-6 text-center">
-          <p className="mb-2 text-xl font-semibold text-gray-700">
+          <p className="mb-2 text-xl font-semibold text-mapl-black">
             “{quote.quoteKr}”
           </p>
-          <p className="text-sm text-gray-500">– {quote.author}</p>
-          <p className="mt-1 text-xs italic text-gray-400">
+          <p className="text-sm text-mapl-muted">– {quote.author}</p>
+          <p className="mt-1 text-xs italic text-mapl-muted">
             {quote.quote}
           </p>
         </div>

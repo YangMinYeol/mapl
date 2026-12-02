@@ -240,6 +240,7 @@ export default function MemoModal({
       footer={
         <RecordActions
           onDelete={isEdit ? removeMemo : undefined}
+          deletePrompt={memo?.isLinked ? "연결된 메모를 모두 삭제할까요?" : "메모를 삭제할까요?"}
           onClose={onClose}
           onSave={isEdit ? editMemo : addDetailMemo}
           disabled={isLoading}

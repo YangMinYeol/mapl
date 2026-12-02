@@ -167,7 +167,7 @@ export default function BoardComments({ board, post, user }) {
                       </div>
                       {!isEditing && canDelete && <div className="board-comment-tools">
                         {isAuthor && <button type="button" className="mapl-button mapl-button-outline" disabled={busy || Boolean(editing)} onClick={() => setEditing({ id: comment.id, content: comment.content, isPrivate: comment.isPrivate })}>수정</button>}
-                        <button type="button" className="mapl-button mapl-button-outline board-post-delete" disabled={busy || Boolean(editing)} onClick={() => removeComment(comment.id)}>삭제</button>
+                        <button type="button" className="mapl-button mapl-button-danger" disabled={busy || Boolean(editing)} onClick={() => removeComment(comment.id)}>삭제</button>
                       </div>}
                     </div>
                     {isEditing ? <CommentForm value={editing} onChange={setEditing} isReport={isReport}

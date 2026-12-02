@@ -242,7 +242,7 @@ export function ProfileEdit() {
       </section>
       <div className="profile-actions">
         {user.role !== "admin" && (
-          <button className="mapl-button mapl-button-outline profile-withdraw" type="button" onClick={handleDeleteAccount} disabled={isSaving}>
+          <button className="mapl-button mapl-button-danger" type="button" onClick={handleDeleteAccount} disabled={isSaving}>
             회원 탈퇴
           </button>
         )}

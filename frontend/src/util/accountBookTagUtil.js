@@ -34,7 +34,7 @@ function insertHolidayTagsToMap(tagMap, holidays) {
     const tag = {
       id: `holiday-${holiday.locdate}-${holiday.seq}`,
       content: holiday.dateName,
-      colorHex: "#ce5f65",
+      colorHex: "var(--mapl-holiday)",
       type: TAG_TYPE.HOLIDAY,
     };
 

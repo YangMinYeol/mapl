@@ -53,7 +53,7 @@ const FloatingLabelInput = forwardRef(
           {isPassword && (
             <button
               type="button"
-              className="mapl-field-action absolute top-1/2 right-2 -translate-y-1/2 flex size-8 cursor-pointer items-center justify-center rounded-md text-mapl-black hover:bg-[var(--mapl-hover)]"
+              className="mapl-icon-button mapl-field-action absolute top-1/2 right-2 -translate-y-1/2 flex size-8 cursor-pointer items-center justify-center rounded-md text-mapl-black"
               onClick={handleShow}
               aria-label={show ? "비밀번호 숨기기" : "비밀번호 보기"}
             >

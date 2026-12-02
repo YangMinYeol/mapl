@@ -107,7 +107,7 @@ export default function BoardPost({ user, formMode, setFormMode, boardType, onCl
       <footer className="board-post-actions">
         <button type="button" className="mapl-button mapl-button-outline" onClick={onClose}>목록</button>
         {isWriter && <button type="button" className="mapl-button" onClick={() => setFormMode(POST_FORM_MODE.EDIT)}>편집</button>}
-        {canDelete && <button type="button" className="mapl-button mapl-button-outline board-post-delete" onClick={confirmDelete}>삭제</button>}
+        {canDelete && <button type="button" className="mapl-button mapl-button-danger" onClick={confirmDelete}>삭제</button>}
       </footer>
       {isLoading && <Loading label="처리 중" />}
     </div>

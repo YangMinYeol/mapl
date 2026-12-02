@@ -227,7 +227,7 @@ export default function BoardPage() {
           {!formMode && canWrite && <button type="button" className="mapl-button board-heading-action" onClick={() => setFormMode(POST_FORM_MODE.CREATE)}>글쓰기</button>}
         </header>}
         {formMode ? (
-          <div className={formMode === POST_FORM_MODE.VIEW ? "board-main-scroll board-detail-scroll mapl-thin-scrollbar" : "board-main-scroll"}>
+          <div className={formMode === POST_FORM_MODE.VIEW ? "board-main-scroll board-detail-scroll" : "board-main-scroll"}>
             <BoardPost key={`${activeBoard}:${selectedPost?.id ?? "new"}`} user={user}
               formMode={formMode} setFormMode={setFormMode} boardType={activeBoard} post={selectedPost}
               viewCount={views?.board === activeBoard && views.post.id === selectedPost?.id ? views.count : selectedPost?.viewCount}

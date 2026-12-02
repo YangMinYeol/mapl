@@ -40,8 +40,8 @@ export default function CalendarHeader({
               type="button"
               aria-pressed={activeTab === tab}
               className={`px-1 border border-mapl-slate cursor-pointer rounded-md ${
-                activeTab === tab ? "bg-deep-green text-white" : "bg-white"
-              } hover:bg-deep-green hover:text-white`}
+                activeTab === tab ? "bg-deep-green text-mapl-on-ink" : "bg-mapl-surface"
+              } hover:bg-mapl-hover`}
               onClick={() => setActiveTab(tab)}
             >
               {tab}
@@ -54,7 +54,7 @@ export default function CalendarHeader({
       <div className="flex items-center justify-center w-40 calendar-header-center">
         {createMonthNavigationButton("prev", handleChangeMonth)}
         <button
-          className="inline-block px-3 font-medium rounded cursor-pointer dropdown-btn hover:bg-mapl-slate w-28"
+          className="inline-block px-3 font-medium rounded cursor-pointer dropdown-btn hover:bg-mapl-hover w-28"
           aria-expanded={isDropdownOpen}
           aria-haspopup="dialog"
           aria-controls={isDropdownOpen ? "planner-month-picker" : undefined}
@@ -79,11 +79,8 @@ export default function CalendarHeader({
 
       {/* Right */}
       <div className="pr-2">
-        <button className="cursor-pointer group" aria-label="오늘로 이동" title="오늘로 이동" onClick={goToToday}>
-          <FontAwesomeIcon
-            icon={faCalendarCheck}
-            className="group-hover:text-green-900"
-          />
+        <button type="button" className="mapl-icon-button cursor-pointer" aria-label="오늘로 이동" title="오늘로 이동" onClick={goToToday}>
+          <FontAwesomeIcon icon={faCalendarCheck} />
         </button>
       </div>
     </div>

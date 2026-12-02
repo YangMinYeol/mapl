@@ -61,11 +61,11 @@ export default function DropdownCalendar({
       className="planner-month-picker"
     >
       <div className="planner-month-heading">
-          <button aria-label="이전 해" onClick={() => handleChangeYear(-1)}>
+          <button type="button" className="mapl-icon-button" aria-label="이전 해" onClick={() => handleChangeYear(-1)}>
             <FontAwesomeIcon icon={faAngleLeft} />
           </button>
         <strong aria-live="polite">{dropdownYear}년</strong>
-          <button aria-label="다음 해" onClick={() => handleChangeYear(1)}>
+          <button type="button" className="mapl-icon-button" aria-label="다음 해" onClick={() => handleChangeYear(1)}>
             <FontAwesomeIcon icon={faAngleRight} />
           </button>
       </div>

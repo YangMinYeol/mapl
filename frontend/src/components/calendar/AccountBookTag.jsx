@@ -23,7 +23,7 @@ export default function AccountBookTag({ tag, onClick }) {
       data-palette-color={tag?.colorId != null || undefined}
       className={`${tag && "hover:cursor-pointer hover:font-bold"} ${
         !isHoliday && "text-right"
-      } text-white rounded mx-1 px-1 h-5 truncate`}
+      } text-mapl-on-ink rounded mx-1 px-1 h-5 truncate`}
       style={tag ? { backgroundColor: tag.colorHex, "--tag-ink": tag.colorHex } : {}}
       onClick={handleClick}
     >
