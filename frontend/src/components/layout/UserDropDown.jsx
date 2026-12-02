@@ -48,13 +48,13 @@ export default function UserDropDown({ user, handleLogout }) {
           aria-expanded={open}
           aria-controls={open ? menuId : undefined}
           onClick={() => setOpen((previous) => !previous)}
-          className="flex max-w-full cursor-pointer items-center gap-1 rounded-md px-2 py-1 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+          className="mapl-user-menu-trigger flex max-w-full cursor-pointer items-center gap-1 rounded-md px-2 py-1 hover:bg-mapl-on-ink/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mapl-on-ink"
         >
           <span className="truncate">{user.name} 님</span>
           <FontAwesomeIcon icon={faCaretDown} className="shrink-0" aria-hidden="true" />
         </button>
         {open && (
-          <div id={menuId} className="absolute right-0 top-full z-50 mt-1 w-32 rounded-[var(--mapl-menu-radius)] border border-[var(--mapl-line)] bg-white p-1 text-sm text-deep-green shadow-md">
+          <div id={menuId} className="mapl-user-menu absolute right-0 top-full z-50 mt-1 w-32 rounded-[var(--mapl-menu-radius)] border border-mapl-slate bg-mapl-surface p-1 text-sm text-deep-green">
             <div className="flex flex-col gap-[4px]">
               {menuItems.map((item) => (
                 <Link
@@ -65,7 +65,7 @@ export default function UserDropDown({ user, handleLogout }) {
                     setOpen(false);
                     item.onClick?.();
                   }}
-                  className="rounded-md px-2 py-2 hover:bg-[var(--mapl-hover)] focus-visible:outline-2 focus-visible:outline-[var(--mapl-focus)]"
+                  className="rounded-md px-2 py-2 hover:bg-mapl-hover focus-visible:outline-2 focus-visible:outline-mapl-focus"
                 >
                   {item.label}
                 </Link>
@@ -76,7 +76,7 @@ export default function UserDropDown({ user, handleLogout }) {
       </div>
       <Link
         to={isBoardPage ? "/" : "/board"}
-        className="shrink-0 rounded-md px-2 py-1 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2"
+        className="shrink-0 rounded-md px-2 py-1 hover:bg-mapl-on-ink/10 focus-visible:outline-2 focus-visible:outline-offset-2"
       >
         {isBoardPage ? "달력" : "게시판"}
       </Link>

@@ -36,7 +36,7 @@ export default function ModalLayout({
             {headingIcon && <span className="planner-heading-icon" aria-hidden="true">{headingIcon}</span>}
             {title}
           </h2>
-          <button type="button" className="planner-dialog-close" aria-label="닫기" onClick={onClose}>
+          <button type="button" className="planner-dialog-close mapl-icon-button" aria-label="닫기" onClick={onClose}>
             <FontAwesomeIcon icon={faXmark} aria-hidden="true" />
           </button>
         </div>

@@ -17,9 +17,9 @@ export function AccountBookPieChart({ dashboardDatas }) {
           <button type="button" aria-pressed={type === ACCOUNT_TYPE.EXPENSE} onClick={() => setType(ACCOUNT_TYPE.EXPENSE)}>지출</button>
         </div>
       </div>
-      <div className="ledger-charts">
+      <div key={type} className="ledger-charts" data-type={type}>
         <PieChartSection title={title} data={data} totalValue={totalValue} />
-        <div key={type} className="ledger-chart-slot ledger-chart-categories" role="region" aria-label={`${title} 카테고리별 금액과 비중`} tabIndex={0}>
+        <div className="ledger-chart-slot ledger-chart-categories" role="region" aria-label={`${title} 카테고리별 금액과 비중`} tabIndex={0}>
           {data.length === 0 ? <p className="ledger-chart-empty">표시할 카테고리가 없어요.</p> : (
             <ul>
               {data.map(({ id, name, value, colorHex }) => (
@@ -51,8 +51,9 @@ function PieChartSection({ title, data, totalValue }) {
             labelLine={false}
             outerRadius="92%"
             innerRadius="46%"
-            stroke="#ffffff"
-            fill="#8884d8"
+            isAnimationActive={false}
+            stroke="var(--mapl-surface)"
+            fill="var(--mapl-chart-fallback)"
             dataKey="value"
           >
             {data.map((item) => (
@@ -90,7 +91,7 @@ function groupByCategory(items) {
 
   for (const { categoryId, categoryName, amount, colorHex } of items) {
     if (!map.has(categoryId)) {
-      map.set(categoryId, { id: categoryId, name: categoryName, value: amount, colorHex });
+      map.set(categoryId, { id: categoryId, name: categoryName, value: amount, colorHex: colorHex || "var(--mapl-chart-fallback)" });
     } else {
       map.get(categoryId).value += amount;
     }

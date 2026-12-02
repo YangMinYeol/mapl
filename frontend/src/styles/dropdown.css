@@ -19,7 +19,10 @@
   font: inherit;
   cursor: pointer;
   text-overflow: ellipsis;
+  transition: background-color var(--mapl-motion-fast), border-color var(--mapl-motion-fast);
 }
+
+.mapl-dropdown select:enabled:hover { border-color: var(--mapl-accent); }
 
 .mapl-dropdown::after {
   content: "";
@@ -28,11 +31,13 @@
   right: 13px;
   width: 6px;
   height: 6px;
-  border-right: 1.5px solid #48685c;
-  border-bottom: 1.5px solid #48685c;
+  border-right: 1.5px solid var(--mapl-muted);
+  border-bottom: 1.5px solid var(--mapl-muted);
   transform: translateY(-65%) rotate(45deg);
+  transition: transform var(--mapl-motion-fast);
   pointer-events: none;
 }
+.mapl-dropdown:has(select:open)::after { transform: translateY(-20%) rotate(225deg); }
 
 .mapl-dropdown--compact select {
   min-height: 28px;
@@ -47,8 +52,8 @@
 }
 
 .mapl-dropdown select:disabled {
-  background: #eff3f0;
-  color: #586e64;
+  background: var(--mapl-canvas);
+  color: var(--mapl-muted);
   cursor: default;
 }
 
@@ -77,16 +82,22 @@
     overflow-y: auto;
     margin: 4px 0 0;
     padding: 4px;
-    border: 1px solid #dce5e0;
+    border: 1px solid var(--mapl-line);
     border-radius: var(--mapl-menu-radius);
-    background: #fff;
-    box-shadow: 0 6px 18px #17383619;
+    background: var(--mapl-surface);
+    box-shadow: 0 6px 18px color-mix(in srgb, var(--mapl-ink) 10%, transparent);
     color: var(--mapl-ink);
     font: inherit;
     font-size: 12px;
   }
 
   :is(.mapl-dropdown--compact, .mapl-dropdown--form) select::picker(select) { position-try-fallbacks: flip-block; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :is(.mapl-dropdown--compact, .mapl-dropdown--form) select:open::picker(select) {
+      animation: mapl-picker-in var(--mapl-motion-fast);
+    }
+  }
 
   :is(.mapl-dropdown--compact, .mapl-dropdown--form) option {
     display: flex;
@@ -96,20 +107,23 @@
     border-radius: var(--mapl-control-radius);
     line-height: 1.25;
     cursor: pointer;
+    transition: background-color var(--mapl-motion-fast);
   }
 
   :is(.mapl-dropdown--compact, .mapl-dropdown--form) option:is(:hover, :focus-visible) {
-    background: #f1f6f3;
+    background: var(--mapl-hover);
   }
 
   :is(.mapl-dropdown--compact, .mapl-dropdown--form) option:checked {
-    background: var(--mapl-hover);
+    background: var(--mapl-selected);
     font-weight: 650;
   }
 
   :is(.mapl-dropdown--compact, .mapl-dropdown--form) option::checkmark {
     order: 1;
     margin-inline-start: auto;
-    color: #346550;
+    color: var(--mapl-ink);
   }
 }
+
+@keyframes mapl-picker-in { from { opacity: .55; } }

@@ -1,23 +1,32 @@
+@import "./styles/colors.css";
 @import "tailwindcss";
 @plugin 'tailwind-scrollbar';
-@theme {
-  --color-deep-green: #173836;
-  --color-mapl-black: #333;
-  --color-mapl-slate: #ddd;
-}
-
-:root {
-  --mapl-scrollbar-thumb: #80a993;
+@theme inline {
+  --color-deep-green: var(--mapl-ink);
+  --color-mapl-black: var(--mapl-text);
+  --color-mapl-slate: var(--mapl-line);
+  --color-mapl-surface: var(--mapl-surface);
+  --color-mapl-on-ink: var(--mapl-on-ink);
+  --color-mapl-muted: var(--mapl-muted);
+  --color-mapl-hover: var(--mapl-hover);
+  --color-mapl-selected: var(--mapl-selected);
+  --color-mapl-canvas: var(--mapl-canvas);
+  --color-mapl-focus: var(--mapl-focus);
+  --color-mapl-accent: var(--mapl-accent);
+  --color-mapl-danger: var(--mapl-danger);
+  --color-mapl-info: var(--mapl-info);
 }
 
 @supports not selector(::-webkit-scrollbar) {
-  :root { scrollbar-color: var(--mapl-scrollbar-thumb) transparent; }
+  * { scrollbar-width: thin; scrollbar-color: var(--mapl-scrollbar-thumb) transparent; }
 }
 
-::-webkit-scrollbar-thumb { background-color: var(--mapl-scrollbar-thumb); }
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-thumb { background-color: var(--mapl-scrollbar-thumb); border-radius: 999px; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
 
 body {
-  --dashboard-row-hover: #f4f8f5;
+  color: var(--mapl-text);
   font-family: "Pretendard", "Noto Sans KR", sans-serif;
   font-weight: normal;
   font-size: 14px;
@@ -28,16 +37,6 @@ body {
 code {
   font-family: "source-code-pro", "Menlo", "Monaco", "Consolas", "Courier New",
     monospace;
-}
-
-.dashboard-main-content::-webkit-scrollbar,
-.dashboard-sub-content::-webkit-scrollbar {
-  width: 4px;
-}
-
-.dashboard-main-content::-webkit-scrollbar-thumb,
-.dashboard-sub-content::-webkit-scrollbar-thumb {
-  border-radius: 10px;
 }
 
 /* 포인터 선택과 키보드 탐색의 포커스를 구분한다. */

@@ -8,14 +8,14 @@ function getMemoTagClass(tag, date) {
   if (!tag) return "";
 
   if (tag.type === TAG_TYPE.HOLIDAY) {
-    return "mx-1 text-white rounded";
+    return "mx-1 text-mapl-on-ink rounded";
   }
 
   const isStart = tag.startDate && isSameDay(date, new Date(tag.startDate));
   const isEnd = tag.endDate && isSameDay(date, new Date(tag.endDate));
 
   return [
-    "text-white",
+    "text-mapl-on-ink",
     isStart ? "rounded-l ml-1" : "",
     isEnd ? "rounded-r mr-1" : "",
   ]

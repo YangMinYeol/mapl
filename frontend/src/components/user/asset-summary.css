@@ -1,13 +1,13 @@
 .asset-visibility {
   cursor: pointer;
-  border: 1px solid #dce4df;
+  border: 1px solid var(--mapl-line);
   border-radius: 4px;
   padding: 3px 8px;
-  color: #174737;
+  color: var(--mapl-ink);
   font-size: 12px;
 }
-.asset-visibility:hover { background: #eef5f1; }
-.asset-visibility:focus-visible { outline: 2px solid #174737; }
+.asset-visibility:hover { background: var(--mapl-selected); }
+.asset-visibility:focus-visible { outline: 2px solid var(--mapl-ink); }
 
 @media (max-width: 767px) {
   .account-identity {
@@ -22,7 +22,7 @@
     row-gap: 2px;
     max-width: 16rem;
     justify-self: end;
-    background: #f7faf8;
+    background: var(--mapl-control-fill);
   }
   .asset-caption { display: contents; }
   .asset-summary .asset-value { grid-area: 2 / 1; }

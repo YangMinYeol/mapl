@@ -1,6 +1,6 @@
 export default function Footer() {
   return (
-    <footer className="bg-[#f3f6f4] px-4 py-4 text-center text-xs text-[#53655d]">
+    <footer className="bg-mapl-canvas px-4 py-4 text-center text-xs text-mapl-muted">
       <div className="mx-auto max-w-[1560px] space-y-1">
         <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
           <span>제작: 양민열</span>

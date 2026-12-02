@@ -11,7 +11,7 @@ export default function AccountBookDashboardHeader({
 
   return (
     <div className="ledger-header">
-      <div className="ledger-filters" role="group" aria-label="가계부 내역 필터">
+      <div className="ledger-filters ledger-filters--three" role="group" aria-label="가계부 내역 필터">
         {ACCOUNT_TYPE_FILTER.map(({ label, value }) => (
           <button key={value} type="button" aria-pressed={filterType === value} onClick={() => setFilterType(value)}>
             {label}

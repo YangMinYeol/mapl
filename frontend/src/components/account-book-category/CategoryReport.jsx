@@ -10,7 +10,7 @@ export default function CategoryReport({ categories, totals, type, onEdit, month
   const items = categories.map(category => ({
     category,
     amount: totals?.get(category.id) ?? 0,
-    color: category.colorHex || "#517363",
+    color: category.colorHex || "var(--mapl-chart-fallback)",
   }));
   const total = items.reduce((sum, item) => sum + item.amount, 0);
   const segments = items
@@ -22,7 +22,7 @@ export default function CategoryReport({ categories, totals, type, onEdit, month
     <div className="report-panels">
       <div className="report-list">
         {items.length === 0 ? <p>카테고리가 없어요.</p> : (
-          <ul className="report-ranking mapl-thin-scrollbar" tabIndex={0} aria-label={`${label} 카테고리 순서와 비중`}>
+          <ul className="report-ranking" tabIndex={0} aria-label={`${label} 카테고리 순서와 비중`}>
             {items.map(({ category, amount, color }) => (
               <CategoryOrderRow
                 key={category.id}

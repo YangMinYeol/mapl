@@ -19,7 +19,22 @@ export default function CalendarDate({
   isModalOpen,
   closeModal,
 }) {
+  const gridRef = useRef(null);
   const firstTagArea = useRef(null);
+  const monthIndex = currentDate.getFullYear() * 12 + currentDate.getMonth();
+  const previousMonth = useRef(monthIndex);
+
+  useLayoutEffect(() => {
+    const monthChanged = monthIndex !== previousMonth.current;
+    previousMonth.current = monthIndex;
+    if (!monthChanged || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const animation = gridRef.current.animate(
+      [{ opacity: 0.86 }, { opacity: 1 }],
+      { duration: 180, easing: "ease-out" }
+    );
+    return () => animation.cancel();
+  }, [monthIndex]);
 
   useLayoutEffect(() => {
     const area = firstTagArea.current;
@@ -39,7 +54,8 @@ export default function CalendarDate({
 
   return (
     <div
-      className="grid flex-1 gap-[1px] bg-gray-200"
+      ref={gridRef}
+      className="grid flex-1 gap-[1px] bg-mapl-slate"
     >
       {weeks.map((week, weekIndex) => (
         <div key={weekIndex} className="grid grid-cols-7">
@@ -53,8 +69,8 @@ export default function CalendarDate({
                 data-selected={isSameDay(date, selectedDate) || undefined}
                 className={`date-cell flex flex-col h-full ${
                   isSameDay(date, selectedDate)
-                    ? "bg-gray-100"
-                    : "hover:bg-gray-50 bg-white"
+                    ? "bg-mapl-selected"
+                    : "hover:bg-mapl-hover bg-mapl-surface"
                 }`}
                 onClick={() => onDateClick(date)}
               >

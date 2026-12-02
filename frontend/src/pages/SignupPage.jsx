@@ -196,7 +196,7 @@ export default function SignupPage() {
       <div className="flex justify-center mb-6">
         <Logo withSubtitle />
       </div>
-      <form className="w-full max-w-[466px] rounded-lg border bg-white p-5 sm:p-10" aria-label="회원가입" onSubmit={handleSubmit}>
+      <form className="w-full max-w-[466px] rounded-lg border border-mapl-slate bg-mapl-surface p-5 sm:p-10" aria-label="회원가입" onSubmit={handleSubmit}>
         {Object.keys(fieldLabels).map((key) => {
           const { label, hasButton, required } = fieldLabels[key];
           if (hasButton) {

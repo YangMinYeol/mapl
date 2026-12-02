@@ -47,27 +47,28 @@ export function getDateTextColor(date, currentDate, holidays = []) {
   });
 
   if (day === 0 || isHoliday) {
-    return isOtherMonth ? "text-red-200" : "text-red-500"; // 일요일 또는 공휴일
+    return isOtherMonth ? "text-mapl-danger/90" : "text-mapl-danger"; // 일요일 또는 공휴일
   }
 
   if (day === 6) {
-    return isOtherMonth ? "text-blue-200" : "text-blue-500"; // 토요일
+    return isOtherMonth ? "text-mapl-info/90" : "text-mapl-info"; // 토요일
   }
 
-  return isOtherMonth ? "text-slate-400" : "text-black"; // 평일
+  return isOtherMonth ? "text-mapl-muted" : "text-mapl-black"; // 평일
 }
 
 // 요일별 색상을 결정하는 함수
 export function getDayTextColor(index) {
-  if (index === 0) return "text-red-500"; // 일요일
-  if (index === 6) return "text-blue-500"; // 토요일
-  return "text-black"; // 평일
+  if (index === 0) return "text-mapl-danger"; // 일요일
+  if (index === 6) return "text-mapl-info"; // 토요일
+  return "text-mapl-black"; // 평일
 }
 
 export function createMonthNavigationButton(direction, handleChangeMonth) {
   return (
     <button
-      className="flex items-center justify-center w-5 h-5 rounded cursor-pointer hover:bg-mapl-slate"
+      type="button"
+      className="mapl-icon-button flex items-center justify-center w-5 h-5 rounded cursor-pointer"
       aria-label={direction === "next" ? "다음 달" : "이전 달"}
       onClick={() => handleChangeMonth(direction === "next" ? 1 : -1)}
     >

@@ -14,13 +14,10 @@ export default function MiniCalendarDate({ calendarDate, date, setDate }) {
               key={index}
               aria-label={format(d, "yyyy년 M월 d일")}
               aria-pressed={isSameDay(d, date)}
-              className={`date-cell rounded flex flex-col items-center justify-center ${getDateTextColor(
-                d,
-                calendarDate
-              )} ${
+              className={`date-cell rounded flex flex-col items-center justify-center ${
                 isSameDay(d, date)
-                  ? "text-white bg-deep-green"
-                  : "hover:bg-gray-200 bg-white"
+                  ? "text-mapl-on-ink bg-deep-green"
+                  : `hover:bg-mapl-hover bg-mapl-surface ${getDateTextColor(d, calendarDate)}`
               }`}
               onClick={() => setDate(d)}
             >

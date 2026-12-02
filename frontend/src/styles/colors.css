@@ -1,0 +1,48 @@
+/* 브랜드와 화면 상태는 앱과 랜딩이 공유할 색상 기준이다. */
+:root {
+  /* 프라이머리 */
+  --mapl-ink: #173836;
+  --mapl-ink-hover: #285348;
+  --mapl-focus: #527d6d;
+
+  /* 세컨더리 */
+  --mapl-selected: #eef5f1;
+  --mapl-hover: #f4f8f5;
+  --mapl-hover-strong: #e7f0ea;
+
+  /* 액센트 */
+  --mapl-accent: #80a491;
+
+  /* 뉴트럴과 반전 배경 */
+  --mapl-text: #192123;
+  --mapl-muted: #53655d;
+  --mapl-canvas: #f3f6f4;
+  --mapl-surface: #fff;
+  --mapl-on-ink: #fff;
+  --mapl-control-fill: #f8faf9;
+  --mapl-line: #dce5e0;
+  --mapl-control-border: #cfdcd4;
+  --mapl-control-off: #7a8981;
+  --mapl-track: #e1e9e4;
+  --mapl-scrollbar-thumb: #80a993;
+  --mapl-on-ink-muted: #e1ece4;
+  --mapl-on-ink-line: #769087;
+
+  /* 상태 */
+  --mapl-info: #345471;
+  --mapl-info-fill: #e9f0f7;
+  --mapl-warning: #745619;
+  --mapl-warning-fill: #f8f0dc;
+  --mapl-success: #2b5e45;
+  --mapl-success-fill: #e6f2e9;
+  --mapl-danger: #874845;
+  --mapl-danger-fill: #faf0ee;
+  --mapl-danger-line: #e8d7d4;
+  --mapl-danger-border: #b45858;
+
+  /* 달력·가계부에서 의미를 가진 색상 */
+  --mapl-income: #23644e;
+  --mapl-expense: #9d4352;
+  --mapl-holiday: #ce5f65;
+  --mapl-chart-fallback: #517363;
+}

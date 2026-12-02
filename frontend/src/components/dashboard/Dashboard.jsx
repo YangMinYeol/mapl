@@ -13,7 +13,7 @@ export default function Dashboard({
   setSelectedPeriod,
 }) {
   return (
-    <div className="planner-panels">
+    <div className="planner-panels" data-mode={activeTab === TABS.MEMO ? "memo" : "ledger"}>
       {activeTab === TABS.MEMO ? (
         <MemoDashboard
           dashboardDatas={dashboardDatas}

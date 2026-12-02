@@ -41,7 +41,7 @@ export default function Paging({ currentPage, totalPages, onPageChange }) {
           aria-current={currentPage === num ? "page" : undefined}
           onClick={() => onPageChange(num)}
           className={`grid h-8 min-w-7 place-items-center rounded-md px-1 text-xs tabular-nums cursor-pointer
-          ${currentPage === num ? "bg-deep-green font-semibold text-white" : "text-deep-green hover:bg-[#eef5f1]"}`}
+          ${currentPage === num ? "bg-deep-green font-semibold text-mapl-on-ink" : "text-deep-green hover:bg-mapl-hover"}`}
         >
           {num}
         </button>
@@ -71,7 +71,7 @@ function PageButton({ icon, label, onClick, disabled }) {
       aria-label={label}
       onClick={onClick}
       disabled={disabled}
-      className="grid h-8 w-7 place-items-center rounded-md text-deep-green enabled:cursor-pointer enabled:hover:bg-[#eef5f1] disabled:opacity-35"
+      className="grid h-8 w-7 place-items-center rounded-md text-deep-green enabled:cursor-pointer enabled:hover:bg-mapl-hover disabled:opacity-35"
     >
       <FontAwesomeIcon icon={icon} size="xs" />
     </button>

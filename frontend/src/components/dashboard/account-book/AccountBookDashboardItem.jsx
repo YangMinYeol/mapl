@@ -38,6 +38,7 @@ export default function AccountBookDashboardItem({ item, onEdit, onDelete }) {
       <div className="planner-row-actions planner-row-control">
         <IconButton
           icon={faTrashCan}
+          tone="danger"
           title="삭제"
           onClick={() => onDelete(item)}
         />
