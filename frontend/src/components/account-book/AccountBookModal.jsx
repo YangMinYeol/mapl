@@ -194,7 +194,7 @@ export default function AccountBookModal({
         </div>
       }
       footer={
-        <RecordActions onDelete={isEdit ? () => updateRecord(() => deleteAccountBookItem(item.id)) : undefined} onClose={onClose}
+        <RecordActions onDelete={isEdit ? () => updateRecord(() => deleteAccountBookItem(item.id)) : undefined} deletePrompt="가계부 내역을 삭제할까요?" onClose={onClose}
           onSave={saveAccountBook} disabled={isLoading || !canSave} />
       }
     />
