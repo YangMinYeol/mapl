@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePlannerAsset, usePlannerData, usePlannerUser } from "../../context/PlannerDataContext";
 import { useAccountBookModalForm } from "../../hooks/useAccountBookModalForm";
 import { useErrorHandler } from "../../hooks/useErrorHandler";
@@ -50,13 +50,25 @@ export default function AccountBookModal({
   } = useAccountBookModalForm({ mode, selectedDate, isOpen, item });
 
   const user = usePlannerUser();
-  const { demoUser, ledgerApi: { addAccountBookItem, deleteAccountBookItem, editAccountBookItem } } = usePlannerData();
+  const { ledgerApi: { addAccountBookItem, deleteAccountBookItem, editAccountBookItem } } = usePlannerData();
   const { asset, updateAsset } = usePlannerAsset();
   const handleError = useErrorHandler();
   const mutationPending = useRef(false);
+  const [pendingAction, setPendingAction] = useState(null);
   const isEdit = mode === ACCOUNTBOOK_MODAL_MODE.EDIT;
   const isExpense = type === ACCOUNT_TYPE.EXPENSE;
-  const canSave = Boolean(category && (!demoUser || (amount > 0 && content.trim())) && !isAmountError && (!hasTime || time) && (isEdit ? item?.id : asset?.id));
+  const canSave = Boolean(category && (!hasTime || time) && (isEdit ? item?.id : asset?.id));
+  const [attemptedSave, setAttemptedSave] = useState(false);
+  const amountInput = useRef(null);
+  const contentInput = useRef(null);
+  const amountError = isAmountError
+    ? "1억 원 이하의 금액을 입력해 주세요."
+    : attemptedSave && amount < 1 ? "거래 금액을 입력해 주세요." : "";
+  const contentError = attemptedSave && !content.trim();
+
+  useEffect(() => {
+    if (!isOpen) setAttemptedSave(false);
+  }, [isOpen]);
 
   // 저장된 거래와 자산을 함께 갱신한다.
   async function reloadAndClose() {
@@ -79,12 +91,17 @@ export default function AccountBookModal({
 
   function saveAccountBook() {
     if (!canSave) return;
+    setAttemptedSave(true);
+    if (amount < 1 || isAmountError || !content.trim()) {
+      (amount < 1 || isAmountError ? amountInput : contentInput).current?.focus();
+      return;
+    }
     const data = {
       type,
       occurredAt: hasTime ? combineDateAndTime(date, time) : formatDateYYYYMMDD(date),
       hasTime,
       categoryId: category.id,
-      content,
+      content: content.trim(),
       amount,
     };
     return updateRecord(() => isEdit
@@ -92,10 +109,11 @@ export default function AccountBookModal({
       : addAccountBookItem({ ...data, userId: user.id, assetId: asset.id }));
   }
 
-  async function updateRecord(request) {
+  async function updateRecord(request, action = "save") {
     if (mutationPending.current) return;
     mutationPending.current = true;
     setIsLoading(true);
+    setPendingAction(action);
     try {
       await request();
       await reloadAndClose();
@@ -104,6 +122,7 @@ export default function AccountBookModal({
     } finally {
       mutationPending.current = false;
       setIsLoading(false);
+      setPendingAction(null);
     }
   }
 
@@ -113,6 +132,7 @@ export default function AccountBookModal({
       isOpen={isOpen}
       onClose={onClose}
       isLoading={isLoading}
+      loadingInFooter
       content={
         <div className="record-fields">
           <section className="record-schedule" aria-label="거래 일시">
@@ -156,23 +176,26 @@ export default function AccountBookModal({
               <span aria-hidden="true">{isExpense ? "−" : "+"}</span>
               <input
                 id="ledger-amount"
+                ref={amountInput}
                 inputMode="numeric"
                 value={amount ? Number(amount).toLocaleString() : ""}
                 onChange={handleAmountChange}
                 placeholder="0"
                 maxLength={11}
-                aria-invalid={isAmountError}
-                aria-describedby={isAmountError ? "ledger-amount-error" : undefined}
+                aria-invalid={Boolean(amountError)}
+                aria-describedby={amountError ? "ledger-amount-error" : undefined}
               />
               <span>원</span>
             </div>
-            {isAmountError && <p className="record-error" id="ledger-amount-error" role="alert">1억 원 이하의 금액을 입력해 주세요.</p>}
+            {amountError && <p className="record-error" id="ledger-amount-error" role="alert">{amountError}</p>}
           </div>
           <div className="record-field">
             <label htmlFor="ledger-content">거래 내용</label>
-            <input id="ledger-content" value={content} maxLength={50}
+            <input id="ledger-content" ref={contentInput} value={content} maxLength={50}
+              aria-invalid={contentError} aria-describedby={contentError ? "ledger-content-error" : undefined}
               placeholder={isExpense ? "지출 내용 입력" : "수입 내용 입력"}
               onChange={(event) => setContent(event.target.value)} />
+            {contentError && <p className="record-error" id="ledger-content-error" role="alert">거래 내용을 입력해 주세요.</p>}
           </div>
           <div className="record-field">
             <label htmlFor="ledger-category">카테고리</label>
@@ -187,8 +210,8 @@ export default function AccountBookModal({
         </div>
       }
       footer={
-        <RecordActions onDelete={isEdit ? () => updateRecord(() => deleteAccountBookItem(item.id)) : undefined} deletePrompt="가계부 내역을 삭제할까요?" onClose={onClose}
-          onSave={saveAccountBook} disabled={isLoading || !canSave} />
+        <RecordActions onDelete={isEdit ? () => updateRecord(() => deleteAccountBookItem(item.id), "delete") : undefined} deletePrompt="가계부 내역을 삭제할까요?" onClose={onClose}
+          onSave={saveAccountBook} disabled={!canSave} pending={pendingAction} />
       }
     />
   );

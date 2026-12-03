@@ -1,5 +1,15 @@
 const accountBookModel = require("../model/accountBookModel");
 
+function validateRecord(content, amount) {
+  if (typeof content !== "string" || !content.trim() || content.trim().length > 50) {
+    return "거래 내용을 1~50자로 입력해 주세요.";
+  }
+  if (!Number.isSafeInteger(amount) || amount < 1 || amount > 100000000) {
+    return "거래 금액은 1원 이상 1억 원 이하로 입력해 주세요.";
+  }
+  return null;
+}
+
 // 대시보드용 가계부 목록 불러오기
 async function getDashboardAccountBooks(req, res) {
   const { startDate, endDate } = req.query;
@@ -43,6 +53,8 @@ async function getCalendarAccountBooks(req, res) {
 async function addAccountBookItem(req, res) {
   const { type, occurredAt, categoryId, assetId, content, amount, hasTime = true } =
     req.body;
+  const validationError = validateRecord(content, amount);
+  if (validationError) return res.status(400).json({ message: validationError });
   try {
     await accountBookModel.addAccountBookItem(
       req.user.id,
@@ -50,7 +62,7 @@ async function addAccountBookItem(req, res) {
       type,
       occurredAt,
       categoryId,
-      content,
+      content.trim(),
       amount,
       hasTime
     );
@@ -67,13 +79,15 @@ async function addAccountBookItem(req, res) {
 // 가계부 항목 수정
 async function updateAccountBookItem(req, res) {
   const { itemId, type, occurredAt, categoryId, content, amount, hasTime = true } = req.body;
+  const validationError = validateRecord(content, amount);
+  if (validationError) return res.status(400).json({ message: validationError });
   try {
     await accountBookModel.updateAccountBookItem(
       itemId,
       type,
       occurredAt,
       categoryId,
-      content,
+      content.trim(),
       amount,
       hasTime,
       req.user.id

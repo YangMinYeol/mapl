@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import Calendar from "../components/calendar/Calendar";
-import Loading from "../components/common/Loading";
 import Dashboard from "../components/dashboard/Dashboard";
 import { TABS } from "../constants/tab";
 import { usePlannerData, usePlannerUser } from "../context/PlannerDataContext";
@@ -11,6 +10,22 @@ import "../styles/planner.css";
 
 const API_URL = import.meta.env.VITE_API_URL;
 
+function PlannerSkeleton() {
+  return (
+    <>
+      <p className="sr-only" role="status">달력을 준비하고 있어요.</p>
+      <div className="calendar-container planner-placeholder-calendar" aria-hidden="true">
+        <div className="planner-placeholder-heading"><span /><span /><span /></div>
+        <div className="planner-placeholder-dates">
+          {Array.from({ length: 35 }, (_, index) => <i key={index}><span /></i>)}
+        </div>
+      </div>
+      <div className="planner-placeholder-panels" aria-hidden="true">
+        {[0, 1].map((index) => <div className="planner-panel" key={index}><span /><span /><span /></div>)}
+      </div>
+    </>
+  );
+}
 export default function MainPage() {
   const { demoPeriods } = usePlannerData();
   const today = new Date();
@@ -81,7 +96,7 @@ export default function MainPage() {
 
   return (
     <div>
-      <div className="planner-workspace" inert={blockForRecords ? "" : undefined} aria-busy={recordsPending || isLoading}>
+      <div className="planner-workspace" data-records-pending={blockForRecords || undefined} aria-busy={recordsPending || isLoading}>
         {periodError ? (
           <div className="grid min-h-24 justify-items-center content-center gap-2">
             <p role="alert">기간 정보를 불러오지 못했습니다.</p>
@@ -91,7 +106,7 @@ export default function MainPage() {
             }}>다시 시도</button>
           </div>
         ) : isLoading ? (
-          <Loading placement="inline" label="달력 준비 중" />
+          <PlannerSkeleton />
         ) : (
           <>
             <div className="calendar-container">
@@ -124,7 +139,6 @@ export default function MainPage() {
           </>
         )}
       </div>
-      {blockForRecords && <Loading />}
     </div>
   );
 }

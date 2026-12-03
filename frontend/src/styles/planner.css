@@ -32,6 +32,32 @@
 }
 .planner-workspace:has(> :only-child) { grid-template-columns: 1fr; }
 .planner-workspace > * { min-width: 0; }
+.planner-placeholder-heading { display: flex; gap: 14px; justify-content: space-between; padding: 16px; }
+.planner-placeholder-calendar :is(span), .planner-placeholder-panels span {
+  display: block;
+  width: 42px;
+  height: 10px;
+  border-radius: var(--mapl-control-radius);
+  background: var(--mapl-line);
+}
+.planner-placeholder-dates { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.planner-placeholder-dates i { min-height: 74px; border-top: 1px solid var(--mapl-line); padding: 8px; }
+.planner-placeholder-dates span { width: 14px; }
+.planner-placeholder-panels { display: grid; gap: 12px; min-height: 220px; }
+.planner-placeholder-panels .planner-panel { display: grid; gap: 13px; align-content: start; padding: 16px; }
+.planner-placeholder-panels span { width: 68%; }
+.planner-workspace[data-records-pending] :is(.calendar-tag-area, .dashboard-main-content, .dashboard-sub-content) {
+  background: var(--mapl-control-fill);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .planner-placeholder-calendar :is(span), .planner-placeholder-panels span,
+  .planner-workspace[data-records-pending] :is(.calendar-tag-area, .dashboard-main-content, .dashboard-sub-content) {
+    background: linear-gradient(90deg, var(--mapl-control-fill) 25%, var(--mapl-line) 50%, var(--mapl-control-fill) 75%);
+    background-size: 200% 100%;
+    animation: planner-record-shimmer 1.5s linear infinite;
+  }
+}
+@keyframes planner-record-shimmer { from { background-position: 200% 0; } to { background-position: 0 0; } }
 .calendar-container, .planner-panel {
   background: var(--mapl-surface);
   border: 1px solid var(--mapl-line);

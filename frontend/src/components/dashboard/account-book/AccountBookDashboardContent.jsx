@@ -121,12 +121,14 @@ export default function AccountBookDashboardContent({
   function handleAccountItemDelete(item) {
     try {
       openConfirm(
-        "정말로 삭제하시겠습니까?",
-        "삭제한 항목은 다시 되돌릴 수 없습니다.",
+        "이 거래를 삭제할까요?",
+        "삭제하면 자산 잔액에도 반영돼요.",
         async () => {
           await deleteAccountBookItem(item.id);
           await Promise.all([updateAsset(user.id), loadDashboardDatas(), loadCalendarDatas()]);
-        }
+        },
+        undefined,
+        { yes: "삭제", pending: "삭제 중…" }
       );
     } catch (error) {
       handleError(error);

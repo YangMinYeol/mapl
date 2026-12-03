@@ -77,7 +77,7 @@ async function createUser(userData) {
 
 // 회원삭제
 async function deleteAccount(id) {
-  const query = `DELETE FROM users WHERE id= $1`;
+  const query = `DELETE FROM users WHERE id = $1 AND role IS DISTINCT FROM 'admin'`;
   return db.query(query, [id]);
 }
 
