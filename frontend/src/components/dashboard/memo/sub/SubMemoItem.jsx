@@ -12,11 +12,11 @@ export default function SubMemoItem({
   return (
     <div className="planner-edit-row flex items-center px-1 py-1 hover:bg-mapl-hover group">
       <div className="planner-row-control flex justify-center w-1/20">
-        <IconButton
+        {onToggle && <IconButton
           icon={checked ? faSquareCheck : faSquare}
           onClick={onToggle}
           title={checked ? "선택 해제" : "가져올 메모 선택"}
-        />
+        />}
       </div>
       <button type="button" className="planner-edit-target break-words w-16/20" onClick={onEdit} aria-label={`메모 편집: ${memo.content}`}>
         {memo.content}

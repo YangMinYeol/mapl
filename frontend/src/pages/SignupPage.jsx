@@ -1,6 +1,7 @@
-import { useReducer, useRef, useState } from "react";
+import { useEffect, useReducer, useRef, useState } from "react";
 import { useDaumPostcodePopup } from "react-daum-postcode";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { authReturnState } from "../util/authDestination";
 import { checkDuplicate } from "../api/user";
 import FloatingLabelInput from "../components/common/FloatingLabelInput";
 import Logo from "../components/common/Logo";
@@ -89,11 +90,14 @@ export default function SignupPage() {
   const [state, dispatch] = useReducer(reducer, initialState);
   const [formError, setFormError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const submitting = useRef(false);
+  const submitting = useRef(null);
   const { openModal } = useModal();
   const inputRefs = useRef({});
   const open = useDaumPostcodePopup(POSTCODE_SCRIPT_URL);
   const navigate = useNavigate();
+  const location = useLocation();
+  const loginState = authReturnState(location.state?.returnTo);
+  useEffect(() => () => submitting.current?.abort(), []);
   function handleChange({ target: { id, value } }) {
     dispatch({ type: "SET_VALUE", field: id, value });
     setFormError("");
@@ -127,7 +131,8 @@ export default function SignupPage() {
     }
 
     dispatch({ type: "SET_ERRORS", errors: {} });
-    submitting.current = true;
+    const controller = new AbortController();
+    submitting.current = controller;
     setIsSubmitting(true);
     let completed = false;
     try {
@@ -135,6 +140,7 @@ export default function SignupPage() {
         checkDuplicate("userId", state.userId),
         checkDuplicate("email", state.email),
       ]);
+      if (controller.signal.aborted) return;
       const duplicateErrors = {};
       if (idCheck.isDuplicate) duplicateErrors.userId = "이미 사용 중인 아이디예요.";
       if (emailCheck.isDuplicate) duplicateErrors.email = "이미 사용 중인 이메일이에요.";
@@ -149,6 +155,7 @@ export default function SignupPage() {
 
       const response = await fetch(`${API_URL}/api/user/signup`, {
         method: "POST",
+        signal: controller.signal,
         headers: {
           "Content-Type": "application/json",
         },
@@ -162,18 +169,16 @@ export default function SignupPage() {
           detailAddress: state.detailAddress,
         }),
       });
+      if (controller.signal.aborted) return;
       if (!response.ok) throw new Error("Signup failed");
       completed = true;
-      openModal("회원가입이 완료되었습니다!");
-      setTimeout(() => {
-        navigate("/login");
-      }, 1000);
+      openModal("회원가입이 완료되었습니다!", () => navigate("/login", { replace: true, state: loginState }));
     } catch {
-      setFormError("회원가입을 완료하지 못했어요. 다시 시도해 주세요.");
+      if (!controller.signal.aborted) setFormError("회원가입을 완료하지 못했어요. 다시 시도해 주세요.");
     } finally {
       if (!completed) {
-        submitting.current = false;
-        setIsSubmitting(false);
+        submitting.current = null;
+        if (!controller.signal.aborted) setIsSubmitting(false);
       }
     }
   }
@@ -246,7 +251,7 @@ export default function SignupPage() {
         })}
         {formError && <p role="alert" className="mapl-field-error mb-3">{formError}</p>}
         <PrimaryButton text={isSubmitting ? "가입 처리 중" : "회원가입"} width="w-full" type="submit" disabled={isSubmitting} />
-        <Link to="/login" className="mapl-button mapl-button-outline flex h-12 w-full items-center justify-center">
+        <Link to="/login" state={loginState} replace className="mapl-button mapl-button-outline flex h-12 w-full items-center justify-center">
           로그인으로 돌아가기
         </Link>
       </form>

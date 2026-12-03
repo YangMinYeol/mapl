@@ -1,0 +1,11 @@
+.demo-layout .account-menu button:disabled { opacity: .5; cursor: default; }
+
+@media (min-width: 1024px) {
+  .demo-layout {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    height: 100%;
+  }
+
+  .demo-layout > div:has(> .planner-workspace) { min-height: 0; }
+}

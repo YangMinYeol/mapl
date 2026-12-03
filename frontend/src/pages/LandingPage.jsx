@@ -193,7 +193,7 @@ export default function LandingPage() {
             <div>
               <h2 id="landing-board-heading">기록 너머의 이야기.</h2>
               <p>마플을 쓰다가 나누고 싶은 이야기가 생기면 게시판에 들러보세요.</p>
-              <Link className="landing-button landing-button-subtle" to="/board">게시판 둘러보기</Link>
+              <Link className="landing-button landing-button-subtle" to="/board?from=demo">게시판 둘러보기</Link>
             </div>
             <dl>
               {boardTopics.map(([title, description]) => (
@@ -205,7 +205,7 @@ export default function LandingPage() {
         <section className="landing-close landing-section" aria-labelledby="landing-close-heading">
           <div className="landing-wrap landing-reveal-group" data-landing-reveal>
             <h2 id="landing-close-heading">오늘의 계획과 기록을 마플에 모아보세요</h2>
-            <Link className="mapl-button mapl-button-inverse landing-button" to="/login">마플 시작하기</Link>
+            <Link className="mapl-button mapl-button-inverse landing-button" to="/demo">마플 체험하기</Link>
           </div>
         </section>
       </main>

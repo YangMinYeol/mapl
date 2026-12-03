@@ -1,9 +1,9 @@
-import { useContext, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import Calendar from "../components/calendar/Calendar";
 import Loading from "../components/common/Loading";
 import Dashboard from "../components/dashboard/Dashboard";
 import { TABS } from "../constants/tab";
-import { UserContext } from "../context/UserContext";
+import { usePlannerData, usePlannerUser } from "../context/PlannerDataContext";
 import { useAccountBookDataManager } from "../hooks/useAccountBookDataManager";
 import { useMemoDataManager } from "../hooks/useMemoDataManager";
 import { formatDateYYYYMMDD } from "../util/dateUtil";
@@ -12,18 +12,19 @@ import "../styles/planner.css";
 const API_URL = import.meta.env.VITE_API_URL;
 
 export default function MainPage() {
+  const { demoPeriods } = usePlannerData();
   const today = new Date();
 
   const [activeTab, setActiveTab] = useState(TABS.MEMO);
-  const [periods, setPeriods] = useState([]);
+  const [periods, setPeriods] = useState(demoPeriods ?? []);
   const [periodError, setPeriodError] = useState(false);
   const [periodAttempt, setPeriodAttempt] = useState(0);
   const [showRecordsLoading, setShowRecordsLoading] = useState(false);
-  const [selectedPeriod, setSelectedPeriod] = useState(null);
+  const [selectedPeriod, setSelectedPeriod] = useState(demoPeriods?.[0] ?? null);
   const [currentDate, setCurrentDate] = useState(today);
   const [selectedDate, setSelectedDate] = useState(formatDateYYYYMMDD(today));
 
-  const { user } = useContext(UserContext);
+  const user = usePlannerUser();
 
   // 각 탭별 데이터 매니저
   const memo = useMemoDataManager(user, selectedDate, currentDate);
@@ -61,6 +62,7 @@ export default function MainPage() {
   };
 
   useEffect(() => {
+    if (demoPeriods) return;
     const controller = new AbortController();
     async function loadPeriods() {
       try {
@@ -75,7 +77,7 @@ export default function MainPage() {
     }
     loadPeriods();
     return () => controller.abort();
-  }, [periodAttempt]);
+  }, [demoPeriods, periodAttempt]);
 
   return (
     <div>

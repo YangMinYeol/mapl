@@ -1,13 +1,7 @@
-import { useContext, useRef } from "react";
-import {
-  addAccountBookItem,
-  deleteAccountBookItem,
-  editAccountBookItem,
-} from "../../api/account-book";
-import { UserContext } from "../../context/UserContext";
+import { useRef } from "react";
+import { usePlannerAsset, usePlannerData, usePlannerUser } from "../../context/PlannerDataContext";
 import { useAccountBookModalForm } from "../../hooks/useAccountBookModalForm";
 import { useErrorHandler } from "../../hooks/useErrorHandler";
-import useAssetStore from "../../stores/useAssetStore";
 import {
   ACCOUNTBOOK_MODAL_MODE,
   ACCOUNT_TYPE,
@@ -55,15 +49,14 @@ export default function AccountBookModal({
     setIsLoading,
   } = useAccountBookModalForm({ mode, selectedDate, isOpen, item });
 
-  const { user } = useContext(UserContext);
-
-  const asset = useAssetStore((state) => state.asset);
-  const updateAsset = useAssetStore((state) => state.updateAsset);
+  const user = usePlannerUser();
+  const { demoUser, ledgerApi: { addAccountBookItem, deleteAccountBookItem, editAccountBookItem } } = usePlannerData();
+  const { asset, updateAsset } = usePlannerAsset();
   const handleError = useErrorHandler();
   const mutationPending = useRef(false);
   const isEdit = mode === ACCOUNTBOOK_MODAL_MODE.EDIT;
   const isExpense = type === ACCOUNT_TYPE.EXPENSE;
-  const canSave = Boolean(category && !isAmountError && (!hasTime || time) && (isEdit ? item?.id : asset?.id));
+  const canSave = Boolean(category && (!demoUser || (amount > 0 && content.trim())) && !isAmountError && (!hasTime || time) && (isEdit ? item?.id : asset?.id));
 
   // 저장된 거래와 자산을 함께 갱신한다.
   async function reloadAndClose() {

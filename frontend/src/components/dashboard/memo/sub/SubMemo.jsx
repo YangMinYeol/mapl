@@ -1,5 +1,5 @@
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
-import { addMemo } from "../../../../api/memo";
+import { usePlannerData } from "../../../../context/PlannerDataContext";
 import { useModal } from "../../../../context/ModalContext";
 import { UserContext } from "../../../../context/UserContext";
 import { useErrorHandler } from "../../../../hooks/useErrorHandler";
@@ -20,6 +20,7 @@ export default function SubMemo({
   openLinkModal,
   onEdit,
 }) {
+  const { demoUser, memoApi: { addMemo } } = usePlannerData();
   const navigate = useNavigate();
   const { openConfirm } = useModal();
   const [checkedIds, setCheckedIds] = useState([]);
@@ -118,7 +119,7 @@ export default function SubMemo({
         filterPeriods={filterPeriods}
         selectedValue={selectedValue}
         handleChange={(e) => setSelectedValue(e.target.value)}
-        handleAddMemo={handleAddMemo}
+        handleAddMemo={demoUser ? undefined : handleAddMemo}
         isImporting={isImporting}
         isBucketList={isBucketList}
       />
@@ -129,7 +130,7 @@ export default function SubMemo({
         selectedPeriodName={filterPeriods.find((period) => period.id === Number(selectedValue))?.name}
         selectedDate={selectedDate}
         checkedIds={checkedIds}
-        handleToggle={handleToggle}
+        handleToggle={demoUser ? undefined : handleToggle}
         isBucketList={isBucketList}
         openLinkModal={openLinkModal}
         onEdit={onEdit}

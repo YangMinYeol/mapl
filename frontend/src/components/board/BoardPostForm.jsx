@@ -101,7 +101,19 @@ export default function BoardPostForm({ board, post, onCancel, onSave }) {
         )}
         <div className="board-post-field">
           <span>내용</span>
-          <Suspense fallback={<div className="board-editor-body" role="status">편집기를 불러오는 중이에요.</div>}>
+          <Suspense fallback={(
+            <div className="board-editor" role="status">
+              <span className="sr-only">글쓰기 편집기를 준비하고 있어요.</span>
+              <div className="board-editor-skeleton-toolbar" aria-hidden="true">
+                {Array.from({ length: 5 }, (_, index) => <span className="board-skeleton-cell" key={index} />)}
+              </div>
+              <div className="board-editor-body board-editor-skeleton-body" aria-hidden="true">
+                <span className="board-skeleton-cell" />
+                <span className="board-skeleton-cell" />
+                <span className="board-skeleton-cell" />
+              </div>
+            </div>
+          )}>
             <BoardEditor initialMarkdown={initialContent} onChange={setContent} prepareImage={prepareImage}
               previewImage={async (src) => pendingImages.current.get(src)?.preview ?? resolveBoardImageUrl(src)}
               attachmentDisabled={saving || retainedImages.length + newImages.length >= MAX_IMAGES} />

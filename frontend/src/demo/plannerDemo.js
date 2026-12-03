@@ -1,0 +1,255 @@
+import { addMonths, endOfMonth, format, startOfMonth } from "date-fns";
+import { formatDateYYYYMMDD, setDateByPeriod } from "../util/dateUtil";
+import { DEFAULT_COLOR_ID } from "../util/util";
+
+export const demoStorageKey = "mapl:planner-demo:v1";
+const demoUser = { id: "demo" };
+const demoPeriods = ["Day", "Week", "Month", "Year", "Other"]
+  .map((name, index) => ({ id: index + 1, name }));
+export const demoColors = ["#a8c5b2", "#e8b7bf", "#b9cce6", "#e7c5a5", "#c9d5a9",
+  "#d6bae2", "#a6cfd0", "#ebd49a", "#b7bfe5", "#d7beb4"].map((hex, index) => ({ id: index + 1, hex }));
+const demoCategories = [
+  ["식비", "expense"], ["교통", "expense"], ["도서", "expense"],
+  ["생활용품", "expense"], ["문화생활", "expense"], ["급여", "income"],
+  ["부수입", "income"], ["환급", "income"],
+].map(([name, type], index) => ({
+  id: index + 1, name, type, colorId: index + 1, colorHex: demoColors[index].hex,
+  isDefault: index === 0 || index === 5,
+}));
+
+const getColor = (id) => demoColors.find((color) => color.id === id) ?? demoColors[DEFAULT_COLOR_ID - 1];
+
+export function discardPlannerDemo() {
+  localStorage.removeItem(demoStorageKey);
+}
+
+function memoRecord(input, id, source) {
+  const color = getColor(input.colorId);
+  return {
+    ...input, id, source, colorId: color.id, colorHex: color.hex,
+    allday: input.allDay ?? true, isLinked: false, link: id,
+    completed: input.completed ?? false,
+  };
+}
+
+function ledgerRecord(input, id, source, categories = demoCategories) {
+  const category = categories.find((entry) => entry.id === input.categoryId && entry.type === input.type);
+  if (!category) throw new Error("거래 카테고리를 선택해 주세요.");
+  const { name: categoryName, colorId, colorHex } = category;
+  const occurredAt = input.hasTime ? format(new Date(input.occurredAt), "yyyy-MM-dd'T'HH:mm:ss") : input.occurredAt;
+  const day = occurredAt.slice(0, 10);
+  return {
+    ...input, id, source, categoryName, colorId, colorHex,
+    occurredAt: input.hasTime ? occurredAt : `${day}T00:00:00`,
+    occurredDate: input.hasTime ? null : day,
+  };
+}
+
+function seedDemo(today = new Date()) {
+  const day = formatDateYYYYMMDD(today);
+  const month = day.slice(0, 7);
+  const memos = [];
+  const transactions = [];
+  let nextId = 1;
+  const dayMemos = ["아침 산책", "팀 미팅 자료 준비", "도서관에 책 반납", "저녁 장보기", "친구와 점심"];
+  const dayTransactions = ["점심 식사", "교통카드 충전", "이번 달 읽을 책", "주방용품 구입",
+    "전시 예매", "정기 급여", "작업 정산", "교통비 환급"];
+  function addMemo(content, periodId, date, colorId) {
+    const dates = setDateByPeriod(demoPeriods[periodId - 1], date);
+    memos.push(memoRecord({ content, periodId, colorId, ...dates, createdAt: day }, nextId++, "sample"));
+  }
+  function addTransaction(date, index) {
+    const category = demoCategories[index];
+    transactions.push(ledgerRecord({
+      type: category.type, categoryId: category.id, content: dayTransactions[index],
+      amount: [18000, 12000, 24000, 16800, 32000, 2460000, 180000, 24400][index],
+      occurredAt: date, hasTime: false,
+    }, nextId++, "sample"));
+  }
+  const seededMonths = [];
+  for (const offset of [-1, 0, 1]) {
+    const sampleMonth = addMonths(today, offset);
+    const monthKey = formatDateYYYYMMDD(sampleMonth).slice(0, 7);
+    seededMonths.push(monthKey);
+    for (let i = 1; i <= endOfMonth(sampleMonth).getDate(); i++) {
+      if ((monthKey === month && i === today.getDate()) || i % 7 === 2 || i % 7 === 5) continue;
+      const date = `${monthKey}-${String(i).padStart(2, "0")}`;
+      addMemo(dayMemos[i % dayMemos.length], 1, date, i % demoColors.length + 1);
+      addTransaction(date, i % 5);
+    }
+  }
+  dayMemos.forEach((content, index) => addMemo(content, 1, day, index + 1));
+  ["이번 주 계획 점검", "이번 달 예산 돌아보기", "올해 읽을 책 24권", "독립서점 지도 만들기"]
+    .forEach((content, index) => addMemo(content, index + 2, day, index + 1));
+  dayTransactions.forEach((_, index) => addTransaction(day, index));
+  return { memos, transactions, nextId, seededMonths, categories: demoCategories };
+}
+
+function readDemoStorage() {
+  try { return localStorage.getItem(demoStorageKey); }
+  catch { return undefined; }
+}
+
+export function loadPlannerDemo(raw = readDemoStorage()) {
+  const seed = seedDemo();
+  try {
+    const data = raw ? JSON.parse(raw) : null;
+    if (Array.isArray(data?.memos) && Array.isArray(data.transactions) && Number.isSafeInteger(data.nextId)) {
+      const existingMonths = data.seededMonths ?? [data.transactions.find((record) => record.source === "sample")?.occurredAt.slice(0, 7) ?? formatDateYYYYMMDD(new Date()).slice(0, 7)];
+      const missingMonths = new Set(seed.seededMonths.filter((month) => !existingMonths.includes(month)));
+      let nextId = data.nextId;
+      const memos = seed.memos.filter((record) => record.periodId === 1 && missingMonths.has(record.startDate.slice(0, 7)))
+        .map((record) => memoRecord(record, nextId++, "sample"));
+      const categories = data.categories ?? demoCategories;
+      const transactions = seed.transactions.filter((record) => missingMonths.has(record.occurredAt.slice(0, 7)))
+        .map((record) => {
+          const category = categories.find((entry) => entry.id === record.categoryId)
+            ?? categories.find((entry) => entry.isDefault && entry.type === record.type);
+          return ledgerRecord({ ...record, categoryId: category.id }, nextId++, "sample", categories);
+        });
+      return {
+        memos: [...data.memos, ...memos],
+        transactions: [...data.transactions, ...transactions],
+        nextId,
+        categories,
+        seededMonths: [...existingMonths, ...missingMonths],
+      };
+    }
+  } catch {
+    // 손상된 데이터나 브라우저 저장 제한이 있어도 예시 화면은 열 수 있다.
+  }
+  return seed;
+}
+
+function getDemoMonthRange(date) {
+  return [formatDateYYYYMMDD(startOfMonth(date)), formatDateYYYYMMDD(endOfMonth(date))];
+}
+
+function filterDemoTransactions(records, start, end) {
+  return records.filter(({ occurredAt }) => {
+    const day = occurredAt.slice(0, 10);
+    return (!start || day >= start) && (!end || day <= end);
+  });
+}
+
+export function createPlannerDemo(initial, onChange) {
+  let data = initial;
+  let storedSnapshot = readDemoStorage();
+
+  function syncStorage() {
+    const latest = readDemoStorage();
+    if (latest === storedSnapshot) return false;
+    storedSnapshot = latest;
+    data = loadPlannerDemo(latest);
+    onChange(data, { external: true });
+    return true;
+  }
+
+  function save(next) {
+    if (syncStorage()) throw new Error("다른 탭에서 체험 기록이 바뀌었어요. 최신 기록을 확인해 주세요.");
+    const snapshot = JSON.stringify(next);
+    try {
+      localStorage.setItem(demoStorageKey, snapshot);
+    } catch {
+      throw new Error("브라우저에 체험 기록을 저장하지 못했어요. 저장 공간이나 브라우저 설정을 확인해 주세요.");
+    }
+    storedSnapshot = snapshot;
+    data = next;
+    onChange(next);
+  }
+
+  function changeRecord(collection, id, change) {
+    save({ ...data, [collection]: data[collection].map((record) => record.id === id ? change(record) : record) });
+  }
+
+  function removeRecord(collection, id) {
+    save({ ...data, [collection]: data[collection].filter((record) => record.id !== id) });
+  }
+
+  const memoApi = {
+    async fetchDashboardMemos(_userId, day) {
+      return data.memos.filter(({ startDate, endDate, periodId }) => periodId === 5 || (startDate <= day && endDate >= day));
+    },
+    async fetchCalendarMemos(_userId, month) {
+      const [start] = getDemoMonthRange(addMonths(month, -1));
+      const [, end] = getDemoMonthRange(addMonths(month, 1));
+      return data.memos.filter(({ startDate, endDate }) => startDate && endDate >= start && startDate <= end);
+    },
+    async addMemo(inputs) {
+      const added = inputs.map((input, index) => memoRecord({
+        ...input, createdAt: new Date().toISOString(),
+      }, data.nextId + index, "visitor"));
+      save({ ...data, nextId: data.nextId + added.length, memos: [...data.memos, ...added] });
+    },
+    async updateMemo(input) {
+      changeRecord("memos", input.id, (record) => memoRecord({ ...record, ...input }, record.id, record.source));
+    },
+    async deleteMemo(id) { removeRecord("memos", id); },
+    async toggleMemoCompletion(id) {
+      changeRecord("memos", id, (record) => ({ ...record, completed: !record.completed }));
+    },
+    async postponeMemo(id, startDate, endDate) {
+      changeRecord("memos", id, (record) => ({ ...record, startDate, endDate }));
+    },
+  };
+  const ledgerApi = {
+    async fetchDashboardAccountBooks(_userId, start, end) {
+      return filterDemoTransactions(data.transactions, start, end);
+    },
+    async fetchCalendarAccountBooks(_userId, month) {
+      const [start] = getDemoMonthRange(addMonths(month, -1));
+      const [, end] = getDemoMonthRange(addMonths(month, 1));
+      return filterDemoTransactions(data.transactions, start, end);
+    },
+    async addAccountBookItem(input) {
+      const record = ledgerRecord(input, data.nextId, "visitor", data.categories);
+      save({ ...data, nextId: data.nextId + 1, transactions: [...data.transactions, record] });
+    },
+    async editAccountBookItem(input) {
+      changeRecord("transactions", input.itemId, (record) => ledgerRecord({ ...record, ...input }, record.id, record.source, data.categories));
+    },
+    async deleteAccountBookItem(id) { removeRecord("transactions", id); },
+  };
+
+  function saveCategories(categories, replacedId, replacementId = replacedId) {
+    const transactions = data.transactions.map((record) => record.categoryId === replacedId
+      ? ledgerRecord({ ...record, categoryId: replacementId }, record.id, record.source, categories)
+      : record);
+    save({ ...data, categories, transactions });
+  }
+
+  const categoryApi = {
+    async addAccountBookCategory({ name, type, colorId }) {
+      if (data.categories.filter((category) => category.type === type).length >= 20) {
+        throw new Error("카테고리는 유형별로 최대 20개까지 추가할 수 있어요.");
+      }
+      const category = { id: data.nextId, name: name.trim(), type, colorId, colorHex: getColor(colorId).hex };
+      save({ ...data, categories: [...data.categories, category], nextId: data.nextId + 1 });
+    },
+    async updateAccountBookCategory({ id, name, colorId }) {
+      const categories = data.categories.map((category) => category.id === id
+        ? { ...category, name: name.trim(), colorId, colorHex: getColor(colorId).hex }
+        : category);
+      saveCategories(categories, id);
+    },
+    async deleteAccountBookCategory(_userId, type, id) {
+      const target = data.categories.find((category) => category.id === id && category.type === type);
+      if (!target || target.isDefault) throw new Error("기본 카테고리는 삭제할 수 없어요.");
+      const fallback = data.categories.find((category) => category.type === type && category.isDefault);
+      saveCategories(data.categories.filter((category) => category.id !== id), id, fallback.id);
+    },
+    async reorderAccountBookCategory(order) {
+      const positions = new Map(order.map(({ id, sortOrder }) => [id, sortOrder]));
+      const ordered = data.categories.filter(({ id }) => positions.has(id))
+        .sort((a, b) => positions.get(a.id) - positions.get(b.id));
+      let index = 0;
+      save({ ...data, categories: data.categories.map((category) => positions.has(category.id) ? ordered[index++] : category) });
+    },
+  };
+
+  return {
+    memoApi, ledgerApi, categoryApi, demoUser, demoPeriods,
+    syncStorage,
+    reset: () => save(seedDemo()),
+  };
+}

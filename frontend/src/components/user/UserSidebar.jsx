@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { menuGroups } from "../../constants/menuGroups";
 import { UserContext } from "../../context/UserContext";
 import useAssetStore from "../../stores/useAssetStore";
+import { MENU_KEYS } from "../../constants/menuKeys";
 import "./asset-summary.css";
 
 function AssetSummary({ userId, asset }) {
@@ -36,16 +37,17 @@ function AssetSummary({ userId, asset }) {
   );
 }
 
-export default function UserSidebar({ selectedItem }) {
+export default function UserSidebar({ selectedItem, demoAsset }) {
   const { user } = useContext(UserContext);
   const asset = useAssetStore((state) => state.asset);
   const navigate = useNavigate();
+  const identity = demoAsset ? { id: "demo", name: "체험 사용자" } : user;
 
   return (
     <aside className="account-surface min-w-0 h-fit">
       <div className="account-identity grid gap-2 rounded-t-xl border-b border-mapl-slate p-3 md:block md:p-5">
-        <div className="min-w-0 text-sm font-medium [overflow-wrap:anywhere] md:mb-3">{user.name}님</div>
-        <AssetSummary key={user.id} userId={user.id} asset={asset} />
+        <div className="min-w-0 text-sm font-medium [overflow-wrap:anywhere] md:mb-3">{identity.name}님</div>
+        <AssetSummary key={identity.id} userId={identity.id} asset={demoAsset ?? asset} />
       </div>
 
       <nav aria-label="계정 메뉴" className="account-menu grid gap-2 px-3 py-3 md:block md:space-y-6 md:px-5 md:py-4">
@@ -55,21 +57,28 @@ export default function UserSidebar({ selectedItem }) {
             <div className="min-w-0">
               {items.map((item) => {
                 const isCurrentPage = selectedItem?.key === item.key;
-                return (
+                const isDemoDisabled = Boolean(demoAsset && item.key === MENU_KEYS.PROFILE);
+                const button = (
                   <button
                     key={item.key}
                     type="button"
+                    disabled={isDemoDisabled}
                     aria-current={isCurrentPage ? "page" : undefined}
                     className={`flex max-w-full cursor-pointer items-center rounded-md px-2.5 py-2 text-[13px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mapl-focus md:my-1 md:w-full md:px-3 md:py-2.5 ${
                       isCurrentPage
                         ? "bg-mapl-selected font-medium text-deep-green"
                         : "text-mapl-muted hover:bg-mapl-hover"
                     }`}
-                    onClick={() => navigate(item.to)}
+                    onClick={() => navigate(demoAsset ? "/demo/categories" : item.to)}
                   >
                     {item.label}
                   </button>
                 );
+                return isDemoDisabled ? (
+                  <div key={item.key} title="체험 모드에서는 회원정보를 열 수 없어요." className="[&>button]:pointer-events-none">
+                    {button}
+                  </div>
+                ) : button;
               })}
             </div>
           </div>

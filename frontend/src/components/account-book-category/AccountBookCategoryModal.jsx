@@ -1,10 +1,5 @@
-import { useContext, useEffect, useId, useState } from "react";
-import {
-  addAccountBookCategory,
-  deleteAccountBookCategory,
-  updateAccountBookCategory,
-} from "../../api/account-book-category";
-import { UserContext } from "../../context/UserContext";
+import { useEffect, useId, useState } from "react";
+import { usePlannerData, usePlannerUser } from "../../context/PlannerDataContext";
 import { useErrorHandler } from "../../hooks/useErrorHandler";
 import { ACCOUNTBOOK_MODAL_MODE } from "../../util/accountBookUtil";
 import { DEFAULT_COLOR_ID } from "../../util/util";
@@ -24,7 +19,8 @@ export default function AccountBookCategoryModal({
   selectedItem,
 }) {
   const nameId = useId();
-  const { user } = useContext(UserContext);
+  const user = usePlannerUser();
+  const { categoryApi: { addAccountBookCategory, deleteAccountBookCategory, updateAccountBookCategory } } = usePlannerData();
   const { openConfirm } = useModal();
   const colors = useColors();
   const [selectedColorId, setSelectedColorId] = useState(DEFAULT_COLOR_ID);

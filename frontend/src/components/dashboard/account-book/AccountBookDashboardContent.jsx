@@ -1,9 +1,7 @@
-import { useContext, useState } from "react";
-import { deleteAccountBookItem } from "../../../api/account-book";
+import { useState } from "react";
+import { usePlannerAsset, usePlannerData, usePlannerUser } from "../../../context/PlannerDataContext";
 import { useModal } from "../../../context/ModalContext";
-import { UserContext } from "../../../context/UserContext";
 import { useErrorHandler } from "../../../hooks/useErrorHandler";
-import useAssetStore from "../../../stores/useAssetStore";
 import {
   ACCOUNTBOOK_MODAL_MODE,
   ACCOUNT_TYPE,
@@ -55,7 +53,8 @@ export default function AccountBookDashboardContent({
   selectedPeriod,
   filterType,
 }) {
-  const { user } = useContext(UserContext);
+  const user = usePlannerUser();
+  const { ledgerApi: { deleteAccountBookItem } } = usePlannerData();
   const [isDashboardModalOpen, setIsDashboardModalOpen] = useState(false);
   const [dashboardModalMode, setDashboardModalMode] = useState("");
   const [selectedItem, setSelectedItem] = useState(null);
@@ -63,8 +62,7 @@ export default function AccountBookDashboardContent({
   const handleError = useErrorHandler();
   const navigate = useNavigate();
 
-  const asset = useAssetStore((state) => state.asset);
-  const updateAsset = useAssetStore((state) => state.updateAsset);
+  const { asset, updateAsset } = usePlannerAsset();
 
   const filteredDatas =
     filterType === ACCOUNT_TYPE.ALL

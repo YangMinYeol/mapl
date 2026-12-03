@@ -6,10 +6,12 @@ import { updateNoticePin } from "../api/board";
 import BoardPost from "../components/board/BoardPost";
 import Dropdown from "../components/common/Dropdown";
 import Paging from "../components/common/Paging";
+import Tooltip from "../components/common/Tooltip";
 import { BOARD_TYPE, POST_FORM_MODE } from "../constants/board";
 import { REPORT_TYPE_MAP, STATUS_LABEL_MAP } from "../constants/report";
 import { UserContext } from "../context/UserContext";
 import { useErrorHandler } from "../hooks/useErrorHandler";
+import { boardSearch, initialBoardQuery, readBoardLocation } from "../util/boardLocation";
 import BoardTime, { useBoardClock } from "../components/board/BoardTime";
 import "../styles/category-report.css";
 import "./board-page.css";
@@ -26,7 +28,6 @@ const columns = {
 };
 const API_URL = import.meta.env.VITE_API_URL;
 const PAGE_SIZE = 10;
-const initialQuery = { q: "", sort: "new", type: "", status: "", page: 1 };
 
 function Filter({ label, options, value, onChange }) {
   return (
@@ -47,7 +48,7 @@ function BoardListFrame({ board, children, loading }) {
         <>
           <span className="sr-only" role="status">게시글을 불러오는 중이에요.</span>
           <div className="board-skeleton" aria-hidden="true">
-            {Array.from({ length: 8 }, (_, index) => (
+            {Array.from({ length: PAGE_SIZE }, (_, index) => (
               <div className="board-row" key={index}>
                 {headings.map((heading) => <span className="board-skeleton-cell" key={heading} />)}
               </div>
@@ -105,16 +106,15 @@ function PostList({ board, data, onOpen }) {
 }
 
 export default function BoardPage() {
-  const { user } = useContext(UserContext);
+  const { user: accountUser } = useContext(UserContext);
   const handleError = useErrorHandler();
   const location = useLocation();
+  const { board: activeBoard, query, isDemo: isDemoBoard } = readBoardLocation(location.search);
+  const user = isDemoBoard ? null : accountUser;
   const navigate = useNavigate();
-  const detail = location.state?.boardDetail;
-  const [listBoard, setActiveBoard] = useState(detail?.board ?? BOARD_TYPE.NOTICE);
-  const [query, setQuery] = useState(detail?.query ?? initialQuery);
+  const detail = location.state?.boardDetail?.board === activeBoard ? location.state.boardDetail : null;
   const [localFormMode, setFormMode] = useState(null);
   const [pins, setPins] = useState({});
-  const activeBoard = detail?.board ?? listBoard;
   const formMode = detail ? (localFormMode === POST_FORM_MODE.EDIT ? localFormMode : POST_FORM_MODE.VIEW)
     : (localFormMode === POST_FORM_MODE.CREATE ? localFormMode : null);
   const selectedPost = useMemo(() => {
@@ -151,7 +151,7 @@ export default function BoardPage() {
         if (controller.signal.aborted) return;
         const last = Math.max(1, Math.ceil(payload.totalCount / PAGE_SIZE));
         if (query.page > last) {
-          setQuery((previous) => ({ ...previous, page: last }));
+          navigate({ pathname: "/board", search: boardSearch(activeBoard, { ...query, page: last }, isDemoBoard) }, { replace: true });
         } else {
           setResponse({ ...payload, url: listUrl, reload });
         }
@@ -164,20 +164,22 @@ export default function BoardPage() {
   }, [listUrl, formMode, query.page, reload]);
 
   function changeQuery(key, value) {
-    setQuery((previous) => ({ ...previous, [key]: value, page: 1 }));
+    showList(activeBoard, { ...query, [key]: value, page: 1 });
+  }
+
+  function showList(board, listQuery) {
+    navigate({ pathname: "/board", search: boardSearch(board, listQuery, isDemoBoard) }, { replace: true });
   }
 
   function changeBoard(board) {
     if (board === activeBoard) return;
-    setActiveBoard(board);
     setFormMode(null);
-    setQuery(initialQuery);
-    if (detail) navigate(-1);
+    showList(board, initialBoardQuery);
   }
 
   function openPost(post) {
     navigate({ pathname: location.pathname, search: location.search }, {
-      state: { boardDetail: { board: activeBoard, query, post } },
+      state: { boardDetail: { board: activeBoard, post, openedFromList: true } },
     });
     setViews({ post, board: activeBoard, count: post.viewCount });
     if (isReport) return;
@@ -205,7 +207,8 @@ export default function BoardPage() {
 
   function closePost() {
     setFormMode(null);
-    if (detail) navigate(-1);
+    if (detail?.openedFromList) navigate(-1);
+    else if (detail) showList(activeBoard, query);
     setReload((value) => value + 1);
   }
 
@@ -224,7 +227,13 @@ export default function BoardPage() {
             <h1 id="board-heading">{tabs[activeBoard].title}</h1>
             <p>{tabs[activeBoard].description}</p>
           </div>
-          {!formMode && canWrite && <button type="button" className="mapl-button board-heading-action" onClick={() => setFormMode(POST_FORM_MODE.CREATE)}>글쓰기</button>}
+          {!formMode && (isDemoBoard ? !isNotice && (
+            <Tooltip className="board-heading-action" focusable content="게시글을 작성하려면 로그인해 주세요.">
+              <button type="button" className="mapl-button pointer-events-none" disabled>글쓰기</button>
+            </Tooltip>
+          ) : canWrite && (
+            <button type="button" className="mapl-button board-heading-action" onClick={() => setFormMode(POST_FORM_MODE.CREATE)}>글쓰기</button>
+          ))}
         </header>}
         {formMode ? (
           <div className={formMode === POST_FORM_MODE.VIEW ? "board-main-scroll board-detail-scroll" : "board-main-scroll"}>
@@ -267,12 +276,12 @@ export default function BoardPage() {
                 ) : data && (
                   <div className="board-feedback">
                     <p role="status">{filtered ? "조건에 맞는 글이 없어요." : "아직 등록된 글이 없어요."}</p>
-                    {filtered && <button type="button" className="mapl-button mapl-button-outline" onClick={() => setQuery(initialQuery)}>검색·필터 초기화</button>}
+                    {filtered && <button type="button" className="mapl-button mapl-button-outline" onClick={() => showList(activeBoard, initialBoardQuery)}>검색·필터 초기화</button>}
                   </div>
                 )}
               </BoardListFrame>
             </div>
-            {data?.totalCount > PAGE_SIZE && <nav className="board-paging" aria-label="게시판 페이지 이동"><Paging currentPage={query.page} totalPages={Math.ceil(data.totalCount / PAGE_SIZE)} onPageChange={(page) => setQuery((previous) => ({ ...previous, page }))} /></nav>}
+            {data?.totalCount > PAGE_SIZE && <nav className="board-paging" aria-label="게시판 페이지 이동"><Paging currentPage={query.page} totalPages={Math.ceil(data.totalCount / PAGE_SIZE)} onPageChange={(page) => showList(activeBoard, { ...query, page })} /></nav>}
           </>
         )}
       </section>
