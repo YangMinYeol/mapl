@@ -15,7 +15,7 @@ function boardComments(board) {
       `SELECT CASE
          WHEN c.id IS NULL THEN NULL
          WHEN ${visible} THEN (
-           SELECT to_jsonb(comment) FROM (SELECT ${columns}, u.name) comment
+           SELECT to_jsonb(comment) FROM (SELECT ${columns}, COALESCE(to_jsonb(u)->>'nickname', u.name) AS name) comment
          )
          ELSE '{"hidden":true}'::jsonb
        END AS comment
@@ -34,7 +34,7 @@ function boardComments(board) {
       `INSERT INTO ${table} AS c (${postKey}, user_id, content, is_private)
        SELECT p.id, u.id, $3, $4 FROM ${board} p CROSS JOIN users u
        WHERE p.id = $1 AND u.id = $2 ${canWrite}
-       RETURNING ${columns}, (SELECT name FROM users WHERE id = c.user_id)`,
+       RETURNING ${columns}, (SELECT COALESCE(to_jsonb(u)->>'nickname', u.name) FROM users u WHERE id = c.user_id) AS name`,
       [postId, userId, content, isPrivate ?? false]
     );
     return rows[0];
@@ -47,7 +47,7 @@ function boardComments(board) {
     const { rows } = await db.query(
       `UPDATE ${table} AS c SET content = $4, is_private = COALESCE($5, c.is_private), updated_at = now()
        WHERE c.${postKey} = $1 AND c.id = $2 AND c.user_id = $3 ${canWrite}
-       RETURNING ${columns}, (SELECT name FROM users WHERE id = c.user_id)`,
+       RETURNING ${columns}, (SELECT COALESCE(to_jsonb(u)->>'nickname', u.name) FROM users u WHERE id = c.user_id) AS name`,
       [postId, commentId, userId, content, isPrivate ?? null]
     );
     return rows[0];

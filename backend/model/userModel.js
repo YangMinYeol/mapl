@@ -5,6 +5,7 @@ function mapUserRow(row) {
     id: row.id,
     userId: row.user_id,
     name: row.name,
+    nickname: row.nickname,
     password: row.password,
     email: row.email,
     zipcode: row.zipcode,
@@ -31,9 +32,16 @@ function checkUserIdOrEmailExist(field, value) {
   ]);
 }
 
+async function hasNicknameColumn() {
+  const { rows } = await db.query(
+    "SELECT EXISTS (SELECT 1 FROM pg_attribute WHERE attrelid = 'users'::regclass AND attname = 'nickname' AND NOT attisdropped) AS enabled"
+  );
+  return rows[0].enabled;
+}
+
 // 회원가입
 async function createUser(userData) {
-  const { userId, name, password, email, zipcode, address, detailAddress } =
+  const { userId, name, nickname, password, email, zipcode, address, detailAddress } =
     userData;
 
   const client = await db.connect();
@@ -42,11 +50,13 @@ async function createUser(userData) {
     await client.query("BEGIN");
 
     // 1. 유저 생성 및 id 반환
+    const values = [userId, name, password, email, zipcode, address, detailAddress];
+    if (nickname !== undefined) values.push(nickname);
     const userResult = await client.query(
-      `INSERT INTO users (user_id, name, password, email, zipcode, address, detail_address)
-     VALUES ($1, $2, $3, $4, $5, $6, $7)
-     RETURNING id`,
-      [userId, name, password, email, zipcode, address, detailAddress]
+      `INSERT INTO users (user_id, name, password, email, zipcode, address, detail_address${nickname === undefined ? "" : ", nickname"})
+       VALUES ($1, $2, $3, $4, $5, $6, $7${nickname === undefined ? "" : ", $8"})
+       RETURNING id`,
+      values
     );
 
     const createdUserId = userResult.rows[0].id;
@@ -81,6 +91,19 @@ async function deleteAccount(id) {
   return db.query(query, [id]);
 }
 
+async function updateNickname(id, nickname) {
+  const result = await db.query(
+    "UPDATE users SET nickname = $2, updated_at = now() WHERE id = $1 RETURNING nickname",
+    [id, nickname]
+  );
+  return result.rows[0];
+}
+
+async function getNickname(id) {
+  const result = await db.query("SELECT to_jsonb(u)->>'nickname' AS nickname FROM users u WHERE u.id = $1", [id]);
+  return result.rows[0];
+}
+
 // 회원 정보 수정
 async function updateProfile({
   id,
@@ -111,4 +134,7 @@ module.exports = {
   createUser,
   deleteAccount,
   updateProfile,
+  updateNickname,
+  getNickname,
+  hasNicknameColumn,
 };

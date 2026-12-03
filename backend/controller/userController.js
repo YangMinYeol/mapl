@@ -3,9 +3,19 @@ const jwt = require("jsonwebtoken");
 const userModel = require("../model/userModel");
 
 const SALT_ROUNDS = 10;
+const NICKNAME_PATTERN = /^[가-힣a-zA-Z0-9]{2,12}$/;
+const NICKNAME_MESSAGE = "닉네임은 한글, 영문, 숫자로 2~12자 입력해 주세요.";
 const TOKEN_EXPIRATION = "1h";
 const REFRESH_TOKEN_EXPIRATION = "1d";
 const LOGIN_FAIL_MESSAGE = "아이디 또는 비밀번호를 다시 한번 확인해 주세요.";
+
+function nicknameConflict(error) {
+  return error.code === "23505" && error.constraint === "users_nickname_unique";
+}
+
+function readNickname(value) {
+  return typeof value === "string" ? value.trim() : "";
+}
 
 // 로그인
 async function login(req, res) {
@@ -78,14 +88,20 @@ async function checkUserIdOrEmail(req, res) {
 async function signup(req, res) {
   const { userId, name, password, email, zipcode, address, detailAddress } =
     req.body;
-
   try {
+    // Allow the existing signup flow until the migration reaches this database.
+    const enabled = await userModel.hasNicknameColumn();
+    const nickname = enabled ? readNickname(req.body.nickname) : undefined;
+    if (enabled && !NICKNAME_PATTERN.test(nickname)) {
+      return res.status(400).json({ field: "nickname", message: NICKNAME_MESSAGE });
+    }
     const hashedPassword = await bcrypt.hash(password, SALT_ROUNDS);
 
     await userModel.createUser({
       userId,
       password: hashedPassword,
       name,
+      nickname,
       email,
       zipcode,
       address,
@@ -94,10 +110,50 @@ async function signup(req, res) {
 
     return res.status(200).json({ message: "회원가입이 완료되었습니다." });
   } catch (error) {
+    if (nicknameConflict(error)) {
+      return res.status(409).json({ field: "nickname", message: "이미 사용 중인 닉네임이에요." });
+    }
     console.error("회원가입 오류:", error);
     return res
       .status(500)
       .json({ message: "회원가입중 오류가 발생하였습니다." });
+  }
+}
+
+async function getSignupOptions(_req, res) {
+  res.set("Cache-Control", "no-store");
+  try {
+    return res.json({ nicknameRequired: await userModel.hasNicknameColumn() });
+  } catch (error) {
+    console.error("회원가입 설정 조회 오류:", error);
+    return res.status(500).json({ message: "회원가입 설정을 불러오지 못했어요." });
+  }
+}
+
+async function getNickname(req, res) {
+  res.set("Cache-Control", "no-store");
+  try {
+    const record = await userModel.getNickname(req.user.id);
+    if (!record) return res.status(404).json({ message: "계정을 찾을 수 없어요." });
+    return res.json(record);
+  } catch (error) {
+    console.error("닉네임 조회 오류:", error);
+    return res.status(500).json({ message: "닉네임을 불러오지 못했어요." });
+  }
+}
+
+async function updateNickname(req, res) {
+  const nickname = readNickname(req.body.nickname);
+  if (!NICKNAME_PATTERN.test(nickname)) return res.status(400).json({ message: NICKNAME_MESSAGE });
+
+  try {
+    const updated = await userModel.updateNickname(req.user.id, nickname);
+    if (!updated) return res.status(404).json({ message: "계정을 찾을 수 없어요." });
+    return res.json(updated);
+  } catch (error) {
+    if (nicknameConflict(error)) return res.status(409).json({ message: "이미 사용 중인 닉네임이에요." });
+    console.error("닉네임 변경 오류:", error);
+    return res.status(500).json({ message: "닉네임을 변경하지 못했어요." });
   }
 }
 
@@ -203,4 +259,7 @@ module.exports = {
   verifyPassword,
   deleteAccount,
   updateProfile,
+  updateNickname,
+  getNickname,
+  getSignupOptions,
 };

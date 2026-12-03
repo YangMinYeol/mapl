@@ -7,6 +7,7 @@ const verifyToken = require("../middleware/authMiddleware");
 router.post("/login", userController.login);
 
 // 회원가입
+router.get("/signup/options", userController.getSignupOptions);
 router.post("/signup", userController.signup);
 
 // 아이디 중복 검사
@@ -28,5 +29,7 @@ router.delete("/me", verifyToken, userController.deleteAccount);
 
 // 회원 정보 수정
 router.patch("/me", verifyToken, userController.updateProfile);
+router.get("/me/nickname", verifyToken, userController.getNickname);
+router.patch("/me/nickname", verifyToken, userController.updateNickname);
 
 module.exports = router;

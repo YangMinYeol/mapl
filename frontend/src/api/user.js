@@ -32,6 +32,31 @@ export async function deleteAccount() {
   }
 }
 
+export async function getSignupOptions(signal) {
+  const response = await fetch(`${API_URL}/api/user/signup/options`, { signal });
+  if (response.status === 404) return { nicknameRequired: false };
+  if (!response.ok) throw new Error("회원가입 설정을 불러오지 못했어요.");
+  return response.json();
+}
+
+export async function getNickname(signal) {
+  const response = await fetchWithAuth(`${API_URL}/api/user/me/nickname`, { signal });
+  if (response.status === 404) return { nickname: null };
+  if (!response.ok) throw new Error("닉네임을 불러오지 못했어요.");
+  return response.json();
+}
+
+export async function updateNickname(nickname) {
+  const response = await fetchWithAuth(`${API_URL}/api/user/me/nickname`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ nickname }),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.message);
+  return data;
+}
+
 // 아이디/이메일 중복 확인
 export async function checkDuplicate(field, value) {
   try {
