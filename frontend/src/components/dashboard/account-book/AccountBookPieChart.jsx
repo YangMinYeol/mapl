@@ -1,25 +1,35 @@
 import { useState } from "react";
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
-import { ACCOUNT_TYPE } from "../../../util/accountBookUtil";
+import { ACCOUNT_TYPE, ACCOUNT_TYPE_FILTER } from "../../../util/accountBookUtil";
+
+const chartFilters = ACCOUNT_TYPE_FILTER.filter(({ value }) => value !== ACCOUNT_TYPE.ALL);
 
 export function AccountBookPieChart({ dashboardDatas }) {
-  const [type, setType] = useState(ACCOUNT_TYPE.INCOME);
+  const [{ type, animate }, setSelection] = useState({ type: ACCOUNT_TYPE.INCOME, animate: false });
   const title = type === ACCOUNT_TYPE.INCOME ? "수입" : "지출";
   const data = groupByCategory(dashboardDatas.filter((item) => item.type === type));
   const totalValue = data.reduce((sum, item) => sum + item.value, 0);
+
+  function selectType(value) {
+    if (type === value) return;
+    setSelection({ type: value, animate: !window.matchMedia("(prefers-reduced-motion: reduce)").matches });
+  }
 
   return (
     <>
       <div className="ledger-chart-toolbar">
         <p className="ledger-chart-scope">선택한 기간 전체 기준</p>
         <div className="ledger-filters" role="group" aria-label="차트 거래 유형">
-          <button type="button" aria-pressed={type === ACCOUNT_TYPE.INCOME} onClick={() => setType(ACCOUNT_TYPE.INCOME)}>수입</button>
-          <button type="button" aria-pressed={type === ACCOUNT_TYPE.EXPENSE} onClick={() => setType(ACCOUNT_TYPE.EXPENSE)}>지출</button>
+          {chartFilters.map(({ label, value }) => (
+            <button key={value} type="button" aria-pressed={type === value} onClick={() => selectType(value)}>
+              {label}
+            </button>
+          ))}
         </div>
       </div>
-      <div key={type} className="ledger-charts" data-type={type}>
-        <PieChartSection title={title} data={data} totalValue={totalValue} />
-        <div className="ledger-chart-slot ledger-chart-categories" role="region" aria-label={`${title} 카테고리별 금액과 비중`} tabIndex={0}>
+      <div className="ledger-charts">
+        <PieChartSection type={type} title={title} data={data} totalValue={totalValue} animate={animate} />
+        <div key={type} className="ledger-chart-slot ledger-chart-categories" role="region" aria-label={`${title} 카테고리별 금액과 비중`} tabIndex={0}>
           {data.length === 0 ? <p className="ledger-chart-empty">표시할 카테고리가 없어요.</p> : (
             <ul>
               {data.map(({ id, name, value, colorHex }) => (
@@ -36,7 +46,7 @@ export function AccountBookPieChart({ dashboardDatas }) {
   );
 }
 
-function PieChartSection({ title, data, totalValue }) {
+function PieChartSection({ type, title, data, totalValue, animate }) {
   if (totalValue === 0) {
     return <p className="ledger-chart-slot ledger-chart-empty">{data.length === 0 ? `${title} 내역이 없어요.` : "집계 금액이 없어요."}</p>;
   }
@@ -45,14 +55,21 @@ function PieChartSection({ title, data, totalValue }) {
       <ResponsiveContainer width="100%" height="100%">
         <PieChart>
           <Pie
+            key={type}
             data={data}
             cx="50%"
             cy="50%"
             labelLine={false}
             outerRadius="92%"
             innerRadius="46%"
-            isAnimationActive={false}
+            startAngle={90}
+            endAngle={-270}
+            isAnimationActive={animate}
+            animationBegin={0}
+            animationDuration={620}
+            animationEasing="ease-in-out"
             stroke="var(--mapl-surface)"
+            strokeWidth={0.6}
             fill="var(--mapl-chart-fallback)"
             dataKey="value"
           >

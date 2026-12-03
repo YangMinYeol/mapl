@@ -224,11 +224,9 @@
 .ledger-footer { display: flex; align-items: center; justify-content: space-between; border-top: 1px solid var(--mapl-line); padding: 6px 12px; min-height: 38px; font-size: 12px; }
 .ledger-charts { overflow-x: clip; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 4px 10px 8px; }
 @media (prefers-reduced-motion: no-preference) {
-  .planner-panels[data-mode=memo] > .planner-panel,
-  .ledger-charts[data-type=income] > .ledger-chart-slot { --planner-slide-from: -8px; }
-  .planner-panels[data-mode=ledger] > .planner-panel,
-  .ledger-charts[data-type=expense] > .ledger-chart-slot { --planner-slide-from: 8px; }
-  .planner-panels > .planner-panel, .ledger-charts > .ledger-chart-slot {
+  .planner-panels[data-mode=ledger] > .planner-panel { --planner-slide-from: 8px; }
+  .planner-panels[data-mode=memo] > .planner-panel { --planner-slide-from: -8px; }
+  .planner-panels > .planner-panel {
     animation: planner-slide-in var(--mapl-motion-slide);
   }
 }
@@ -248,6 +246,15 @@
 .ledger-chart-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 12px 0; }
 .ledger-chart-scope { color: var(--dashboard-muted); font-size: 11px; }
 .ledger-chart-toolbar .ledger-filters { flex: none; }
+.ledger-chart-toolbar .ledger-filters::before {
+  background: var(--mapl-ink);
+  border-color: var(--mapl-ink);
+  transition-duration: 620ms;
+}
+.ledger-chart-toolbar .ledger-filters button[aria-pressed=true] { color: var(--mapl-on-ink); }
+@media (prefers-reduced-motion: reduce) {
+  .ledger-chart-toolbar .ledger-filters::before { transition: none; }
+}
 .ledger-chart-categories { overflow-y: auto; overscroll-behavior-y: contain; padding: 2px 4px; font-size: 12px; }
 .ledger-chart-categories:focus-visible { outline: 2px solid var(--mapl-focus); outline-offset: -2px; }
 .ledger-chart-categories li { display: grid; gap: 2px; padding: 5px 0; border-bottom: 1px solid var(--mapl-line); overflow-wrap: anywhere; }
