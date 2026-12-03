@@ -2,7 +2,7 @@ import { useEffect, useReducer, useRef, useState } from "react";
 import { useDaumPostcodePopup } from "react-daum-postcode";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { authReturnState } from "../util/authDestination";
-import { checkDuplicate } from "../api/user";
+import { checkDuplicate, getSignupOptions } from "../api/user";
 import FloatingLabelInput from "../components/common/FloatingLabelInput";
 import Logo from "../components/common/Logo";
 import { PrimaryButton } from "../components/common/PrimaryButton";
@@ -11,6 +11,8 @@ import { useModal } from "../context/ModalContext";
 import {
   EMAIL_REGEX,
   NAME_REGEX,
+  NICKNAME_ERROR,
+  NICKNAME_REGEX,
   PASSWORD_REGEX,
   USERID_REGEX,
 } from "../util/userUtil";
@@ -19,6 +21,7 @@ const API_URL = import.meta.env.VITE_API_URL;
 
 const fieldLabels = {
   name: { label: "이름", hasButton: false, required: true },
+  nickname: { label: "닉네임", hasButton: false, required: true },
   userId: { label: "아이디", hasButton: false, required: true },
   password: { label: "비밀번호", hasButton: false, required: true },
   passwordConfirm: { label: "비밀번호 확인", hasButton: false, required: true },
@@ -35,6 +38,7 @@ const initialState = Object.keys(fieldLabels).reduce(
 
 const errorMessages = {
   name: "한글 이름을 2~5자로 입력해 주세요.",
+  nickname: NICKNAME_ERROR,
   userId: "영문자로 시작하는 영문·숫자 8~16자를 입력해 주세요.",
   password: "영문, 숫자, 특수문자를 포함해 8~15자로 입력해 주세요.",
   passwordConfirm: "비밀번호가 일치하지 않아요.",
@@ -45,6 +49,7 @@ const errorMessages = {
 const addressRequired = "우편번호 찾기에서 주소를 선택해 주세요.";
 const requiredMessages = {
   name: "이름을 입력해 주세요.",
+  nickname: "닉네임을 입력해 주세요.",
   userId: "아이디를 입력해 주세요.",
   password: "비밀번호를 입력해 주세요.",
   passwordConfirm: "비밀번호를 한 번 더 입력해 주세요.",
@@ -53,10 +58,10 @@ const requiredMessages = {
   address: addressRequired,
 };
 
-const formats = { name: NAME_REGEX, userId: USERID_REGEX, password: PASSWORD_REGEX, email: EMAIL_REGEX, zipcode: /^\d{5}$/ };
+const formats = { name: NAME_REGEX, nickname: NICKNAME_REGEX, userId: USERID_REGEX, password: PASSWORD_REGEX, email: EMAIL_REGEX, zipcode: /^\d{5}$/ };
 
 function getFieldError(field, state, checkRequired = false) {
-  const value = state[field];
+  const value = field === "nickname" ? state[field].trim() : state[field];
   if (!value.trim()) return checkRequired ? requiredMessages[field] ?? "" : "";
   if (field === "passwordConfirm") return value === state.password ? "" : errorMessages[field];
   return formats[field] && !formats[field].test(value) ? errorMessages[field] : "";
@@ -90,6 +95,7 @@ export default function SignupPage() {
   const [state, dispatch] = useReducer(reducer, initialState);
   const [formError, setFormError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [nicknameRequired, setNicknameRequired] = useState(null);
   const submitting = useRef(null);
   const { openModal } = useModal();
   const inputRefs = useRef({});
@@ -98,6 +104,15 @@ export default function SignupPage() {
   const location = useLocation();
   const loginState = authReturnState(location.state?.returnTo);
   useEffect(() => () => submitting.current?.abort(), []);
+  useEffect(() => {
+    const controller = new AbortController();
+    getSignupOptions(controller.signal)
+      .then((options) => setNicknameRequired(options.nicknameRequired === true))
+      .catch((error) => {
+        if (!controller.signal.aborted) setFormError(error.message);
+      });
+    return () => controller.abort();
+  }, []);
   function handleChange({ target: { id, value } }) {
     dispatch({ type: "SET_VALUE", field: id, value });
     setFormError("");
@@ -119,10 +134,16 @@ export default function SignupPage() {
   async function handleSubmit(event) {
     event.preventDefault();
     if (submitting.current) return;
+    if (nicknameRequired === null) {
+      setFormError("회원가입 설정을 불러오지 못했어요. 새로고침 후 다시 시도해 주세요.");
+      return;
+    }
     setFormError("");
 
     const errors = Object.fromEntries(
-      Object.keys(fieldLabels).map(field => [field, getFieldError(field, state, true)])
+      Object.keys(fieldLabels)
+        .filter(field => field !== "nickname" || nicknameRequired)
+        .map(field => [field, getFieldError(field, state, true)])
     );
     if (errors.zipcode) delete errors.address;
     if (Object.values(errors).some(Boolean)) {
@@ -162,6 +183,7 @@ export default function SignupPage() {
         body: JSON.stringify({
           userId: state.userId,
           name: state.name,
+          nickname: nicknameRequired ? state.nickname.trim() : undefined,
           password: state.password,
           email: state.email,
           zipcode: state.zipcode,
@@ -170,6 +192,13 @@ export default function SignupPage() {
         }),
       });
       if (controller.signal.aborted) return;
+      if (response.status === 400 || response.status === 409) {
+        const data = await response.json();
+        if (data.field !== "nickname") throw new Error("Signup failed");
+        setNicknameRequired(true);
+        showFieldErrors({ nickname: data.message });
+        return;
+      }
       if (!response.ok) throw new Error("Signup failed");
       completed = true;
       openModal("회원가입이 완료되었습니다!", () => navigate("/login", { replace: true, state: loginState }));
@@ -203,6 +232,7 @@ export default function SignupPage() {
       </div>
       <form className="w-full max-w-[466px] rounded-lg border border-mapl-slate bg-mapl-surface p-5 sm:p-10" aria-label="회원가입" onSubmit={handleSubmit}>
         {Object.keys(fieldLabels).map((key) => {
+          if (key === "nickname" && !nicknameRequired) return null;
           const { label, hasButton, required } = fieldLabels[key];
           if (hasButton) {
             return (

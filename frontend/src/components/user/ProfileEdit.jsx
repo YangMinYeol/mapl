@@ -2,6 +2,7 @@ import { useContext, useRef, useState } from "react";
 import { useDaumPostcodePopup } from "react-daum-postcode";
 import { useNavigate } from "react-router-dom";
 import { checkDuplicate, deleteAccount, updateProfile } from "../../api/user";
+import NicknameField from "./NicknameField";
 import { POSTCODE_SCRIPT_URL } from "../../constants/postcode";
 import { useModal } from "../../context/ModalContext";
 import { UserContext } from "../../context/UserContext";
@@ -22,7 +23,6 @@ export function ProfileEdit() {
   const saving = useRef(false);
   const { openModal, openConfirm } = useModal();
   const handleError = useErrorHandler();
-
   // 로그아웃
   const handleLogout = () => {
     logout();
@@ -140,6 +140,7 @@ export function ProfileEdit() {
     <form className="profile-form profile-register" onSubmit={handleProfileUpdate} aria-busy={isSaving}>
       <section className="profile-section">
         <h2>기본 정보</h2>
+        <NicknameField />
         <div className="profile-field">
           <label htmlFor="name">이름</label>
           <input

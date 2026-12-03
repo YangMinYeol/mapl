@@ -52,7 +52,7 @@ async function getBoardList(board, query, mapRow) {
       SELECT * FROM picked
       ${page === 1 && showPopular ? "UNION ALL SELECT id, position, true FROM popular" : ""}
     ), rows AS (
-      SELECT p.*, u.name, v.position, v.featured,
+      SELECT p.*, COALESCE(to_jsonb(u)->>'nickname', u.name) AS name, v.position, v.featured,
         ARRAY(SELECT image.url FROM ${images} image WHERE image.${foreignKey} = p.id ORDER BY image.url) AS image_paths
       FROM visible v JOIN matching p ON p.id = v.id LEFT JOIN users u ON u.id = p.user_id
     )

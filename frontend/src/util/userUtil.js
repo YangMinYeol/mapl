@@ -16,3 +16,6 @@ export function getSelectedItemByPath(pathName) {
       .find((item) => item.to === pathName) || fallbackItem
   );
 }
+export const NICKNAME_MAX_LENGTH = 12;
+export const NICKNAME_REGEX = /^[가-힣a-zA-Z0-9]{2,12}$/;
+export const NICKNAME_ERROR = "닉네임은 한글, 영문, 숫자로 2~12자 입력해 주세요.";
