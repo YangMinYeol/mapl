@@ -1,33 +1,30 @@
-import { useContext, useEffect } from "react";
-import { Link } from "react-router-dom";
+import { useContext } from "react";
+import { Link, useMatch } from "react-router-dom";
 import { UserContext } from "../../context/UserContext";
 import Logo from "../common/Logo";
 import UserDropDown from "./UserDropDown";
+import "./header.css";
 
-export default function Header() {
-  const { user, setUser, logout } = useContext(UserContext);
-
-  // 유저 정보 및 토큰 확인
-  useEffect(() => {
-    const token = localStorage.getItem("accessToken");
-    const storedUser = JSON.parse(localStorage.getItem("user"));
-
-    if (token && storedUser) {
-      setUser(storedUser);
-    }
-  }, [setUser]);
+export default function Header({ isLanding = false }) {
+  const { user, logout } = useContext(UserContext);
+  const isBoardPage = Boolean(useMatch("/board"));
 
   return (
-    <header className="bg-deep-green py-3">
-      <div className="mx-auto flex max-w-[1560px] items-center justify-between gap-4 px-[clamp(16px,3vw,48px)]">
+    <header className="site-header" data-align-to-landing={isLanding || undefined}>
+      <div className="site-header-inner">
         <Logo />
-        <div className="flex min-w-0 items-center text-mapl-on-ink">
+        <div className="flex min-w-0 items-center">
           {user ? (
             <UserDropDown user={user} handleLogout={logout} />
           ) : (
-            <Link to="/login" className="rounded-md px-2 py-1 hover:bg-mapl-on-ink/10 focus-visible:outline-2 focus-visible:outline-offset-2">
-              로그인
-            </Link>
+            <nav className="site-header-guest" aria-label="주 메뉴">
+              {!isLanding && (
+                <Link to={isBoardPage ? "/" : "/board"} className="site-header-link">
+                  {isBoardPage ? "홈" : "게시판"}
+                </Link>
+              )}
+              <Link to="/login" className="mapl-button mapl-button-inverse site-header-login">로그인</Link>
+            </nav>
           )}
         </div>
       </div>

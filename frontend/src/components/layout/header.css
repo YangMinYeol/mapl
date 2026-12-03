@@ -1,0 +1,36 @@
+.site-header {
+  background: var(--mapl-ink);
+  color: var(--mapl-on-ink);
+}
+
+.site-header-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 68px;
+  max-width: 1560px;
+  margin-inline: auto;
+  padding-inline: clamp(16px, 3vw, 48px);
+}
+
+.site-header[data-align-to-landing] .site-header-inner {
+  width: min(91%, 1240px);
+  padding-inline: 0;
+}
+
+.site-header-guest { display: flex; align-items: center; gap: 8px; font-size: .88rem; }
+.site-header-link { padding: 4px 8px; border-radius: var(--mapl-control-radius); }
+.site-header-login { display: inline-flex; align-items: center; min-height: 42px; padding-inline: 17px; }
+.site-header :is(.mapl-logo, .site-header-link, .site-header-login):focus-visible {
+  outline: 2px solid var(--mapl-on-ink);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .site-header-link:hover { background: var(--mapl-ink-hover); }
+}
+
+@media (max-width: 767.98px) {
+  .site-header[data-align-to-landing] .site-header-inner { width: calc(100% - 32px); }
+}

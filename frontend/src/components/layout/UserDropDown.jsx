@@ -1,15 +1,14 @@
 import { faCaretDown } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useEffect, useId, useRef, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useMatch } from "react-router-dom";
 
 export default function UserDropDown({ user, handleLogout }) {
   const [open, setOpen] = useState(false);
   const menuId = useId();
   const container = useRef(null);
   const trigger = useRef(null);
-  const location = useLocation();
-  const isBoardPage = location.pathname === "/board";
+  const isBoardPage = Boolean(useMatch("/board"));
 
   useEffect(() => {
     if (!open) return;
