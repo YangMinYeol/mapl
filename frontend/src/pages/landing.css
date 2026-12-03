@@ -141,8 +141,10 @@
   max-height: min(650px, calc(100svh - 130px));
   height: auto;
   object-fit: contain;
+  aspect-ratio: 1698 / 1582;
 }
 .landing-story-step:not(:first-of-type) .landing-screen video {
+  aspect-ratio: 954 / 1582;
   max-height: min(648px, 80svh);
 }
 
@@ -168,18 +170,13 @@
 
 @media (prefers-reduced-motion: no-preference) {
   [data-reveal-ready] :is(h2[data-landing-reveal], .landing-story-copy, .landing-preview, .landing-reveal-group) {
-    transition: opacity 1.05s var(--landing-ease) .18s, translate 1.05s var(--landing-ease) .18s;
+    transition: opacity .75s var(--landing-ease) .12s;
   }
   [data-reveal-ready] :is(h2[data-landing-reveal], .landing-reveal-group):not([data-revealed], :focus-within),
   [data-reveal-ready] .landing-story-step:not([data-revealed], :focus-within) :is(.landing-story-copy, .landing-preview) {
     opacity: 0;
-    translate: 0 24px;
   }
   [data-reveal-ready] .landing-preview { transition-delay: .36s; }
-  @media (min-width: 768px) {
-    [data-reveal-ready] .landing-story-step:not([data-revealed], :focus-within) .landing-preview { translate: 18px 16px; }
-    [data-reveal-ready] .landing-story-step:nth-of-type(even):not([data-revealed], :focus-within) .landing-preview { translate: -18px 16px; }
-  }
   .landing-hero h1, .landing-hero p, .landing-hero .landing-actions { animation: landing-intro 1.65s ease-in-out both; }
   .landing-hero p { animation-delay: .25s; }
   .landing-hero .landing-actions { animation-delay: .43s; }

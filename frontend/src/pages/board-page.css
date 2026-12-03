@@ -34,6 +34,7 @@
 .board-heading, .board-controls, .board-paging { flex: none; }
 .board-heading .mapl-button, .board-feedback .mapl-button { padding: 6px 12px; font-size: 13px; }
 .board-heading-action { flex: none; white-space: nowrap; }
+.board-heading-action:focus-visible { outline: 2px solid var(--mapl-focus); outline-offset: 2px; }
 
 .board-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
 .board-search { display: flex; align-items: center; flex: 1 1 150px; max-width: 260px; background: var(--mapl-control-fill); }
@@ -129,6 +130,12 @@
   border-radius: 5px 5px 0 0;
 }
 .board-editor-body { min-height: 180px; padding: 8px 10px; overflow-wrap: anywhere; }
+.board-editor-skeleton-toolbar { display: flex; align-items: center; gap: 8px; min-height: 37px; padding-inline: 8px; border-bottom: 1px solid var(--mapl-line); }
+.board-editor-skeleton-toolbar .board-skeleton-cell { width: 22px; height: 15px; }
+.board-editor-skeleton-body { display: grid; align-content: start; gap: 12px; padding-block: 16px; }
+.board-editor-skeleton-body .board-skeleton-cell { width: 74%; justify-self: start; }
+.board-editor-skeleton-body .board-skeleton-cell:nth-child(2) { width: 58%; }
+.board-editor-skeleton-body .board-skeleton-cell:nth-child(3) { width: 40%; }
 .board-editor-body [data-editor-block-type="image"] [draggable="true"] { cursor: move; }
 .board-editor-attach { display: grid; place-items: center; width: 30px; height: 28px; border-radius: 5px; color: inherit; cursor: pointer; }
 .board-editor [role="toolbar"] button:is(:hover, [data-state="on"]):not(:disabled) { background: var(--mapl-hover); color: var(--mapl-text); }
@@ -216,7 +223,7 @@
   border-radius: 4px;
   background-color: var(--mapl-track);
 }
-.board-skeleton-cell:nth-child(2) { width: min(72%, 350px); justify-self: start; }
+.board-skeleton .board-skeleton-cell:nth-child(2) { width: min(72%, 350px); justify-self: start; }
 .board-skeleton .board-row:nth-child(even) .board-skeleton-cell:nth-child(2) { width: min(52%, 270px); }
 
 @media (max-width: 767px) {
