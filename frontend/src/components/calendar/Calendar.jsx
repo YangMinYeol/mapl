@@ -1,3 +1,4 @@
+import { usePlannerData } from "../../context/PlannerDataContext";
 import { addMonths, getDate, getDaysInMonth, setDate, setMonth, setYear, startOfMonth } from "date-fns";
 import { useState } from "react";
 import { TABS } from "../../constants/tab";
@@ -20,7 +21,8 @@ export default function Calendar({
   setActiveTab,
   activeTab,
 }) {
-  const { holidays } = useHolidayData(currentDate);
+  const { demoUser } = usePlannerData();
+  const { holidays } = useHolidayData(currentDate, !demoUser);
   const [tagMaxCount, setTagMaxCount] = useState(1);
 
   function moveToMonth(month) {

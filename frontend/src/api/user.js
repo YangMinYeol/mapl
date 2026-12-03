@@ -3,9 +3,10 @@ import { fetchWithAuth } from "./auth";
 const API_URL = import.meta.env.VITE_API_URL;
 
 // 비밀번호 검증
-export async function verifyPassword(password) {
+export async function verifyPassword(password, signal) {
   const response = await fetchWithAuth(`${API_URL}/api/user/verify-password`, {
     method: "POST",
+    signal,
     headers: {
       "Content-Type": "application/json",
     },

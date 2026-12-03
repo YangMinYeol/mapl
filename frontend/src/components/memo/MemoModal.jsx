@@ -1,6 +1,5 @@
-import { useContext, useState } from "react";
-import { addMemo, deleteMemo, deleteLinkedMemos, updateMemo } from "../../api/memo";
-import { UserContext } from "../../context/UserContext";
+import { useState } from "react";
+import { usePlannerData, usePlannerUser } from "../../context/PlannerDataContext";
 import { useErrorHandler } from "../../hooks/useErrorHandler";
 import { useMemoModalForm } from "../../hooks/useMemoModalForm";
 import ModalLayout from "../common/modal/ModalLayout";
@@ -46,7 +45,8 @@ export default function MemoModal({
   } = useMemoModalForm({ mode, memo, selectedDate, isOpen, selectedPeriod });
 
   const handleError = useErrorHandler();
-  const { user } = useContext(UserContext);
+  const user = usePlannerUser();
+  const { memoApi: { addMemo, deleteMemo, deleteLinkedMemos, updateMemo } } = usePlannerData();
   const [isLoading, setIsLoading] = useState(false);
 
   // 메모 추가

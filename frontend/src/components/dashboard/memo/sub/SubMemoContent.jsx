@@ -36,7 +36,7 @@ export default function SubMemoContent({
               <SubMemoItem
                 memo={memo}
                 checked={checkedIds.includes(memo.id)}
-                onToggle={() => handleToggle(memo.id)}
+                onToggle={handleToggle ? () => handleToggle(memo.id) : undefined}
                 openLinkModal={openLinkModal}
                 onEdit={() => onEdit(memo)}
               />

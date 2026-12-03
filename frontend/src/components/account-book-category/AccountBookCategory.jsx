@@ -9,11 +9,9 @@ import {
   sortableKeyboardCoordinates,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
-import { useContext, useEffect, useRef, useState } from "react";
-import { fetchDashboardAccountBooks } from "../../api/account-book";
-import { UserContext } from "../../context/UserContext";
+import { useEffect, useRef, useState } from "react";
+import { usePlannerData, usePlannerUser } from "../../context/PlannerDataContext";
 import { setDateByPeriod } from "../../util/dateUtil";
-import { reorderAccountBookCategory } from "../../api/account-book-category";
 import { useAccountBookCategory } from "../../hooks/useAccountBookCategory";
 import {
   ACCOUNTBOOK_MODAL_MODE,
@@ -21,7 +19,6 @@ import {
   ACCOUNT_TYPE_FILTER,
 } from "../../util/accountBookUtil";
 import CategoryReport from "./CategoryReport";
-import Loading from "../common/Loading";
 import useCategoryStore from "../../stores/useCategoryStore";
 
 import "../../styles/category-report.css";
@@ -32,8 +29,31 @@ const tabOptions = ACCOUNT_TYPE_FILTER.filter(
   (item) => item.value !== ACCOUNT_TYPE.ALL
 );
 
+function CategoryReportSkeleton({ rows }) {
+  return (
+    <div className="report-panels category-report-skeleton" role="status">
+      <span className="sr-only">카테고리와 거래 내역을 불러오는 중이에요.</span>
+      <div className="report-ranking" aria-hidden="true">
+        {Array.from({ length: rows }, (_, index) => (
+          <div className="category-skeleton-row" key={index}><i /><span /><span /></div>
+        ))}
+      </div>
+      <div className="report-summary" aria-hidden="true">
+        <div className="report-caption"><span /><span /></div>
+        <span className="category-skeleton-total" />
+        <div className="report-ring" />
+      </div>
+    </div>
+  );
+}
+
 export default function AccountBookCategory() {
-  const { user } = useContext(UserContext);
+  const user = usePlannerUser();
+  const {
+    demoUser,
+    ledgerApi: { fetchDashboardAccountBooks },
+    categoryApi: { reorderAccountBookCategory },
+  } = usePlannerData();
   const [monthlyTotals, setMonthlyTotals] = useState(null);
   const [monthlyError, setMonthlyError] = useState(false);
   const [monthlyRetry, setMonthlyRetry] = useState(0);
@@ -52,13 +72,13 @@ export default function AccountBookCategory() {
   const handleError = useErrorHandler();
   const orderedCategories = categoryItems.map(id => categories.find(category => category.id === id)).filter(Boolean);
   const visibleCategories = orderedCategories.length === categories.length ? orderedCategories : categories;
+  const isReportLoading = !loaded || (categories.length > 0 && monthlyTotals === null && !monthlyError);
 
   useEffect(() => {
-    if (!user?.id || !categories.length) return;
+    if (!user?.id || !loaded) return;
     let active = true;
     const { startDate, endDate } = setDateByPeriod({ name: "Month" }, new Date());
     setMonthlyError(false);
-    setMonthlyTotals(null);
     fetchDashboardAccountBooks(user.id, startDate, endDate).then((records) => {
       const totals = new Map();
       for (const { categoryId, amount } of records) {
@@ -69,7 +89,7 @@ export default function AccountBookCategory() {
       if (active) setMonthlyError(true);
     });
     return () => { active = false; };
-  }, [user?.id, categories, monthlyRetry]);
+  }, [user?.id, loaded, monthlyRetry, fetchDashboardAccountBooks]);
 
   useEffect(() => {
     setCategoryItems(categories.map((c) => c.id));
@@ -103,6 +123,7 @@ export default function AccountBookCategory() {
       await reorderAccountBookCategory(
         newItems.map((id, index) => ({ id, sortOrder: index + 1 }))
       );
+      if (demoUser) return;
       const key = selectedTab === ACCOUNT_TYPE.EXPENSE ? "expenseCategories" : "incomeCategories";
       useCategoryStore.setState(state => state.ownerId !== user.id ? state : {
         [key]: [...state[key]].sort((a, b) => newItems.indexOf(a.id) - newItems.indexOf(b.id)),
@@ -146,13 +167,14 @@ export default function AccountBookCategory() {
             items={visibleCategories.map(category => category.id)}
             strategy={verticalListSortingStrategy}
           >
-          {!loaded && <div className="category-report-state">
-            {status === "error" ? <div role="status">
+          {!loaded && status === "error" ? (
+            <div className="category-report-state" role="status">
               <p>카테고리를 불러오지 못했어요.</p>
               <button className="category-button" type="button" onClick={() => reload().catch(() => {})}>다시 시도</button>
-            </div> : <Loading placement="surface" label="카테고리 조회 중" />}
-          </div>}
-          {loaded && <CategoryReport categories={visibleCategories} totals={monthlyTotals} type={selectedTab}
+            </div>
+          ) : isReportLoading ? (
+            <CategoryReportSkeleton rows={categories.length || 5} />
+          ) : <CategoryReport key={selectedTab} categories={visibleCategories} totals={monthlyTotals} type={selectedTab}
             monthlyError={monthlyError} onRetry={() => setMonthlyRetry(count => count + 1)}
             onEdit={category => {
               setSelectedItem(category);
@@ -176,7 +198,10 @@ export default function AccountBookCategory() {
         type={selectedTab}
         isOpen={isModalOpen}
         onClose={closeCategoryModal}
-        onSuccess={reload}
+        onSuccess={async () => {
+          await reload();
+          setMonthlyRetry((count) => count + 1);
+        }}
       />
     </div></main>
   );

@@ -1,8 +1,10 @@
-import { useContext, useState } from "react";
-import { Link, Navigate, useNavigate } from "react-router-dom";
+import { useContext, useEffect, useRef, useState } from "react";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { waitForLogout } from "../api/auth";
 import FloatingLabelInput from "../components/common/FloatingLabelInput";
 import Logo from "../components/common/Logo";
+import { discardPlannerDemo } from "../demo/plannerDemo";
+import { getAuthDestination } from "../util/authDestination";
 import { useModal } from "../context/ModalContext";
 import { UserContext } from "../context/UserContext";
 import { useErrorHandler } from "../hooks/useErrorHandler";
@@ -36,13 +38,18 @@ function MonthlyIndex() {
 export default function LoginPage() {
   const [userId, setUserId] = useState("");
   const [password, setPassword] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const request = useRef(null);
   const { openModal } = useModal();
   const navigate = useNavigate();
+  const location = useLocation();
   const { user, setUser } = useContext(UserContext);
   const handleError = useErrorHandler();
+  const { state: returnState, ...destination } = getAuthDestination(location.state?.returnTo);
+  useEffect(() => () => request.current?.abort(), []);
 
   if (user && localStorage.getItem("accessToken")) {
-    return <Navigate to="/" replace />;
+    return <Navigate to={destination} state={returnState} replace />;
   }
 
   // 유효성 검사 함수
@@ -56,6 +63,7 @@ export default function LoginPage() {
 
   // 로그인 처리 함수
   async function handleLogin() {
+    if (request.current) return;
     if (!userId || !password) {
       openModal("아이디와 비밀번호를 입력해 주세요.");
       return;
@@ -66,11 +74,16 @@ export default function LoginPage() {
       return;
     }
 
+    const controller = new AbortController();
+    request.current = controller;
+    setIsSubmitting(true);
     try {
       await waitForLogout();
+      controller.signal.throwIfAborted();
       const response = await fetch(`${API_URL}/api/user/login`, {
         method: "POST",
         credentials: "include",
+        signal: controller.signal,
         headers: {
           "Content-Type": "application/json",
         },
@@ -79,16 +92,21 @@ export default function LoginPage() {
 
       // 로그인 성공 시 UserContext와 localStorage에 저장
       const data = await response.json();
+      controller.signal.throwIfAborted();
       if (!response.ok) {
         throw new Error(data.message);
       }
+      discardPlannerDemo();
       setUser(data.user);
       localStorage.setItem("accessToken", data.accessToken);
       localStorage.setItem("user", JSON.stringify(data.user));
 
-      navigate("/", { replace: true });
+      navigate(destination, { replace: true, state: returnState });
     } catch (error) {
       handleError(error);
+    } finally {
+      request.current = null;
+      if (!controller.signal.aborted) setIsSubmitting(false);
     }
   }
 
@@ -100,7 +118,7 @@ export default function LoginPage() {
       </div>
       <section className="login-sheet" aria-labelledby="login-title">
         <h1 id="login-title">로그인</h1>
-        <form onSubmit={(event) => { event.preventDefault(); handleLogin(); }}>
+        <form aria-busy={isSubmitting} onSubmit={(event) => { event.preventDefault(); handleLogin(); }}>
         <FloatingLabelInput
           id="userId"
           type="text"
@@ -118,8 +136,8 @@ export default function LoginPage() {
           onChange={(e) => setPassword(e.target.value)}
           width="w-full"
         />
-          <button className="mapl-button login-submit" type="submit">로그인</button>
-          <Link className="mapl-button mapl-button-outline login-join" to="/signup">회원가입</Link>
+          <button className="mapl-button login-submit" type="submit" disabled={isSubmitting}>로그인</button>
+          <Link className="mapl-button mapl-button-outline login-join" to="/signup" replace state={{ returnTo: { ...destination, state: returnState } }}>회원가입</Link>
         </form>
         <div className="login-social" role="group" aria-label="소셜 로그인">
           <button className="login-kakao" type="button" onClick={() => openModal("카카오 로그인은 준비 중이에요.")}>

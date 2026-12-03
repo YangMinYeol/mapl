@@ -1,7 +1,7 @@
 import { faCaretDown } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { useEffect, useId, useRef, useState } from "react";
-import { Link, useMatch } from "react-router-dom";
+import { startTransition, useEffect, useId, useRef, useState } from "react";
+import { Link, useMatch, useNavigate } from "react-router-dom";
 
 export default function UserDropDown({ user, handleLogout }) {
   const [open, setOpen] = useState(false);
@@ -9,6 +9,7 @@ export default function UserDropDown({ user, handleLogout }) {
   const container = useRef(null);
   const trigger = useRef(null);
   const isBoardPage = Boolean(useMatch("/board"));
+  const navigate = useNavigate();
 
   useEffect(() => {
     if (!open) return;
@@ -26,7 +27,7 @@ export default function UserDropDown({ user, handleLogout }) {
   const menuItems = [
     { label: "회원정보", to: "/user/profile" },
     { label: "가계부 카테고리", to: "/user/accountbook/category" },
-    { label: "로그아웃", to: "/login", onClick: handleLogout },
+    { label: "로그아웃", to: "/", onClick: handleLogout },
   ];
 
   return (
@@ -59,10 +60,15 @@ export default function UserDropDown({ user, handleLogout }) {
                 <Link
                   key={item.to}
                   to={item.to}
-                  replace={Boolean(item.onClick)}
-                  onClick={() => {
+                  onClick={(event) => {
                     setOpen(false);
-                    item.onClick?.();
+                    if (!item.onClick) return;
+                    event.preventDefault();
+                    // Route and session must change together before the protected page redirects.
+                    startTransition(() => {
+                      navigate(item.to, { replace: true });
+                      item.onClick();
+                    });
                   }}
                   className="rounded-md px-2 py-2 hover:bg-mapl-hover focus-visible:outline-2 focus-visible:outline-mapl-focus"
                 >

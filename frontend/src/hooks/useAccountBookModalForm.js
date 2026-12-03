@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { usePlannerData } from "../context/PlannerDataContext";
 import useCategoryStore from "../stores/useCategoryStore";
 import { ACCOUNTBOOK_MODAL_MODE, ACCOUNT_TYPE } from "../util/accountBookUtil";
 import { extractDateAndTime } from "../util/dateUtil";
@@ -19,8 +20,9 @@ export function useAccountBookModalForm({ mode, selectedDate, isOpen, item }) {
 
   const { incomeCategories, expenseCategories } = useCategoryStore();
 
-  const categories =
-    type === ACCOUNT_TYPE.INCOME ? incomeCategories : expenseCategories;
+  const { demoCategories } = usePlannerData();
+  const accountCategories = type === ACCOUNT_TYPE.INCOME ? incomeCategories : expenseCategories;
+  const categories = demoCategories ? demoCategories.filter((entry) => entry.type === type) : accountCategories;
 
   const category = categories.find((entry) => entry.id === categoryId) ?? categories[0];
 

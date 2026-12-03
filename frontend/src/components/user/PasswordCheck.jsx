@@ -1,18 +1,19 @@
-import { useContext, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { verifyPassword } from "../../api/user";
 import { useModal } from "../../context/ModalContext";
 import { UserContext } from "../../context/UserContext";
 import { useErrorHandler } from "../../hooks/useErrorHandler";
 
-export function PasswordCheck() {
+export function PasswordCheck({ onVerified }) {
   const { user } = useContext(UserContext);
   const [password, setPassword] = useState("");
   const [isChecking, setIsChecking] = useState(false);
-  const checking = useRef(false);
+  const checking = useRef(null);
   const { openModal } = useModal();
   const handleError = useErrorHandler();
   const navigate = useNavigate();
+  useEffect(() => () => checking.current?.abort(), []);
 
   const handlePasswordCheck = async (event) => {
     event.preventDefault();
@@ -21,16 +22,19 @@ export function PasswordCheck() {
       openModal("비밀번호를 입력해 주세요.");
       return;
     }
-    checking.current = true;
+    const controller = new AbortController();
+    checking.current = controller;
     setIsChecking(true);
     try {
-      await verifyPassword(password);
+      await verifyPassword(password, controller.signal);
+      controller.signal.throwIfAborted();
+      onVerified();
       navigate("/user/profile/edit");
     } catch (error) {
       handleError(error);
     } finally {
-      checking.current = false;
-      setIsChecking(false);
+      checking.current = null;
+      if (!controller.signal.aborted) setIsChecking(false);
     }
   };
 

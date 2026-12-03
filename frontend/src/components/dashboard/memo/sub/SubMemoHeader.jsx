@@ -1,5 +1,6 @@
 import { getPeriodDisplayName } from "../../../../util/periodUtil";
 import Dropdown from "../../../common/Dropdown";
+import Tooltip from "../../../common/Tooltip";
 
 export default function SubMemoHeader({
   filterPeriods,
@@ -25,8 +26,8 @@ export default function SubMemoHeader({
           ))}
         </Dropdown>
       </div>
-      <div className="text-right w-2/16">
-        {!isBucketList && (
+      <div className="ml-auto flex items-center">
+        {!isBucketList && handleAddMemo && (
           <button
             type="button"
             className="planner-action"
@@ -36,6 +37,11 @@ export default function SubMemoHeader({
           >
             가져오기
           </button>
+        )}
+        {!isBucketList && !handleAddMemo && (
+          <Tooltip content="메모를 가져오려면 로그인해 주세요.">
+            <button type="button" className="planner-import-help" aria-label="메모 가져오기 안내">?</button>
+          </Tooltip>
         )}
       </div>
     </div>

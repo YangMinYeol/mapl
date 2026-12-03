@@ -1,17 +1,9 @@
-import { useContext, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { memoEmptyMessages } from "../memoEmptyMessages";
-import {
-  addMemo,
-  deleteLinkedMemos,
-  deleteMemo,
-  postponeMemo,
-  toggleLinkedMemosCompletion,
-  toggleMemoCompletion,
-} from "../../../../api/memo";
+import { usePlannerData, usePlannerUser } from "../../../../context/PlannerDataContext";
 import { LINKED_MEMO } from "../../../../constants/messages";
 import { useModal } from "../../../../context/ModalContext";
-import { UserContext } from "../../../../context/UserContext";
 import { useErrorHandler } from "../../../../hooks/useErrorHandler";
 import {
   postponeDates,
@@ -41,7 +33,9 @@ export default function MainMemoContent({
   const [isQuickSaving, setIsQuickSaving] = useState(false);
   const quickSavePending = useRef(false);
   const { openConfirm } = useModal();
-  const { user } = useContext(UserContext);
+  const user = usePlannerUser();
+  const { memoApi } = usePlannerData();
+  const { addMemo, deleteLinkedMemos, deleteMemo, postponeMemo, toggleLinkedMemosCompletion, toggleMemoCompletion } = memoApi;
   const [isMemoModalOpen, setIsMemoModalOpen] = useState(false);
   const handleError = useErrorHandler();
 

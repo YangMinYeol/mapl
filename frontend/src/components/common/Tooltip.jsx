@@ -1,6 +1,8 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
-export default function Tooltip({ children, content }) {
+export default function Tooltip({ children, content, className = "", focusable = false }) {
+  const id = useId();
   const anchor = useRef(null);
   const popup = useRef(null);
   const [visible, setVisible] = useState(false);
@@ -24,12 +26,16 @@ export default function Tooltip({ children, content }) {
     };
   }, [visible, content]);
   return (
-    <div ref={anchor} className="relative inline-block"
+    <div ref={anchor} className={`relative inline-block ${className}`}
+      tabIndex={focusable ? 0 : undefined} aria-describedby={focusable && visible ? id : undefined}
       onMouseEnter={() => setVisible(true)} onMouseLeave={() => setVisible(false)}
       onFocus={() => setVisible(true)} onBlur={() => setVisible(false)}
       onKeyDown={(event) => { if (event.key === "Escape") setVisible(false); }}>
       {children}
-      {visible && <div ref={popup} className="planner-tooltip planner-tag-tooltip" role="tooltip">{content}</div>}
+      {visible && createPortal(
+        <div ref={popup} id={id} className="planner-tooltip planner-tag-tooltip" role="tooltip">{content}</div>,
+        document.body
+      )}
     </div>
   );
 }

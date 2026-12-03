@@ -22,6 +22,15 @@
 .site-header-guest { display: flex; align-items: center; gap: 8px; font-size: .88rem; }
 .site-header-link { padding: 4px 8px; border-radius: var(--mapl-control-radius); }
 .site-header-login { display: inline-flex; align-items: center; min-height: 42px; padding-inline: 17px; }
+.site-header-demo { flex-wrap: wrap; justify-content: flex-end; }
+.site-header-demo [aria-current="page"] { background: var(--mapl-ink-hover); }
+.site-header[data-demo] .site-header-inner { display: grid; grid-template-columns: 1fr auto 1fr; }
+.site-header[data-demo] .site-header-inner > :last-child { justify-content: flex-end; }
+.site-demo-status { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px 8px; font-size: .8rem; text-align: center; }
+.site-demo-status span { color: var(--mapl-on-ink-muted); }
+.site-demo-reset { border: 1px solid var(--mapl-on-ink-line); border-radius: var(--mapl-control-radius); padding: 1px 5px; font-size: .72rem; cursor: pointer; }
+.site-demo-reset:hover { background: var(--mapl-ink-hover); }
+.site-demo-reset:focus-visible { outline: 2px solid var(--mapl-on-ink); outline-offset: 2px; }
 .site-header :is(.mapl-logo, .site-header-link, .site-header-login):focus-visible {
   outline: 2px solid var(--mapl-on-ink);
   outline-offset: 2px;
@@ -33,4 +42,9 @@
 
 @media (max-width: 767.98px) {
   .site-header[data-align-to-landing] .site-header-inner { width: calc(100% - 32px); }
+  .site-header-login { padding-inline: 10px; white-space: nowrap; }
+  .site-header[data-demo] .site-header-inner { grid-template-columns: auto 1fr; gap: 4px 8px; padding-block: 10px; }
+  .site-demo-status { grid-row: 2; grid-column: 1 / -1; }
+  .site-header-demo { gap: 2px; }
+  .site-header-demo .site-header-link { padding-inline: 5px; }
 }

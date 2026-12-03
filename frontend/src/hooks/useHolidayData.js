@@ -2,10 +2,11 @@ import { useEffect, useState } from "react";
 import { fetchMultipleMonthsHolidays } from "../api/holiday";
 
 // 공휴일 데이터 불러오기
-export default function useHolidayData(currentDate) {
+export default function useHolidayData(currentDate, enabled = true) {
   const [holidays, setHolidays] = useState([]);
 
   useEffect(() => {
+    if (!enabled) return;
     let current = true;
     const load = async () => {
       const year = currentDate.getFullYear();
@@ -16,7 +17,7 @@ export default function useHolidayData(currentDate) {
     };
     load();
     return () => { current = false; };
-  }, [currentDate]);
+  }, [currentDate, enabled]);
 
   return { holidays };
 }

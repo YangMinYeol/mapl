@@ -4,26 +4,23 @@ import { useModal } from "./ModalContext";
 
 const ColorContext = createContext([]);
 
-export function ColorProvider({ children }) {
+export function ColorProvider({ children, providedColors }) {
   const [colors, setColors] = useState([]);
-  const {openModal} = useModal();
+  const { openModal } = useModal();
 
   useEffect(() => {
-    const fetchData = async () => {
-      try{
-        const colorData = await fetchColor();
-        setColors(colorData);
-
-      } catch(error){
-        openModal(error.message);
-      }
-    };
-
-    fetchData();
-  }, []);
+    if (providedColors) return;
+    let active = true;
+    fetchColor().then((colorData) => {
+      if (active) setColors(colorData);
+    }).catch((error) => {
+      if (active) openModal(error.message);
+    });
+    return () => { active = false; };
+  }, [providedColors]);
 
   return (
-    <ColorContext.Provider value={colors}>{children}</ColorContext.Provider>
+    <ColorContext.Provider value={providedColors ?? colors}>{children}</ColorContext.Provider>
   );
 }
 
