@@ -57,6 +57,9 @@ async function login(req, res) {
 // 아이디, 이메일 중복확인
 async function checkUserIdOrEmail(req, res) {
   const { field, value } = req.body;
+  if (field !== "userId" && field !== "email") {
+    return res.status(400).json({ message: "아이디 또는 이메일만 확인할 수 있습니다." });
+  }
   const queryField = field === "userId" ? "user_id" : field;
 
   try {
@@ -156,7 +159,8 @@ async function verifyPassword(req, res) {
 async function deleteAccount(req, res) {
   try {
     const id = req.user.id;
-    await userModel.deleteAccount(id);
+    const result = await userModel.deleteAccount(id);
+    if (!result.rowCount) return res.status(403).json({ message: "탈퇴할 수 없는 계정입니다." });
     return res.status(200).json({ message: "회원탈퇴가 완료되었습니다." });
   } catch (error) {
     console.error("회원탈퇴 오류:", error);

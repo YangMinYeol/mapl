@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { usePlannerData, usePlannerUser } from "../../context/PlannerDataContext";
 import { useErrorHandler } from "../../hooks/useErrorHandler";
 import { useMemoModalForm } from "../../hooks/useMemoModalForm";
@@ -47,15 +47,28 @@ export default function MemoModal({
   const handleError = useErrorHandler();
   const user = usePlannerUser();
   const { memoApi: { addMemo, deleteMemo, deleteLinkedMemos, updateMemo } } = usePlannerData();
-  const [isLoading, setIsLoading] = useState(false);
+  const [pending, setPending] = useState(null);
+  const mutationPending = useRef(false);
+
+  async function mutate(action, request) {
+    if (mutationPending.current) return;
+    mutationPending.current = true;
+    setPending(action);
+    try {
+      await request();
+      await reloadAndClose();
+    } catch (error) {
+      handleError(error);
+    } finally {
+      mutationPending.current = false;
+      setPending(null);
+    }
+  }
 
   // 메모 추가
   async function addDetailMemo() {
-    try {
-      if (!validateAndCheckContent()) return;
-
-      setIsLoading(true);
-
+    if (!validateAndCheckContent()) return;
+    return mutate("save", async () => {
       await addMemo([
         {
           userId: user.id,
@@ -76,21 +89,13 @@ export default function MemoModal({
           colorId: selectedColorId,
         },
       ]);
-      await reloadAndClose();
-    } catch (error) {
-      handleError(error);
-    } finally {
-      setIsLoading(false);
-    }
+    });
   }
 
   // 메모 수정
   async function editMemo() {
-    try {
-      if (!validateAndCheckContent()) return;
-
-      setIsLoading(true);
-
+    if (!validateAndCheckContent()) return;
+    return mutate("save", async () => {
       await updateMemo({
         id: memo.id,
         content,
@@ -107,26 +112,15 @@ export default function MemoModal({
         link: memo.link,
         colorId: selectedColorId,
       });
-      await reloadAndClose();
-    } catch (error) {
-      handleError(error);
-    } finally {
-      setIsLoading(false);
-    }
+    });
   }
 
   // 메모 삭제
   async function removeMemo() {
-    try {
-      setIsLoading(true);
+    return mutate("delete", async () => {
       if (memo.isLinked) await deleteLinkedMemos(memo.link);
       else await deleteMemo(memo.id);
-      await reloadAndClose();
-    } catch (error) {
-      handleError(error);
-    } finally {
-      setIsLoading(false);
-    }
+    });
   }
 
   // 날짜,시간 과 내용 유효성 검사
@@ -171,7 +165,8 @@ export default function MemoModal({
       title="메모"
       isOpen={isOpen}
       onClose={onClose}
-      isLoading={isLoading}
+      isLoading={Boolean(pending)}
+      loadingInFooter
       content={
         <div className="record-fields">
           {selectedPeriod.name !== "Other" && (
@@ -243,7 +238,7 @@ export default function MemoModal({
           deletePrompt={memo?.isLinked ? "연결된 메모를 모두 삭제할까요?" : "메모를 삭제할까요?"}
           onClose={onClose}
           onSave={isEdit ? editMemo : addDetailMemo}
-          disabled={isLoading}
+          pending={pending}
         />
       }
     />

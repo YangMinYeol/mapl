@@ -101,7 +101,9 @@ export default function MainMemoContent({
         else await deleteMemo(memo.id);
         await loadDashboardDatas();
         await loadCalendarDatas();
-      }
+      },
+      undefined,
+      { yes: "삭제", pending: "삭제 중…" }
     );
   }
 
