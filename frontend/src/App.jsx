@@ -1,23 +1,27 @@
-import { useCallback, useContext, useEffect, useRef, useState } from "react";
-import { BrowserRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
+import { lazy, Suspense, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { BrowserRouter, matchPath, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { clearRefreshCookie, resetAuthRequests, SESSION_EXPIRED_EVENT } from "./api/auth";
 import AlertModal from "./components/common/AlertModal";
+import Loading from "./components/common/Loading";
 import Footer from "./components/layout/Footer";
 import Header from "./components/layout/Header";
 import { ColorProvider } from "./context/ColorContext";
 import { ModalProvider, useModal } from "./context/ModalContext";
 import { UserContext } from "./context/UserContext";
-import BoardPage from "./pages/BoardPage";
+import LandingPage from "./pages/LandingPage";
 import LoginPage from "./pages/LoginPage";
-import MainPage from "./pages/MainPage";
 import SignupPage from "./pages/SignupPage";
-import UserPage from "./pages/UserPage";
 import { useErrorHandler } from "./hooks/useErrorHandler";
 import useAssetStore from "./stores/useAssetStore";
 import useCategoryStore from "./stores/useCategoryStore";
 
+const authPagePaths = ["/login", "/signup"];
+const BoardPage = lazy(() => import("./pages/BoardPage"));
+const MainPage = lazy(() => import("./pages/MainPage"));
+const UserPage = lazy(() => import("./pages/UserPage"));
+
 function AppContent({ expired }) {
-  const location = useLocation();
+  const { pathname } = useLocation();
   const { user } = useContext(UserContext);
   const handleError = useErrorHandler();
   const errorHandler = useRef(handleError);
@@ -43,22 +47,24 @@ function AppContent({ expired }) {
     return () => { current = false; };
   }, [user, fetchCategories, resetCategories, updateAsset, resetAsset]);
 
-  const hideHeaderFooterRoutes = ["/login", "/signup"];
-  const hideHeaderFooter = hideHeaderFooterRoutes.includes(location.pathname);
+  const showLanding = !user && Boolean(matchPath("/", pathname));
+  const isAuthPage = authPagePaths.some((path) => matchPath(path, pathname));
 
   return (
     <div className="flex flex-col app-container" inert={expired ? "" : undefined}>
-      {!hideHeaderFooter && <Header />}
+      {!isAuthPage && <Header isLanding={showLanding} />}
       <div className="flex-1 content">
-        <Routes>
-          <Route path="/" element={<MainPage />} />
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/signup" element={<SignupPage />} />
-          <Route path="/board" element={<BoardPage />} />
-          <Route path="/user/*" element={<UserPage />} />
-        </Routes>
+        <Suspense fallback={<Loading placement="inline" />}>
+          <Routes>
+            <Route path="/" element={user ? <MainPage /> : <LandingPage />} />
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/signup" element={<SignupPage />} />
+            <Route path="/board" element={<BoardPage />} />
+            <Route path="/user/*" element={<UserPage />} />
+          </Routes>
+        </Suspense>
       </div>
-      {!hideHeaderFooter && <Footer />}
+      {!isAuthPage && !showLanding && <Footer />}
     </div>
   );
 }
@@ -94,8 +100,12 @@ function SessionContent() {
 
 export default function App() {
   const [user, setUser] = useState(() => {
-    const storedUser = localStorage.getItem("user");
-    return storedUser ? JSON.parse(storedUser) : null;
+    try {
+      const storedUser = JSON.parse(localStorage.getItem("user"));
+      return storedUser?.id ? storedUser : null;
+    } catch {
+      return null;
+    }
   });
 
   // 로그아웃

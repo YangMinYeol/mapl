@@ -61,6 +61,8 @@
 .mapl-button:not(:disabled):hover { background: var(--mapl-ink-hover); }
 .mapl-button-outline { border-color: var(--mapl-control-border); background: var(--mapl-surface); color: var(--mapl-ink); }
 .mapl-button-outline:not(:disabled):hover { background: var(--mapl-hover); }
+.mapl-button-inverse { background: var(--mapl-surface); color: var(--mapl-ink); border-color: var(--mapl-surface); }
+.mapl-button-inverse:not(:disabled):hover { background: var(--mapl-hover-strong); border-color: var(--mapl-accent); }
 .mapl-button-danger { border-color: var(--mapl-danger-line); background: var(--mapl-surface); color: var(--mapl-danger); }
 .mapl-button-danger:not(:disabled):hover { background: var(--mapl-danger-fill); }
 .mapl-button:disabled { opacity: .5; cursor: default; }
