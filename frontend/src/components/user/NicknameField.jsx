@@ -4,7 +4,7 @@ import { UserContext } from "../../context/UserContext";
 import { NICKNAME_ERROR, NICKNAME_MAX_LENGTH, NICKNAME_REGEX } from "../../util/userUtil";
 
 export default function NicknameField() {
-  const { user } = useContext(UserContext);
+  const { user, setUser } = useContext(UserContext);
   const [savedNickname, setSavedNickname] = useState(null);
   const [nickname, setNickname] = useState("");
   const [error, setError] = useState("");
@@ -36,6 +36,7 @@ export default function NicknameField() {
     setPending(true);
     try {
       const result = await updateNickname(nickname);
+      setUser((current) => current?.id === user.id ? { ...current, nickname: result.nickname } : current);
       setSavedNickname(result.nickname);
       setNickname(result.nickname);
       setError("");

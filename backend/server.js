@@ -10,6 +10,7 @@ const freeRoute = require("./route/freeRoute");
 const accountBookRoute = require("./route/accountBookRoute");
 const accountBookCategoryRoute = require("./route/accountBookCategoryRoute");
 const assetRoute = require("./route/assetRoute");
+const socialRoutes = require("./route/socialRoute");
 const cookieParser = require("cookie-parser");
 const path = require("path");
 
@@ -22,7 +23,7 @@ const authOrigins = new Set([
   "https://mapl.vercel.app",
   ...(process.env.FRONTEND_ORIGINS || "").split(",").map((origin) => origin.trim()).filter(Boolean),
 ]);
-const cookieRoutes = new Set(["/api/user/login", "/api/user/refresh", "/api/user/logout"]);
+const cookieRoutes = new Set(["/api/user/login", "/api/user/refresh", "/api/user/logout", "/api/social/exchange"]);
 app.use(cors((req, callback) => {
   const origin = req.get("Origin");
   const usesAuthCookie = cookieRoutes.has(req.path.replace(/\/$/, ""));
@@ -53,6 +54,7 @@ app.use("/api/free", freeRoute);
 app.use("/api/account-book", accountBookRoute);
 app.use("/api/account-book-category", accountBookCategoryRoute);
 app.use("/api/asset", assetRoute);
+app.use("/api/social", socialRoutes(authOrigins));
 
 // 업로드 이미지 설정
 app.use("/uploads", express.static(path.join(__dirname, "..", "uploads")));

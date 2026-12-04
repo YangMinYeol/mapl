@@ -17,10 +17,11 @@ import useAssetStore from "./stores/useAssetStore";
 import useCategoryStore from "./stores/useCategoryStore";
 import { authReturnState } from "./util/authDestination";
 
-const authPagePaths = ["/login", "/signup"];
+const authPagePaths = ["/login", "/signup", "/social-login"];
 const BoardPage = lazy(() => import("./pages/BoardPage"));
 const DemoPage = lazy(() => import("./demo/DemoPage"));
 const MainPage = lazy(() => import("./pages/MainPage"));
+const SocialLoginPage = lazy(() => import("./pages/SocialLoginPage"));
 const UserPage = lazy(() => import("./pages/UserPage"));
 
 function getDemoRoutes({ pathname, search }) {
@@ -74,6 +75,7 @@ function AppContent({ expired }) {
             <Route path="/" element={user ? <MainPage /> : <LandingPage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/signup" element={<SignupPage />} />
+            <Route path="/social-login" element={<SocialLoginPage />} />
             <Route path="/board" element={<BoardPage />} />
             <Route path="/demo" element={<DemoPage />} />
             <Route path="/demo/categories" element={<DemoPage />} />
