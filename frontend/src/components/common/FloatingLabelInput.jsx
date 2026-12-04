@@ -17,6 +17,8 @@ const FloatingLabelInput = forwardRef(
       error,
       required,
       readOnly,
+      maxLength,
+      autoComplete,
     },
     ref
   ) => {
@@ -39,6 +41,8 @@ const FloatingLabelInput = forwardRef(
             onKeyUp={onKeyUp}
             value={value}
             readOnly={readOnly}
+            maxLength={maxLength}
+            autoComplete={autoComplete}
             aria-invalid={error ? true : undefined}
             aria-required={required || undefined}
             aria-describedby={error ? `${id}-error` : undefined}

@@ -60,7 +60,8 @@ test("마이그레이션 전에는 기존 가입이 가능하고 적용 후에�
   await users.getSignupOptions({}, currentOptions);
   assert.deepEqual(currentOptions.body, { nicknameRequired: true });
   const { rows } = await query("SELECT nickname FROM users ORDER BY id");
-  assert.deepEqual(rows.map(({ nickname }) => nickname), ["기록자", "기록자3", "기록자2", "기존가입"]);
+  assert.deepEqual(rows.map(({ nickname }) => nickname), ["기록자", "기록자3", "기록자2", "마플회원2"]);
+  await pg.exec("ALTER TABLE users DROP COLUMN name, DROP COLUMN zipcode, DROP COLUMN address, DROP COLUMN detail_address");
 
   const missing = response();
   await users.signup({ body: {} }, missing);

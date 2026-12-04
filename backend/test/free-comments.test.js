@@ -48,6 +48,7 @@ before(async () => {
       (11, 1, '첫 글', '본문'), (12, 2, '두 번째 글', '본문'), (13, 2, '세 번째 글', '본문');
     INSERT INTO report (id, user_id, title, content) VALUES (11, 1, '테스트 제보', '본문'), (21, 1, '상태 변경', '본문');
     INSERT INTO notice (id, user_id) VALUES (31, 3);
+    ALTER TABLE users DROP COLUMN name;
   `);
   const migration = fs.readFileSync(path.join(__dirname, "../migrations/006_free_comments.sql"), "utf8");
   await pg.exec(migration);

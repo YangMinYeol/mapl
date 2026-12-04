@@ -138,11 +138,11 @@
   line-height: 1.2;
   transition: top 160ms ease, font-size 160ms ease;
 }
-.mapl-input:has(+ .mapl-floating-label):is(:focus, :not(:placeholder-shown)) {
+.mapl-input:has(+ .mapl-floating-label):is(:focus, :not(:placeholder-shown), :autofill, :-webkit-autofill) {
   padding-top: 18px;
   padding-bottom: 3px;
 }
-.mapl-input:placeholder-shown:not(:focus) + .mapl-floating-label {
+.mapl-input:placeholder-shown:not(:is(:focus, :autofill, :-webkit-autofill)) + .mapl-floating-label {
   top: 50%;
   font-size: 14px;
 }

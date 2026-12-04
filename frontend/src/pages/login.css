@@ -25,6 +25,17 @@
 .login-index-today { box-shadow: inset 0 0 0 1px var(--mapl-on-ink-line); border-radius: 4px; }
 .login-sheet { min-width: 0; padding: 26px 30px; border-radius: 8px; color: var(--mapl-ink); background: var(--mapl-surface); box-shadow: 0 10px 35px color-mix(in srgb, var(--mapl-ink) 9%, transparent); }
 .login-sheet h1 { margin: 0 0 18px; font-size: 19px; font-weight: 550; }
+.login-page.login-page-single { grid-template-columns: minmax(0, 352px); }
+.social-login-sheet .mapl-logo { color: var(--mapl-ink); margin-bottom: 18px; }
+.social-login-sheet h1 { margin-bottom: 6px; }
+.social-login-hint, .social-login-sheet [role="status"] {
+  margin: 0 0 16px;
+  color: var(--mapl-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.social-login-hint { display: flex; justify-content: space-between; gap: 8px; }
+.social-login-hint span { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .login-submit, .login-join, .login-social button {
   display: flex;
   align-items: center;

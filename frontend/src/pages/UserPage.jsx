@@ -34,13 +34,13 @@ export default function UserPage() {
               <header className="category-report-heading">
                 <div className="category-heading-copy">
                   <h1>회원정보</h1>
-                  <p>{isProfileEdit ? "계정 정보와 주소를 확인하고 수정할 수 있어요." : "회원정보를 수정하려면 현재 비밀번호를 입력해 주세요."}</p>
+                  <p>{user.socialOnly ? "소셜 계정의 닉네임을 관리할 수 있어요." : isProfileEdit ? "닉네임과 계정 정보를 관리할 수 있어요." : "회원정보를 수정하려면 현재 비밀번호를 입력해 주세요."}</p>
                 </div>
               </header>
               <Outlet />
             </div>
           }>
-            <Route path="profile" element={<PasswordCheck onVerified={() => setVerifiedUserId(user.id)} />} />
+            <Route path="profile" element={user.socialOnly ? <ProfileEdit /> : <PasswordCheck onVerified={() => setVerifiedUserId(user.id)} />} />
             <Route path="profile/edit" element={<ProfileEdit />} />
           </Route>
         </Routes>

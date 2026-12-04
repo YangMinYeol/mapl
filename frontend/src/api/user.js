@@ -86,16 +86,13 @@ export async function checkDuplicate(field, value) {
 export async function updateProfile({
   password,
   email,
-  zipcode,
-  address,
-  detailAddress,
 }) {
   const response = await fetchWithAuth(`${API_URL}/api/user/me`, {
     method: "PATCH",
     headers: {
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({ password, email, zipcode, address, detailAddress }),
+    body: JSON.stringify({ password, email }),
   });
 
   const data = await response.json();

@@ -3,11 +3,14 @@ const jwt = require("jsonwebtoken");
 const userModel = require("../model/userModel");
 
 const SALT_ROUNDS = 10;
-const NICKNAME_PATTERN = /^[가-힣a-zA-Z0-9]{2,12}$/;
-const NICKNAME_MESSAGE = "닉네임은 한글, 영문, 숫자로 2~12자 입력해 주세요.";
 const TOKEN_EXPIRATION = "1h";
 const REFRESH_TOKEN_EXPIRATION = "1d";
 const LOGIN_FAIL_MESSAGE = "아이디 또는 비밀번호를 다시 한번 확인해 주세요.";
+const signupFields = {
+  userId: [/^[a-zA-Z][a-zA-Z0-9]{7,15}$/, "영문자로 시작하는 영문·숫자 8~16자를 입력해 주세요."],
+  password: [/^(?=.*[a-zA-Z])(?=.*[!@#$%^*+=.-])(?=.*[0-9]).{8,15}$/, "영문, 숫자, 특수문자를 포함해 8~15자로 입력해 주세요."],
+  email: [/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/, "이메일 형식을 확인해 주세요."],
+};
 
 function nicknameConflict(error) {
   return error.code === "23505" && error.constraint === "users_nickname_unique";
@@ -15,6 +18,37 @@ function nicknameConflict(error) {
 
 function readNickname(value) {
   return typeof value === "string" ? value.trim() : "";
+}
+
+function getNicknameError(nickname) {
+  if (!nickname) return "닉네임을 입력해 주세요.";
+  if (/[^가-힣a-zA-Z0-9]/.test(nickname)) return "닉네임에는 한글, 영문, 숫자만 사용할 수 있어요.";
+  if (nickname.length < 2 || nickname.length > 12) return "닉네임은 2~12자로 입력해 주세요.";
+  return "";
+}
+
+function issueSession(res, user) {
+  const accessToken = jwt.sign(
+    { id: user.id, userId: user.userId },
+    process.env.ACCESS_TOKEN_SECRET,
+    { expiresIn: TOKEN_EXPIRATION }
+  );
+
+  const refreshToken = jwt.sign(
+    { id: user.id, userId: user.userId },
+    process.env.REFRESH_TOKEN_SECRET,
+    { expiresIn: REFRESH_TOKEN_EXPIRATION }
+  );
+
+  res.cookie("refreshToken", refreshToken, {
+    httpOnly: true, // 클라이언트 측에서 쿠키를 읽을 수 없도록
+    secure: true, // HTTPS 환경에서만 쿠키 전송
+    sameSite: "None", // Cross-site 요청에 대해 쿠키를 전송
+    path: "/",
+  });
+
+  const { password: userPassword, ...userWithoutPassword } = user;
+  return res.status(200).json({ user: userWithoutPassword, accessToken });
 }
 
 // 로그인
@@ -35,27 +69,7 @@ async function login(req, res) {
       return res.status(401).json({ message: LOGIN_FAIL_MESSAGE });
     }
 
-    const accessToken = jwt.sign(
-      { id: user.id, userId: user.userId },
-      process.env.ACCESS_TOKEN_SECRET,
-      { expiresIn: TOKEN_EXPIRATION }
-    );
-
-    const refreshToken = jwt.sign(
-      { id: user.id, userId: user.userId },
-      process.env.REFRESH_TOKEN_SECRET,
-      { expiresIn: REFRESH_TOKEN_EXPIRATION }
-    );
-
-    res.cookie("refreshToken", refreshToken, {
-      httpOnly: true, // 클라이언트 측에서 쿠키를 읽을 수 없도록
-      secure: true, // HTTPS 환경에서만 쿠키 전송
-      sameSite: "None", // Cross-site 요청에 대해 쿠키를 전송
-      path: "/",
-    });
-
-    const { password: userPassword, ...userWithoutPassword } = user;
-    return res.status(200).json({ user: userWithoutPassword, accessToken });
+    return issueSession(res, user);
   } catch (error) {
     console.error("로그인 오류:", error);
     return res
@@ -67,7 +81,7 @@ async function login(req, res) {
 // 아이디, 이메일 중복확인
 async function checkUserIdOrEmail(req, res) {
   const { field, value } = req.body;
-  if (field !== "userId" && field !== "email") {
+  if ((field !== "userId" && field !== "email") || typeof value !== "string") {
     return res.status(400).json({ message: "아이디 또는 이메일만 확인할 수 있습니다." });
   }
   const queryField = field === "userId" ? "user_id" : field;
@@ -86,32 +100,39 @@ async function checkUserIdOrEmail(req, res) {
 
 // 회원가입
 async function signup(req, res) {
-  const { userId, name, password, email, zipcode, address, detailAddress } =
-    req.body;
+  const { userId, password, email } = req.body;
   try {
     // Allow the existing signup flow until the migration reaches this database.
     const enabled = await userModel.hasNicknameColumn();
     const nickname = enabled ? readNickname(req.body.nickname) : undefined;
-    if (enabled && !NICKNAME_PATTERN.test(nickname)) {
-      return res.status(400).json({ field: "nickname", message: NICKNAME_MESSAGE });
+    const nicknameError = enabled && getNicknameError(nickname);
+    if (nicknameError) {
+      return res.status(400).json({ field: "nickname", message: nicknameError });
+    }
+    if (enabled) {
+      for (const [field, [pattern, message]] of Object.entries(signupFields)) {
+        const value = req.body[field];
+        if (typeof value !== "string" || !pattern.test(value) || (field === "email" && value.length > 100)) {
+          return res.status(400).json({ field, message });
+        }
+      }
     }
     const hashedPassword = await bcrypt.hash(password, SALT_ROUNDS);
 
     await userModel.createUser({
       userId,
       password: hashedPassword,
-      name,
       nickname,
       email,
-      zipcode,
-      address,
-      detailAddress,
     });
 
     return res.status(200).json({ message: "회원가입이 완료되었습니다." });
   } catch (error) {
     if (nicknameConflict(error)) {
       return res.status(409).json({ field: "nickname", message: "이미 사용 중인 닉네임이에요." });
+    }
+    if (error.code === "EMAIL_ALREADY_REGISTERED") {
+      return res.status(409).json({ field: "email", message: "이미 사용 중인 이메일이에요." });
     }
     console.error("회원가입 오류:", error);
     return res
@@ -144,7 +165,8 @@ async function getNickname(req, res) {
 
 async function updateNickname(req, res) {
   const nickname = readNickname(req.body.nickname);
-  if (!NICKNAME_PATTERN.test(nickname)) return res.status(400).json({ message: NICKNAME_MESSAGE });
+  const nicknameError = getNicknameError(nickname);
+  if (nicknameError) return res.status(400).json({ message: nicknameError });
 
   try {
     const updated = await userModel.updateNickname(req.user.id, nickname);
@@ -230,20 +252,27 @@ async function deleteAccount(req, res) {
 async function updateProfile(req, res) {
   try {
     const id = req.user.id;
-    const { password, email, zipcode, address, detailAddress } = req.body;
+    const { password, email } = req.body;
+    if (typeof password !== "string" || !signupFields.password[0].test(password)) {
+      return res.status(400).json({ message: signupFields.password[1] });
+    }
+    if (typeof email !== "string" || email.length > 100 || !signupFields.email[0].test(email)) {
+      return res.status(400).json({ message: signupFields.email[1] });
+    }
     const hashedPassword = await bcrypt.hash(password, SALT_ROUNDS);
-    await userModel.updateProfile({
+    const updated = await userModel.updateProfile({
       id,
       password: hashedPassword,
       email,
-      zipcode,
-      address,
-      detailAddress,
     });
+    if (!updated) return res.status(403).json({ message: "일반 회원만 이메일과 비밀번호를 변경할 수 있어요." });
     return res
       .status(200)
       .json({ message: "회원 정보 수정이 완료되었습니다." });
   } catch (error) {
+    if (error.code === "EMAIL_ALREADY_REGISTERED") {
+      return res.status(409).json({ message: "이미 사용 중인 이메일이에요." });
+    }
     console.error("회원 정보 수정 오류:", error);
     return res
       .status(500)
@@ -253,6 +282,10 @@ async function updateProfile(req, res) {
 
 module.exports = {
   login,
+  issueSession,
+  readNickname,
+  getNicknameError,
+  isNicknameConflict: nicknameConflict,
   checkUserIdOrEmail,
   signup,
   refreshToken,

@@ -4,13 +4,9 @@ function mapUserRow(row) {
   return {
     id: row.id,
     userId: row.user_id,
-    name: row.name,
     nickname: row.nickname,
     password: row.password,
     email: row.email,
-    zipcode: row.zipcode,
-    address: row.address,
-    detailAddress: row.detail_address,
     role: row.role,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -27,9 +23,10 @@ async function getUserInfo(userId) {
 
 // 아이디, 이메일 중복확인
 function checkUserIdOrEmailExist(field, value) {
-  return db.query(`SELECT COUNT(*) AS count FROM users WHERE ${field} = $1`, [
-    value,
-  ]);
+  if (field === "email") {
+    return db.query("SELECT COUNT(*) AS count FROM users WHERE lower(btrim(email)) = lower(btrim($1))", [value]);
+  }
+  return db.query("SELECT COUNT(*) AS count FROM users WHERE user_id = $1", [value]);
 }
 
 async function hasNicknameColumn() {
@@ -39,44 +36,57 @@ async function hasNicknameColumn() {
   return rows[0].enabled;
 }
 
-// 회원가입
+async function requireAvailableEmail(client, email, userId = null) {
+  const normalizedEmail = email.trim().toLowerCase();
+  await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [normalizedEmail]);
+  const { rows } = await client.query(
+    "SELECT 1 FROM users WHERE lower(btrim(email)) = $1 AND id IS DISTINCT FROM $2 LIMIT 1",
+    [normalizedEmail, userId]
+  );
+  if (rows.length) throw Object.assign(new Error("Email already registered"), { code: "EMAIL_ALREADY_REGISTERED" });
+}
+
+async function insertUser(client, userData) {
+  const { userId, nickname, password, email = null } = userData;
+  if (email) await requireAvailableEmail(client, email);
+  // 1. 유저 생성 및 id 반환
+  const values = [userId, password, email];
+  if (nickname !== undefined) values.push(nickname);
+  const userResult = await client.query(
+    `INSERT INTO users (user_id, password, email${nickname === undefined ? "" : ", nickname"})
+     VALUES ($1, $2, $3${nickname === undefined ? "" : ", $4"})
+     RETURNING id`,
+    values
+  );
+
+  const createdUserId = userResult.rows[0].id;
+
+  // 2. asset 테이블에 초기값 0 삽입
+  await client.query(`INSERT INTO asset (user_id, balance) VALUES ($1, $2)`, [
+    createdUserId,
+    0,
+  ]);
+
+  // 3. account_book_category 테이블에 income, expense 초기값 추가
+  await client.query(
+    `INSERT INTO account_book_category(user_id, type, name, color_id, is_default, sort_order)
+    VALUES
+      ($1, 'income', '기타', 10, true, 0),
+      ($1, 'expense', '기타', 10, true, 0)`,
+    [createdUserId]
+  );
+
+  return createdUserId;
+}
+
+// Create the profile and its initial planner data in one transaction.
 async function createUser(userData) {
-  const { userId, name, nickname, password, email, zipcode, address, detailAddress } =
-    userData;
-
   const client = await db.connect();
-
   try {
     await client.query("BEGIN");
-
-    // 1. 유저 생성 및 id 반환
-    const values = [userId, name, password, email, zipcode, address, detailAddress];
-    if (nickname !== undefined) values.push(nickname);
-    const userResult = await client.query(
-      `INSERT INTO users (user_id, name, password, email, zipcode, address, detail_address${nickname === undefined ? "" : ", nickname"})
-       VALUES ($1, $2, $3, $4, $5, $6, $7${nickname === undefined ? "" : ", $8"})
-       RETURNING id`,
-      values
-    );
-
-    const createdUserId = userResult.rows[0].id;
-
-    // 2. asset 테이블에 초기값 0 삽입
-    await client.query(`INSERT INTO asset (user_id, balance) VALUES ($1, $2)`, [
-      createdUserId,
-      0,
-    ]);
-
-    // 3. account_book_category 테이블에 income, expense 초기값 추가
-    await client.query(
-      `INSERT INTO account_book_category(user_id, type, name, color_id, is_default, sort_order)
-      VALUES 
-        ($1, 'income', '기타', 10, true, 0),
-        ($1, 'expense', '기타', 10, true, 0)`,
-      [createdUserId]
-    );
+    const id = await insertUser(client, userData);
     await client.query("COMMIT");
-    return createdUserId;
+    return id;
   } catch (error) {
     await client.query("ROLLBACK");
     throw error;
@@ -105,33 +115,32 @@ async function getNickname(id) {
 }
 
 // 회원 정보 수정
-async function updateProfile({
-  id,
-  password,
-  email,
-  zipcode,
-  address,
-  detailAddress,
-}) {
-  const query = `
-    UPDATE users
-    SET password = $1, email = $2, zipcode = $3, address = $4, detail_address = $5
-    WHERE id = $6
-  `;
-  return db.query(query, [
-    password,
-    email,
-    zipcode,
-    address,
-    detailAddress,
-    id,
-  ]);
+async function updateProfile({ id, password, email }) {
+  const client = await db.connect();
+  try {
+    await client.query("BEGIN");
+    await requireAvailableEmail(client, email, id);
+    const result = await client.query(
+      `UPDATE users SET password = $1, email = $2, updated_at = now()
+       WHERE id = $3 AND NOT EXISTS (SELECT 1 FROM social_identity WHERE user_id = $3)`,
+      [password, email, id]
+    );
+    await client.query("COMMIT");
+    return result.rowCount > 0;
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
 }
 
 module.exports = {
   getUserInfo,
   checkUserIdOrEmailExist,
   createUser,
+  insertUser,
+  mapUserRow,
   deleteAccount,
   updateProfile,
   updateNickname,

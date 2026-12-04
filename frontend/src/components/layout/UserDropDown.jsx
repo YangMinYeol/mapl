@@ -50,7 +50,7 @@ export default function UserDropDown({ user, handleLogout }) {
           onClick={() => setOpen((previous) => !previous)}
           className="mapl-user-menu-trigger flex max-w-full cursor-pointer items-center gap-1 rounded-md px-2 py-1 hover:bg-mapl-on-ink/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mapl-on-ink"
         >
-          <span className="truncate">{user.name} 님</span>
+          <span className="truncate">{user.nickname ?? "마플 회원"} 님</span>
           <FontAwesomeIcon icon={faCaretDown} className="shrink-0" aria-hidden="true" />
         </button>
         {open && (

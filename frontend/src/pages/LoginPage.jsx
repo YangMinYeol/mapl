@@ -1,6 +1,7 @@
 import { useContext, useEffect, useRef, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { waitForLogout } from "../api/auth";
+import { startSocialLogin } from "../api/socialAuth";
 import FloatingLabelInput from "../components/common/FloatingLabelInput";
 import Logo from "../components/common/Logo";
 import { discardPlannerDemo } from "../demo/plannerDemo";
@@ -39,17 +40,48 @@ export default function LoginPage() {
   const [userId, setUserId] = useState("");
   const [password, setPassword] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isStartingSocial, setIsStartingSocial] = useState(false);
   const request = useRef(null);
+  const startingSocial = useRef(false);
   const { openModal } = useModal();
   const navigate = useNavigate();
   const location = useLocation();
+  const shownSocialNotice = useRef(null);
   const { user, setUser } = useContext(UserContext);
   const handleError = useErrorHandler();
   const { state: returnState, ...destination } = getAuthDestination(location.state?.returnTo);
+  const isSignedIn = Boolean(user && localStorage.getItem("accessToken"));
+  useEffect(() => {
+    if (isSignedIn || !location.state?.socialNotice || shownSocialNotice.current === location.key) return;
+    shownSocialNotice.current = location.key;
+    openModal(location.state.socialNotice);
+  }, [isSignedIn, location.key, location.state?.socialNotice, openModal]);
   useEffect(() => () => request.current?.abort(), []);
+  useEffect(() => {
+    const resetOnReturn = ({ persisted }) => {
+      if (!persisted) return;
+      startingSocial.current = false;
+      setIsStartingSocial(false);
+    };
+    window.addEventListener("pageshow", resetOnReturn);
+    return () => window.removeEventListener("pageshow", resetOnReturn);
+  }, []);
 
-  if (user && localStorage.getItem("accessToken")) {
+  if (isSignedIn) {
     return <Navigate to={destination} state={returnState} replace />;
+  }
+
+  async function handleSocialLogin(provider) {
+    if (startingSocial.current || request.current) return;
+    startingSocial.current = true;
+    setIsStartingSocial(true);
+    try {
+      await startSocialLogin(provider, { ...destination, state: returnState });
+    } catch {
+      startingSocial.current = false;
+      setIsStartingSocial(false);
+      openModal("소셜 로그인에 문제가 발생했어요.");
+    }
   }
 
   // 유효성 검사 함수
@@ -63,7 +95,7 @@ export default function LoginPage() {
 
   // 로그인 처리 함수
   async function handleLogin() {
-    if (request.current) return;
+    if (request.current || startingSocial.current) return;
     if (!userId || !password) {
       openModal("아이디와 비밀번호를 입력해 주세요.");
       return;
@@ -140,10 +172,10 @@ export default function LoginPage() {
           <Link className="mapl-button mapl-button-outline login-join" to="/signup" replace state={{ returnTo: { ...destination, state: returnState } }}>회원가입</Link>
         </form>
         <div className="login-social" role="group" aria-label="소셜 로그인">
-          <button className="login-kakao" type="button" onClick={() => openModal("카카오 로그인은 준비 중이에요.")}>
+          <button className="login-kakao" type="button" disabled={isSubmitting || isStartingSocial} onClick={() => handleSocialLogin("kakao")}>
             <span className="login-kakao-icon" aria-hidden="true" />카카오 로그인
           </button>
-          <button className="login-google" type="button" onClick={() => openModal("Google 로그인은 준비 중이에요.")}>
+          <button className="login-google" type="button" disabled={isSubmitting || isStartingSocial} onClick={() => handleSocialLogin("google")}>
             <img src="https://www.gstatic.com/images/branding/product/1x/gsa_48dp.png" width="18" height="18" alt="" />
             Google로 계속하기
           </button>

@@ -56,6 +56,15 @@
 
 ---
 
+### 구글·카카오 로그인 설정
+
+배포 전에 대상 DB의 닉네임과 소셜 계정 연결 스키마를 확인한다. 일반 회원만 이메일을 저장하므로 DB에서 이메일에 빈 값을 허용해야 한다. 기존 이름·주소 컬럼이 필수라면 먼저 필수 제약을 풀고, 앱 배포와 백업을 확인한 뒤 컬럼을 삭제한다. 운영 변경용 SQL은 별도로 관리한다.
+
+- 백엔드 환경 변수에 `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `KAKAO_CLIENT_ID`, `KAKAO_CLIENT_SECRET`을 설정한다. 카카오의 Client ID에는 REST API 키를 사용한다.
+- `SOCIAL_CALLBACK_ORIGIN`은 백엔드 주소다. 로컬 테스트 예시는 `http://localhost:5000`이다.
+- 각 콘솔에 백엔드 콜백 주소를 그대로 등록한다. 구글은 `/api/social/google/callback`, 카카오는 `/api/social/kakao/callback`을 사용한다. 카카오 로그인은 이메일 동의 항목 없이 활성화한다.
+- 소셜 첫 가입에서는 마플 닉네임을 정한다. 구글·카카오 계정의 고유 ID로 다시 로그인하며 이메일은 일반 가입에서만 받는다.
+
 ## 핵심 기능
 
 ### 회원가입 · 로그인
