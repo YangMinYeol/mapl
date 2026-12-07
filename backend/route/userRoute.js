@@ -2,6 +2,9 @@ const express = require("express");
 const router = express.Router();
 const userController = require("../controller/userController");
 const verifyToken = require("../middleware/authMiddleware");
+const accountRecoveryRoute = require("./accountRecoveryRoute");
+
+router.use("/recovery", accountRecoveryRoute);
 
 // 로그인
 router.post("/login", userController.login);

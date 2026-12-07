@@ -17,7 +17,8 @@ import useAssetStore from "./stores/useAssetStore";
 import useCategoryStore from "./stores/useCategoryStore";
 import { authReturnState } from "./util/authDestination";
 
-const authPagePaths = ["/login", "/signup", "/social-login"];
+const authPagePaths = ["/login", "/signup", "/social-login", "/account-recovery/*"];
+const AccountRecoveryPage = lazy(() => import("./pages/AccountRecoveryPage"));
 const BoardPage = lazy(() => import("./pages/BoardPage"));
 const DemoPage = lazy(() => import("./demo/DemoPage"));
 const MainPage = lazy(() => import("./pages/MainPage"));
@@ -76,6 +77,9 @@ function AppContent({ expired }) {
             <Route path="/login" element={<LoginPage />} />
             <Route path="/signup" element={<SignupPage />} />
             <Route path="/social-login" element={<SocialLoginPage />} />
+            <Route path="/account-recovery/id" element={<AccountRecoveryPage key="id" mode="id" />} />
+            <Route path="/account-recovery/password" element={<AccountRecoveryPage key="password" mode="password" />} />
+            <Route path="/account-recovery/reset" element={<AccountRecoveryPage key="reset" mode="reset" />} />
             <Route path="/board" element={<BoardPage />} />
             <Route path="/demo" element={<DemoPage />} />
             <Route path="/demo/categories" element={<DemoPage />} />

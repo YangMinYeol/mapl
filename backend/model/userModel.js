@@ -6,6 +6,7 @@ function mapUserRow(row) {
     userId: row.user_id,
     nickname: row.nickname,
     password: row.password,
+    sessionVersion: row.session_version ?? 0,
     email: row.email,
     role: row.role,
     createdAt: row.created_at,

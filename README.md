@@ -65,6 +65,14 @@
 - 각 콘솔에 백엔드 콜백 주소를 그대로 등록한다. 구글은 `/api/social/google/callback`, 카카오는 `/api/social/kakao/callback`을 사용한다. 카카오 로그인은 이메일 동의 항목 없이 활성화한다.
 - 소셜 첫 가입에서는 마플 닉네임을 정한다. 구글·카카오 계정의 고유 ID로 다시 로그인하며 이메일은 일반 가입에서만 받는다.
 
+### 일반 회원 계정 복구 설정
+
+- 로컬에서는 백엔드 환경변수에 `GMAIL_USER`와 `GMAIL_APP_PASSWORD`를 설정하면 Nodemailer로 발송한다. `ACCOUNT_RECOVERY_ORIGIN`은 로컬 프런트엔드 주소인 `http://localhost:5173`으로 설정한다.
+- 로컬에서 연결할 DB에 계정 복구용 SQL `013_account_recovery.sql`을 적용한다. 이 SQL은 운영 변경 파일과 함께 별도로 관리한다.
+- 공개 배포에서는 발송 서비스, 발신 주소, 아이디 공개 범위를 확정한 뒤 `ACCOUNT_RECOVERY_ENABLED=true`로 켠다. Render 무료 환경에서는 SMTP 포트가 제한되므로 HTTPS 발송 경로를 사용한다. [Render SMTP 안내](https://render.com/articles/can-i-send-email-over-smtp-from-render)
+- NHN Cloud 콘솔의 **Notification → Email → URL & AppKey**에서 AppKey와 Secret Key를 확인한 뒤 백엔드의 `NHN_EMAIL_APP_KEY`, `NHN_EMAIL_SECRET_KEY`에 넣는다. `ACCOUNT_RECOVERY_FROM`에는 NHN Cloud에 설정한 발신 이메일 주소를, `ACCOUNT_RECOVERY_ORIGIN`에는 복구 링크가 열릴 프런트엔드 주소를 넣는다. [NHN Cloud Email API 가이드](https://docs.nhncloud.com/ko/Notification/Email/ko/api-guide-v2.0/)
+- 일반 회원은 등록 이메일로 화면에서 아이디를 확인할 수 있다. 비밀번호 찾기는 아이디와 이메일을 확인한 뒤 5분 동안 유효한 일회용 링크를 보낸다. 비밀번호를 재설정하면 이전 로그인 세션은 종료된다.
+
 ## 핵심 기능
 
 ### 회원가입 · 로그인

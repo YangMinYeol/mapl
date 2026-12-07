@@ -1,6 +1,7 @@
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
 const userModel = require("../model/userModel");
+const { isCurrentSession } = require("../model/sessionModel");
 
 const SALT_ROUNDS = 10;
 const TOKEN_EXPIRATION = "1h";
@@ -28,14 +29,15 @@ function getNicknameError(nickname) {
 }
 
 function issueSession(res, user) {
+  const claims = { id: user.id, userId: user.userId, version: user.sessionVersion };
   const accessToken = jwt.sign(
-    { id: user.id, userId: user.userId },
+    claims,
     process.env.ACCESS_TOKEN_SECRET,
     { expiresIn: TOKEN_EXPIRATION }
   );
 
   const refreshToken = jwt.sign(
-    { id: user.id, userId: user.userId },
+    claims,
     process.env.REFRESH_TOKEN_SECRET,
     { expiresIn: REFRESH_TOKEN_EXPIRATION }
   );
@@ -47,7 +49,7 @@ function issueSession(res, user) {
     path: "/",
   });
 
-  const { password: userPassword, ...userWithoutPassword } = user;
+  const { password: userPassword, sessionVersion, ...userWithoutPassword } = user;
   return res.status(200).json({ user: userWithoutPassword, accessToken });
 }
 
@@ -190,15 +192,23 @@ async function refreshToken(req, res) {
 
   try {
     const decoded = jwt.verify(refreshToken, process.env.REFRESH_TOKEN_SECRET);
+    if (!(await isCurrentSession(decoded))) {
+      res.clearCookie("refreshToken", { httpOnly: true, secure: true, sameSite: "None", path: "/" });
+      return res.status(401).json({ message: "다시 로그인해 주세요." });
+    }
 
     const newAccessToken = jwt.sign(
-      { id: decoded.id, userId: decoded.userId },
+      { id: decoded.id, userId: decoded.userId, version: decoded.version },
       process.env.ACCESS_TOKEN_SECRET,
       { expiresIn: TOKEN_EXPIRATION }
     );
 
     return res.status(200).json({ accessToken: newAccessToken });
   } catch (error) {
+    if (!(error instanceof jwt.JsonWebTokenError)) {
+      console.error("세션 갱신 실패", error.code ?? error.name);
+      return res.status(503).json({ message: "로그인 상태를 확인할 수 없어요. 잠시 후 다시 시도해 주세요." });
+    }
     const isTokenExpired = error.name === "TokenExpiredError";
     const statusCode = isTokenExpired ? 401 : 403;
     const errorMessage = isTokenExpired
