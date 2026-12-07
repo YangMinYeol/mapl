@@ -18,7 +18,10 @@ export default function AccountBookDashboardHeader({
           </button>
         ))}
       </div>
-      <div className="dashboard-header-right">{date}</div>
+      <div className="dashboard-header-right ledger-date-heading">
+        <span className="ledger-date-value">{date}</span>
+        <span className="mapl-placeholder ledger-date-skeleton" aria-hidden="true" />
+      </div>
     </div>
   );
 }

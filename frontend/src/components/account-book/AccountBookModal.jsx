@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
+import { useModal } from "../../context/ModalContext";
 import { usePlannerAsset, usePlannerData, usePlannerUser } from "../../context/PlannerDataContext";
 import { useAccountBookModalForm } from "../../hooks/useAccountBookModalForm";
-import { useErrorHandler } from "../../hooks/useErrorHandler";
+import { useRefreshAfterChange } from "../../hooks/useRefreshAfterChange";
+import { getActionError } from "../../util/error";
 import {
   ACCOUNTBOOK_MODAL_MODE,
   ACCOUNT_TYPE,
@@ -52,7 +54,8 @@ export default function AccountBookModal({
   const user = usePlannerUser();
   const { ledgerApi: { addAccountBookItem, deleteAccountBookItem, editAccountBookItem } } = usePlannerData();
   const { asset, updateAsset } = usePlannerAsset();
-  const handleError = useErrorHandler();
+  const { notify } = useModal();
+  const refresh = useRefreshAfterChange();
   const mutationPending = useRef(false);
   const [pendingAction, setPendingAction] = useState(null);
   const isEdit = mode === ACCOUNTBOOK_MODAL_MODE.EDIT;
@@ -73,7 +76,7 @@ export default function AccountBookModal({
   // 저장된 거래와 자산을 함께 갱신한다.
   async function reloadAndClose() {
     onClose();
-    await Promise.all([updateAsset(user.id), loadDashboardDatas(), loadCalendarDatas()]);
+    void refresh("거래에 변경 사항을 반영했어요. 화면을 갱신하지 못했어요.", () => updateAsset(user.id), loadDashboardDatas, loadCalendarDatas);
   }
 
   const handleCategoryChange = (e) => {
@@ -118,12 +121,18 @@ export default function AccountBookModal({
       await request();
       await reloadAndClose();
     } catch (error) {
-      handleError(error);
+      if (action === "delete") throw error;
+      showFailure(error, "거래를 저장하지 못했어요. 다시 시도해 주세요.");
     } finally {
       mutationPending.current = false;
       setIsLoading(false);
       setPendingAction(null);
     }
+  }
+
+  function showFailure(error, fallback) {
+    const message = getActionError(error, fallback);
+    if (message) notify(message, "error");
   }
 
   return (
@@ -211,6 +220,7 @@ export default function AccountBookModal({
       }
       footer={
         <RecordActions onDelete={isEdit ? () => updateRecord(() => deleteAccountBookItem(item.id), "delete") : undefined} deletePrompt="가계부 내역을 삭제할까요?" onClose={onClose}
+          onDeleteError={(error) => showFailure(error, "거래를 삭제하지 못했어요. 다시 시도해 주세요.")}
           onSave={saveAccountBook} disabled={!canSave} pending={pendingAction} />
       }
     />

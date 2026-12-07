@@ -75,7 +75,7 @@
   display: block;
   height: 10px;
   border-radius: var(--mapl-control-radius);
-  background: var(--mapl-line);
+  background: var(--mapl-shimmer-base);
 }
 .category-skeleton-row span:first-of-type { width: 62%; }
 .category-report-skeleton .report-caption span { width: 48px; }
@@ -86,13 +86,12 @@
     animation: category-report-in 280ms var(--mapl-motion-ease, ease-out) both;
   }
   .category-report-skeleton :is(.category-skeleton-row :is(i, span), .report-caption span, .category-skeleton-total) {
-    background: linear-gradient(90deg, var(--mapl-line) 25%, var(--mapl-control-fill) 50%, var(--mapl-line) 75%);
+    background: var(--mapl-shimmer-gradient);
     background-size: 200% 100%;
-    animation: category-skeleton-shimmer 1.6s ease-in-out infinite;
+    animation: mapl-placeholder-shimmer 1.6s ease-in-out infinite;
   }
 }
 @keyframes category-report-in { from { opacity: 0; translate: 0 4px; } to { opacity: 1; translate: 0; } }
-@keyframes category-skeleton-shimmer { from { background-position: 200% 0; } to { background-position: 0 0; } }
 .report-summary {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -104,6 +103,9 @@
 .report-caption h2 { font-size: 15px; font-weight: 500; letter-spacing: -.02em; }
 .report-caption h2, .report-caption > small { white-space: nowrap; }
 .report-ring { position: relative; display: grid; place-items: center; width: min(156px, 100%); aspect-ratio: 1; margin: 18px auto; border-radius: 50%; background: var(--mapl-track); }
+.report-ring.report-ring-loading { height: auto; border-radius: 50%; background-color: var(--mapl-shimmer-base); }
+.category-initial-frame { min-height: 220px; }
+.report-bar.report-bar-loading { opacity: .8; }
 .report-ring > .recharts-responsive-container { position: absolute; inset: 0; overflow: clip; }
 .report-ring .recharts-sector { transition: filter 160ms ease; }
 @media (hover: hover) {
@@ -198,6 +200,12 @@
 .category-tag-preview span { font-size: 12px; color: var(--mapl-text); padding: 3px 8px; border-radius: 4px; }
 @media (min-width: 768px) {
   .account-page { grid-template-columns: 190px minmax(0, 1fr); gap: 20px; padding: 32px 20px; }
+  .account-page.board-workspace {
+    height: 100%;
+    padding-block: 16px 0;
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .board-workspace .account-content { height: auto; align-self: stretch; min-height: 0; }
 }
 @media (min-width: 1024px) {
   .app-container:has(.account-page) { height: 100dvh; min-height: 640px; }

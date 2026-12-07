@@ -9,6 +9,8 @@ import {
   sortableKeyboardCoordinates,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
+import { LoadError } from "../common/LoadFeedback";
+import { ACTION_DELAY, useDelayedBusy } from "../../hooks/useDelayedBusy";
 import { useEffect, useRef, useState } from "react";
 import { usePlannerData, usePlannerUser } from "../../context/PlannerDataContext";
 import { setDateByPeriod } from "../../util/dateUtil";
@@ -23,7 +25,8 @@ import useCategoryStore from "../../stores/useCategoryStore";
 
 import "../../styles/category-report.css";
 import AccountBookCategoryModal from "./AccountBookCategoryModal";
-import { useErrorHandler } from "../../hooks/useErrorHandler";
+import { useModal } from "../../context/ModalContext";
+import { getActionError } from "../../util/error";
 
 const tabOptions = ACCOUNT_TYPE_FILTER.filter(
   (item) => item.value !== ACCOUNT_TYPE.ALL
@@ -56,6 +59,7 @@ export default function AccountBookCategory() {
   } = usePlannerData();
   const [monthlyTotals, setMonthlyTotals] = useState(null);
   const [monthlyError, setMonthlyError] = useState(false);
+  const [monthlyPending, setMonthlyPending] = useState(true);
   const [monthlyRetry, setMonthlyRetry] = useState(0);
   const [selectedTab, setSelectedTab] = useState(ACCOUNT_TYPE.EXPENSE);
   const [selectedItem, setSelectedItem] = useState(null);
@@ -65,20 +69,24 @@ export default function AccountBookCategory() {
   const [draggedCategory, setDraggedCategory] = useState(null);
   const [categoryItems, setCategoryItems] = useState([]);
   const reorderPending = useRef(false);
+  const [reordering, setReordering] = useState(false);
   const sensors = useSensors(
     useSensor(PointerSensor),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   );
-  const handleError = useErrorHandler();
+  const { notify } = useModal();
   const orderedCategories = categoryItems.map(id => categories.find(category => category.id === id)).filter(Boolean);
   const visibleCategories = orderedCategories.length === categories.length ? orderedCategories : categories;
-  const isReportLoading = !loaded || (categories.length > 0 && monthlyTotals === null && !monthlyError);
+  const showCategorySkeleton = useDelayedBusy(!loaded && status !== "error");
+  const showMonthlyLoading = useDelayedBusy(loaded && monthlyPending);
+  const showReorderLoading = useDelayedBusy(reordering, ACTION_DELAY);
 
   useEffect(() => {
     if (!user?.id || !loaded) return;
     let active = true;
     const { startDate, endDate } = setDateByPeriod({ name: "Month" }, new Date());
     setMonthlyError(false);
+    setMonthlyPending(true);
     fetchDashboardAccountBooks(user.id, startDate, endDate).then((records) => {
       const totals = new Map();
       for (const { categoryId, amount } of records) {
@@ -87,6 +95,8 @@ export default function AccountBookCategory() {
       if (active) setMonthlyTotals(totals);
     }).catch(() => {
       if (active) setMonthlyError(true);
+    }).finally(() => {
+      if (active) setMonthlyPending(false);
     });
     return () => { active = false; };
   }, [user?.id, loaded, monthlyRetry, fetchDashboardAccountBooks]);
@@ -118,6 +128,7 @@ export default function AccountBookCategory() {
     const previousItems = categoryItems;
     const newItems = arrayMove(previousItems, oldIndex, newIndex);
     reorderPending.current = true;
+    setReordering(true);
     setCategoryItems(newItems);
     try {
       await reorderAccountBookCategory(
@@ -130,9 +141,11 @@ export default function AccountBookCategory() {
       });
     } catch (error) {
       setCategoryItems((items) => items === newItems ? previousItems : items);
-      handleError(error);
+      const message = getActionError(error, "카테고리 순서를 저장하지 못했어요. 다시 시도해 주세요.");
+      if (message) notify(message, "error");
     } finally {
       reorderPending.current = false;
+      setReordering(false);
     }
   };
 
@@ -152,7 +165,9 @@ export default function AccountBookCategory() {
         ))}
       </div>
       {loaded && <small>{categories.length} / {limit}개</small>}
+      {showReorderLoading && <small role="status">순서 저장 중</small>}
       </div>
+      {loaded && status === "error" && <LoadError message="카테고리 목록을 갱신하지 못했어요." onRetry={() => void reload().catch(() => {})} />}
 
         <DndContext
           sensors={sensors}
@@ -172,9 +187,10 @@ export default function AccountBookCategory() {
               <p>카테고리를 불러오지 못했어요.</p>
               <button className="category-button" type="button" onClick={() => reload().catch(() => {})}>다시 시도</button>
             </div>
-          ) : isReportLoading ? (
-            <CategoryReportSkeleton rows={categories.length || 5} />
+          ) : !loaded ? (
+            <div className="category-initial-frame" aria-busy="true">{showCategorySkeleton && <CategoryReportSkeleton rows={5} />}</div>
           ) : <CategoryReport key={selectedTab} categories={visibleCategories} totals={monthlyTotals} type={selectedTab}
+            monthlyPending={monthlyPending} showMonthlyLoading={showMonthlyLoading} reorderDisabled={reordering}
             monthlyError={monthlyError} onRetry={() => setMonthlyRetry(count => count + 1)}
             onEdit={category => {
               setSelectedItem(category);
@@ -199,8 +215,8 @@ export default function AccountBookCategory() {
         isOpen={isModalOpen}
         onClose={closeCategoryModal}
         onSuccess={async () => {
-          await reload();
           setMonthlyRetry((count) => count + 1);
+          await reload();
         }}
       />
     </div></main>

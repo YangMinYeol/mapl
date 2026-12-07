@@ -11,11 +11,13 @@ export default function Dashboard({
   periods,
   selectedPeriod,
   setSelectedPeriod,
+  feedback,
 }) {
   return (
     <div className="planner-panels" data-mode={activeTab === TABS.MEMO ? "memo" : "ledger"}>
       {activeTab === TABS.MEMO ? (
         <MemoDashboard
+          feedback={feedback}
           dashboardDatas={dashboardDatas}
           loadDashboardDatas={loadDashboardDatas}
           loadCalendarDatas={loadCalendarDatas}
@@ -26,6 +28,7 @@ export default function Dashboard({
         />
       ) : (
         <AccountBookDashboard
+          feedback={feedback}
           dashboardDatas={dashboardDatas}
           loadDashboardDatas={loadDashboardDatas}
           loadCalendarDatas={loadCalendarDatas}

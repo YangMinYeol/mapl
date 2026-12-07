@@ -16,7 +16,9 @@ export function usePlannerUser() {
 
 export function usePlannerAsset() {
   const { demoAsset } = usePlannerData();
-  const asset = useAssetStore((state) => state.asset);
+  const user = usePlannerUser();
+  const asset = useAssetStore((state) => state.ownerId === user?.id ? state.asset : null);
+  const status = useAssetStore((state) => state.ownerId === user?.id ? state.status : "idle");
   const updateAsset = useAssetStore((state) => state.updateAsset);
-  return demoAsset ? { asset: demoAsset, updateAsset: () => {} } : { asset, updateAsset };
+  return demoAsset ? { asset: demoAsset, status: "ready", updateAsset: () => {} } : { asset, status, updateAsset };
 }

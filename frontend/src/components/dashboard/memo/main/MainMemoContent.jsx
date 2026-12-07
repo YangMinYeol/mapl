@@ -4,7 +4,9 @@ import { memoEmptyMessages } from "../memoEmptyMessages";
 import { usePlannerData, usePlannerUser } from "../../../../context/PlannerDataContext";
 import { LINKED_MEMO } from "../../../../constants/messages";
 import { useModal } from "../../../../context/ModalContext";
-import { useErrorHandler } from "../../../../hooks/useErrorHandler";
+import BusyButton from "../../../common/BusyButton";
+import { useRefreshAfterChange } from "../../../../hooks/useRefreshAfterChange";
+import { getActionError } from "../../../../util/error";
 import {
   postponeDates,
   setDateByPeriod,
@@ -16,6 +18,7 @@ import {
   separateDailyAndRangeMemos,
   sortMemos,
 } from "../../../../util/memoUtil";
+import RecordSkeleton from "../../RecordSkeleton";
 import MemoModal from "../../../memo/MemoModal";
 import MainMemoItem from "./MainMemoItem";
 
@@ -27,17 +30,42 @@ export default function MainMemoContent({
   loadCalendarDatas,
   openLinkModal,
   onEdit,
+  feedback,
+  previewChange,
 }) {
   const navigate = useNavigate();
   const [memoText, setMemoText] = useState("");
   const [isQuickSaving, setIsQuickSaving] = useState(false);
   const quickSavePending = useRef(false);
-  const { openConfirm } = useModal();
+  const { openConfirm, notify } = useModal();
   const user = usePlannerUser();
   const { memoApi } = usePlannerData();
   const { addMemo, deleteLinkedMemos, deleteMemo, postponeMemo, toggleLinkedMemosCompletion, toggleMemoCompletion } = memoApi;
   const [isMemoModalOpen, setIsMemoModalOpen] = useState(false);
-  const handleError = useErrorHandler();
+  const refresh = useRefreshAfterChange();
+  const rowJobs = useRef(new Map());
+  const [pendingRows, setPendingRows] = useState(new Map());
+  const rowKey = (memo) => memo.isLinked || memo.link === memo.id ? `link:${memo.link}` : `memo:${memo.id}`;
+
+  async function changeRow(memo, action, request, ...refreshers) {
+    const key = rowKey(memo);
+    if (rowJobs.current.has(key)) return;
+    rowJobs.current.set(key, action);
+    setPendingRows(new Map(rowJobs.current));
+    let preview;
+    try {
+      preview = previewChange(memo, action);
+      await request();
+      preview.confirm();
+      await refresh("메모를 변경했어요. 목록을 갱신하지 못했어요.", ...refreshers);
+    } catch (error) {
+      preview?.rollback();
+      throw error;
+    } finally {
+      rowJobs.current.delete(key);
+      setPendingRows(new Map(rowJobs.current));
+    }
+  }
 
   // 메모 정렬
   function sortDashboardMemos(memos) {
@@ -81,10 +109,11 @@ export default function MainMemoContent({
           isLinked: false,
         },
       ]);
-      await Promise.all([loadDashboardDatas(), loadCalendarDatas()]);
       setMemoText("");
+      void refresh("메모를 추가했어요. 목록을 갱신하지 못했어요.", loadDashboardDatas, loadCalendarDatas);
     } catch (error) {
-      handleError(error);
+      const message = getActionError(error, "메모를 저장하지 못했어요. 다시 시도해 주세요.");
+      if (message) notify(message, "error");
     } finally {
       quickSavePending.current = false;
       setIsQuickSaving(false);
@@ -99,8 +128,7 @@ export default function MainMemoContent({
       async () => {
         if (memo.isLinked) await deleteLinkedMemos(memo.link);
         else await deleteMemo(memo.id);
-        await loadDashboardDatas();
-        await loadCalendarDatas();
+        void refresh("메모를 삭제했어요. 목록을 갱신하지 못했어요.", loadDashboardDatas, loadCalendarDatas);
       },
       undefined,
       { yes: "삭제", pending: "삭제 중…" }
@@ -116,32 +144,36 @@ export default function MainMemoContent({
         memo.startDate
       );
 
-      await postponeMemo(memo.id, newStartDate, newEndDate);
-      await loadDashboardDatas();
-      await loadCalendarDatas();
+      await changeRow(memo, "postpone", () => postponeMemo(memo.id, newStartDate, newEndDate), loadDashboardDatas, loadCalendarDatas);
     } catch (error) {
-      handleError(error);
+      const message = getActionError(error, "메모를 미루지 못했어요. 다시 시도해 주세요.");
+      if (message) notify(message, "error");
     }
   }
 
   // 메모 완료 상태 변경
   async function handleToggleMemoCompletion(memo) {
+    function showFailure(error) {
+      const message = getActionError(error, "메모 완료 상태를 바꾸지 못했어요. 다시 시도해 주세요.");
+      if (message) notify(message, "error");
+    }
+
+    const toggle = (request) => changeRow(memo, "complete", request, loadDashboardDatas);
+
     try {
       if (memo.isLinked) {
         openConfirm(
           LINKED_MEMO.TITLE,
           memo.completed ? "연결된 메모의 완료를 취소할까요?" : "연결된 메모를 모두 완료할까요?",
-          async () => {
-            await toggleLinkedMemosCompletion(memo.link);
-            await loadDashboardDatas();
-          }
+          () => toggle(() => toggleLinkedMemosCompletion(memo.link)),
+          undefined,
+          { yes: "확인", pending: true, onError: showFailure }
         );
       } else {
-        await toggleMemoCompletion(memo.id);
-        await loadDashboardDatas();
+        await toggle(() => toggleMemoCompletion(memo.id));
       }
     } catch (error) {
-      handleError(error);
+      showFailure(error);
     }
   }
 
@@ -165,7 +197,9 @@ export default function MainMemoContent({
   return (
     <div className="h-[480px] border-b border-mapl-slate">
       <div className="overflow-auto h-11/12 dashboard-main-content">
-        {visibleMemos.length === 0 ? (
+        <RecordSkeleton />
+        {feedback}
+        {visibleMemos.length === 0 && !feedback ? (
           <p className="memo-empty">{memoEmptyMessages[selectedPeriod.name]}</p>
         ) : <ul>
           {visibleMemos.map((memo) => (
@@ -178,6 +212,7 @@ export default function MainMemoContent({
                 onPostpone={handlePostponeMemo}
                 openLinkModal={openLinkModal}
                 selectedPeriod={selectedPeriod}
+                pending={pendingRows.get(rowKey(memo))}
               />
             </li>
           ))}
@@ -194,14 +229,13 @@ export default function MainMemoContent({
           readOnly={isQuickSaving}
           maxLength={100}
         />
-        <button
-          type="button"
+        <BusyButton
+          busy={isQuickSaving}
           className="planner-action"
           onClick={handleAddMemo}
-          disabled={isQuickSaving}
         >
-          {isQuickSaving ? "저장 중" : memoText.trim() ? "저장" : "추가"}
-        </button>
+          {memoText.trim() ? "저장" : "추가"}
+        </BusyButton>
       </div>
       <MemoModal
         isOpen={isMemoModalOpen}

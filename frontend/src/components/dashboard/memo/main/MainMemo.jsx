@@ -12,6 +12,8 @@ export default function MainMemo({
   loadCalendarDatas,
   openLinkModal,
   onEdit,
+  feedback,
+  previewChange,
 }) {
   return (
     <section className="planner-panel primary-panel" aria-label="선택한 기간 메모">
@@ -22,6 +24,8 @@ export default function MainMemo({
         completedMemos={completedMemos}
       />
       <MainMemoContent
+        previewChange={previewChange}
+        feedback={feedback}
         dashboardDatas={dashboardDatas}
         periods={periods}
         selectedPeriod={selectedPeriod}

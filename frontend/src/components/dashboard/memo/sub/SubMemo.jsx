@@ -2,8 +2,9 @@ import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { usePlannerData } from "../../../../context/PlannerDataContext";
 import { useModal } from "../../../../context/ModalContext";
 import { UserContext } from "../../../../context/UserContext";
-import { useErrorHandler } from "../../../../hooks/useErrorHandler";
+import { useRefreshAfterChange } from "../../../../hooks/useRefreshAfterChange";
 import { setDateByPeriod } from "../../../../util/dateUtil";
+import { getActionError } from "../../../../util/error";
 import SubMemoContent from "./SubMemoContent";
 import SubMemoHeader from "./SubMemoHeader";
 import { useNavigate } from "react-router-dom";
@@ -22,11 +23,11 @@ export default function SubMemo({
 }) {
   const { demoUser, memoApi: { addMemo } } = usePlannerData();
   const navigate = useNavigate();
-  const { openConfirm } = useModal();
+  const { openConfirm, notify } = useModal();
   const [checkedIds, setCheckedIds] = useState([]);
   const importing = useRef(false);
   const [isImporting, setIsImporting] = useState(false);
-  const handleError = useErrorHandler();
+  const refresh = useRefreshAfterChange();
   const { user } = useContext(UserContext);
   const isBucketList = useMemo(
     () => selectedPeriod.name === "Other",
@@ -81,7 +82,13 @@ export default function SubMemo({
       "복사하면 원본과 별도로 관리돼요.\n연결하면 원본과 수정·완료·삭제가 함께 반영돼요.",
       () => importMemos(selectedMemos, true),
       () => importMemos(selectedMemos, false),
-      { yes: "연결", no: "복사" }
+      {
+        yes: "연결", no: "복사", pending: true,
+        onError: (error) => {
+          const message = getActionError(error, "메모를 가져오지 못했어요. 다시 시도해 주세요.");
+          if (message) notify(message, "error");
+        },
+      }
     );
   }
 
@@ -103,10 +110,8 @@ export default function SubMemo({
         link: isLinked ? memo.link : undefined,
         isLinked,
       })));
-      await Promise.all([loadDashboardDatas(), loadCalendarDatas()]);
+      void refresh("메모를 가져왔어요. 목록을 갱신하지 못했어요.", loadDashboardDatas, loadCalendarDatas);
       setCheckedIds((ids) => ids.filter((id) => !selectedMemos.some((memo) => memo.id === id)));
-    } catch (error) {
-      handleError(error);
     } finally {
       importing.current = false;
       setIsImporting(false);

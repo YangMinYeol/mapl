@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from "react";
 import { usePlannerData, usePlannerUser } from "../../context/PlannerDataContext";
-import { useErrorHandler } from "../../hooks/useErrorHandler";
+import { useRefreshAfterChange } from "../../hooks/useRefreshAfterChange";
+import { getActionError } from "../../util/error";
 import { ACCOUNTBOOK_MODAL_MODE } from "../../util/accountBookUtil";
 import { DEFAULT_COLOR_ID } from "../../util/util";
 import Palette from "../common/Palette";
@@ -21,7 +22,7 @@ export default function AccountBookCategoryModal({
   const nameId = useId();
   const user = usePlannerUser();
   const { categoryApi: { addAccountBookCategory, deleteAccountBookCategory, updateAccountBookCategory } } = usePlannerData();
-  const { openConfirm } = useModal();
+  const { openConfirm, notify } = useModal();
   const colors = useColors();
   const [selectedColorId, setSelectedColorId] = useState(DEFAULT_COLOR_ID);
   const selectedColor = colors.find(color => color.id === selectedColorId)?.hex;
@@ -29,7 +30,8 @@ export default function AccountBookCategoryModal({
   const [isCategoryNameError, setIsCategoryNameError] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const isEdit = mode === ACCOUNTBOOK_MODAL_MODE.EDIT;
-  const handleError = useErrorHandler(closeModal);
+  const [saveError, setSaveError] = useState("");
+  const refresh = useRefreshAfterChange();
 
   useEffect(() => {
     if (isOpen && isEdit && selectedItem) {
@@ -46,16 +48,17 @@ export default function AccountBookCategoryModal({
 
     const fields = { name: categoryName, colorId: selectedColorId };
     setIsLoading(true);
+    setSaveError("");
     try {
       if (isEdit) {
         await updateAccountBookCategory({ id: selectedItem.id, ...fields });
       } else {
         await addAccountBookCategory({ userId: user.id, type, ...fields });
       }
-      await onSuccess();
       closeModal();
+      void refresh("카테고리를 저장했어요. 목록을 갱신하지 못했어요.", onSuccess);
     } catch (error) {
-      handleError(error);
+      setSaveError(getActionError(error, "카테고리를 저장하지 못했어요."));
     } finally {
       setIsLoading(false);
     }
@@ -63,6 +66,7 @@ export default function AccountBookCategoryModal({
 
   function closeModal() {
     setCategoryName("");
+    setSaveError("");
     setSelectedColorId(DEFAULT_COLOR_ID);
     setIsCategoryNameError(false);
     onClose();
@@ -70,6 +74,7 @@ export default function AccountBookCategoryModal({
 
   const content = (
     <div className="record-fields">
+      {saveError && <p className="record-error" role="alert">{saveError}</p>}
       <div className="record-field">
         <label htmlFor={nameId}>이름</label>
         <input
@@ -101,18 +106,22 @@ export default function AccountBookCategoryModal({
     <RecordActions
       onDelete={isEdit && selectedItem && !selectedItem.isDefault ? () => {
           openConfirm("카테고리를 삭제할까요?", "이 분류의 거래는 같은 유형의 기본 카테고리로 이동합니다.", async () => {
-            try {
-              await deleteAccountBookCategory(user.id, type, selectedItem.id);
-              closeModal();
-              await onSuccess();
-            } catch (error) {
-              handleError(error);
-            }
+            await deleteAccountBookCategory(user.id, type, selectedItem.id);
+            closeModal();
+            void refresh("카테고리를 삭제했어요. 목록을 갱신하지 못했어요.", onSuccess);
+          }, undefined, {
+            yes: "삭제",
+            pending: true,
+            danger: true,
+            onError: (error) => {
+              const message = getActionError(error, "카테고리를 삭제하지 못했어요. 다시 시도해 주세요.");
+              if (message) notify(message, "error");
+            },
           });
       } : undefined}
       onClose={closeModal}
       onSave={saveCategory}
-      disabled={isLoading}
+      pending={isLoading ? "save" : null}
       saveLabel={isEdit ? "저장" : "추가"}
     />
   );
@@ -126,6 +135,7 @@ export default function AccountBookCategoryModal({
       content={content}
       footer={footer}
       isLoading={isLoading}
+      loadingInFooter
     />
   );
 }

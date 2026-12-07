@@ -16,6 +16,7 @@ export default function MainMemoItem({
   onEdit,
   openLinkModal,
   selectedPeriod,
+  pending,
 }) {
   return (
     <div className="planner-edit-row flex items-center px-1 py-1 hover:bg-mapl-hover group">
@@ -24,6 +25,7 @@ export default function MainMemoItem({
         <IconButton
           icon={memo.completed ? faSquareCheck : faSquare}
           onClick={() => onComplete(memo)}
+          disabled={Boolean(pending)} aria-pressed={Boolean(memo.completed)}
           title={memo.completed ? "완료 취소" : "완료"}
         />
       </div>
@@ -33,6 +35,7 @@ export default function MainMemoItem({
         type="button"
         className={`planner-edit-target w-15/20 ${memo.completed && "line-through"} break-words`}
         onClick={() => onEdit(memo)}
+        disabled={Boolean(pending)}
         aria-label={`메모 편집: ${memo.content}`}
       >
         {memo.content}
@@ -51,7 +54,7 @@ export default function MainMemoItem({
           <IconButton
             icon={faClock}
             onClick={() => onPostpone(memo)}
-            title="미루기"
+            title="미루기" disabled={Boolean(pending)} busy={pending === "postpone"}
           />
         )}
         {/* 삭제 아이콘 */}
@@ -59,7 +62,7 @@ export default function MainMemoItem({
           icon={faTrashCan}
           tone="danger"
           onClick={() => onDelete(memo)}
-          title="삭제"
+          title="삭제" disabled={Boolean(pending)}
         />
       </div>
     </div>

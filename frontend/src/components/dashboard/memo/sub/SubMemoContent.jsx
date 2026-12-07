@@ -1,6 +1,8 @@
 import SubMemoItem from "./SubMemoItem";
 import { memoEmptyMessages } from "../memoEmptyMessages";
 
+import RecordSkeleton from "../../RecordSkeleton";
+
 export default function SubMemoContent({
   dashboardDatas,
   selectedValue,
@@ -17,6 +19,7 @@ export default function SubMemoContent({
   );
   return (
     <div className={`h-[300px] overflow-auto dashboard-sub-content${isBucketList ? " bucket-quote-content" : ""}`}>
+      {!isBucketList && <RecordSkeleton />}
       {isBucketList ? (
         <div className="bucket-quote px-4 py-6 text-center">
           <p className="mb-2 text-xl font-semibold text-mapl-black">
