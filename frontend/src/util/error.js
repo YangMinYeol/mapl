@@ -13,3 +13,8 @@ export class LoginExpiredError extends CustomError {
     super(message, ERROR_TYPE.LOGIN_EXPIRED);
   }
 }
+
+export function getActionError(error, fallback) {
+  if (error instanceof LoginExpiredError || error?.name === "AbortError") return "";
+  return error instanceof TypeError ? fallback : error?.message || fallback;
+}

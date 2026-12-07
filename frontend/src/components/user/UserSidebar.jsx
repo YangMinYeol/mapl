@@ -2,13 +2,16 @@ import { useContext, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { menuGroups } from "../../constants/menuGroups";
 import { UserContext } from "../../context/UserContext";
-import useAssetStore from "../../stores/useAssetStore";
+import { usePlannerAsset } from "../../context/PlannerDataContext";
+import { useDelayedBusy } from "../../hooks/useDelayedBusy";
+import BusyButton from "../common/BusyButton";
 import { MENU_KEYS } from "../../constants/menuKeys";
 import "./asset-summary.css";
 
-function AssetSummary({ userId, asset }) {
+function AssetSummary({ userId, asset, status, onRetry }) {
   const key = `mapl:asset-hidden:${userId}`;
   const [hidden, setHidden] = useState(() => localStorage.getItem(key) !== "false");
+  const waiting = useDelayedBusy(!hidden && status === "loading");
   const toggle = (
     <button type="button" onClick={toggleVisibility} aria-pressed={!hidden}
       aria-label={hidden ? "자산 금액 보기" : "자산 금액 숨기기"}
@@ -31,7 +34,9 @@ function AssetSummary({ userId, asset }) {
       <div className="asset-value min-h-[1lh] text-sm font-medium tracking-tight text-deep-green tabular-nums [overflow-wrap:anywhere]">
         {hidden ? <span className="font-semibold tracking-[.18em] text-mapl-muted" aria-hidden="true">····</span> : asset ? (
           <>{Number(asset.balance).toLocaleString("ko-KR")} <span className="text-xs font-medium text-mapl-muted">원</span></>
-        ) : "—"}
+        ) : status === "error" ? (
+          <BusyButton className="mapl-button mapl-button-outline px-2" onClick={onRetry}>다시 시도</BusyButton>
+        ) : waiting ? <span className="mapl-placeholder w-12" role="status" aria-label="자산 불러오는 중" /> : "—"}
       </div>
     </div>
   );
@@ -39,15 +44,15 @@ function AssetSummary({ userId, asset }) {
 
 export default function UserSidebar({ selectedItem, demoAsset }) {
   const { user } = useContext(UserContext);
-  const asset = useAssetStore((state) => state.asset);
+  const { asset, status, updateAsset } = usePlannerAsset();
   const navigate = useNavigate();
   const identity = demoAsset ? { id: "demo", name: "체험 사용자" } : user;
 
   return (
     <aside className="account-surface min-w-0 h-fit">
       <div className="account-identity grid gap-2 rounded-t-xl border-b border-mapl-slate p-3 md:block md:p-5">
-        <div className="min-w-0 text-sm font-medium [overflow-wrap:anywhere] md:mb-3">{identity.name}님</div>
-        <AssetSummary key={identity.id} userId={identity.id} asset={demoAsset ?? asset} />
+        <div className="min-w-0 text-sm font-medium [overflow-wrap:anywhere] md:mb-3">{identity.nickname ?? identity.name ?? identity.userId}님</div>
+        <AssetSummary key={identity.id} userId={identity.id} asset={demoAsset ?? asset} status={status} onRetry={() => void updateAsset(user.id).catch(() => {})} />
       </div>
 
       <nav aria-label="계정 메뉴" className="account-menu grid gap-2 px-3 py-3 md:block md:space-y-6 md:px-5 md:py-4">

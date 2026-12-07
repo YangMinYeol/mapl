@@ -1,8 +1,10 @@
 import { lazy, startTransition, Suspense, useCallback, useContext, useEffect, useRef, useState } from "react";
-import { BrowserRouter, matchPath, Route, Routes, useLocation, useNavigate } from "react-router-dom";
+import { createBrowserRouter, matchPath, Route, RouterProvider, Routes, useLocation, useNavigate } from "react-router-dom";
 import { clearRefreshCookie, resetAuthRequests, SESSION_EXPIRED_EVENT } from "./api/auth";
 import AlertModal from "./components/common/AlertModal";
 import Loading from "./components/common/Loading";
+import { DelayedFallback } from "./components/common/LoadFeedback";
+import RetryBoundary from "./components/common/RetryBoundary";
 import Footer from "./components/layout/Footer";
 import Header from "./components/layout/Header";
 import { ColorProvider } from "./context/ColorContext";
@@ -12,7 +14,6 @@ import { demoColors } from "./demo/plannerDemo";
 import LandingPage from "./pages/LandingPage";
 import LoginPage from "./pages/LoginPage";
 import SignupPage from "./pages/SignupPage";
-import { useErrorHandler } from "./hooks/useErrorHandler";
 import useAssetStore from "./stores/useAssetStore";
 import useCategoryStore from "./stores/useCategoryStore";
 import { authReturnState } from "./util/authDestination";
@@ -38,9 +39,6 @@ function AppContent({ expired }) {
   const { demoPage, demoBoard } = getDemoRoutes(location);
   const isDemo = demoPage || demoBoard;
   const { user } = useContext(UserContext);
-  const handleError = useErrorHandler();
-  const errorHandler = useRef(handleError);
-  useEffect(() => { errorHandler.current = handleError; }, [handleError]);
   const fetchCategories = useCategoryStore((state) => state.fetchCategories);
   const resetCategories = useCategoryStore((state) => state.resetCategories);
 
@@ -48,30 +46,37 @@ function AppContent({ expired }) {
   const resetAsset = useAssetStore((state) => state.resetAsset);
 
   useEffect(() => {
-    let current = true;
-    if (user) {
-      localStorage.setItem("user", JSON.stringify(user));
+    if (user) localStorage.setItem("user", JSON.stringify(user));
+    else localStorage.removeItem("user");
+  }, [user]);
+
+  const userId = user?.id;
+  useEffect(() => {
+    if (userId) {
       if (!isDemo) {
-        Promise.all([fetchCategories(user.id), updateAsset(user.id)]).catch((error) => {
-          if (current) errorHandler.current(error);
-        });
+        void fetchCategories(userId).catch(() => {});
+        void updateAsset(userId, { refresh: false }).catch(() => {});
       }
     } else {
-      localStorage.removeItem("user");
       resetCategories();
       resetAsset();
     }
-    return () => { current = false; };
-  }, [user, isDemo, fetchCategories, resetCategories, updateAsset, resetAsset]);
+  }, [userId, isDemo, fetchCategories, resetCategories, updateAsset, resetAsset]);
 
   const showLanding = !user && Boolean(matchPath("/", pathname));
+  const showPlanner = Boolean(user && matchPath("/", pathname));
+  const showBoard = Boolean(matchPath("/board", pathname));
+  const showWorkspace = showBoard || Boolean(user && matchPath("/user/accountbook/category", pathname));
   const isAuthPage = authPagePaths.some((path) => matchPath(path, pathname));
 
   return (
-    <div className="flex flex-col app-container" inert={expired ? "" : undefined}>
+    <div className="flex flex-col app-container" data-planner-route={showPlanner || undefined}
+      data-workspace-route={showWorkspace || undefined} data-board-route={showBoard || undefined}
+      inert={expired ? "" : undefined}>
       {!isAuthPage && !demoPage && <Header isLanding={showLanding} isDemo={demoBoard} />}
       <div className="flex-1 content">
-        <Suspense fallback={<Loading placement="inline" />}>
+        <RetryBoundary key={pathname} message="화면을 불러오지 못했어요.">
+        <Suspense fallback={<DelayedFallback className={isAuthPage ? "auth-route-wait" : "route-wait"}><Loading placement="inline" showLabel={false} /></DelayedFallback>}>
           <Routes>
             <Route path="/" element={user ? <MainPage /> : <LandingPage />} />
             <Route path="/login" element={<LoginPage />} />
@@ -86,6 +91,7 @@ function AppContent({ expired }) {
             <Route path="/user/*" element={<UserPage />} />
           </Routes>
         </Suspense>
+        </RetryBoundary>
       </div>
       {!isAuthPage && !showLanding && <Footer />}
     </div>
@@ -94,7 +100,8 @@ function AppContent({ expired }) {
 
 function SessionContent() {
   const { user, logout } = useContext(UserContext);
-  const { openModal } = useModal();
+  const { openSessionNotice } = useModal();
+  const notified = useRef(false);
   const navigate = useNavigate();
   const [expired, setExpired] = useState(false);
   const location = useLocation();
@@ -104,11 +111,13 @@ function SessionContent() {
   useEffect(() => {
     if (!user || expired) return;
     function onSessionExpired() {
+      if (notified.current) return;
+      notified.current = true;
       const returnState = authReturnState(location);
       localStorage.removeItem("user");
       localStorage.removeItem("accessToken");
       setExpired(true);
-      openModal("로그인이 만료됐어요.", () => {
+      openSessionNotice("로그인이 만료됐어요.", () => {
         startTransition(() => {
           navigate("/login", { replace: true, state: returnState });
           logout();
@@ -117,7 +126,7 @@ function SessionContent() {
     }
     window.addEventListener(SESSION_EXPIRED_EVENT, onSessionExpired);
     return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onSessionExpired);
-  }, [user, expired, logout, navigate, openModal, location]);
+  }, [user, expired, logout, navigate, openSessionNotice, location]);
 
   return (
     <ColorProvider providedColors={isDemo ? demoColors : undefined}>
@@ -126,6 +135,13 @@ function SessionContent() {
     </ColorProvider>
   );
 }
+
+function SessionRoot() {
+  const { user } = useContext(UserContext);
+  return <ModalProvider key={user?.id ?? "guest"}><SessionContent /></ModalProvider>;
+}
+
+const router = createBrowserRouter([{ path: "*", Component: SessionRoot }]);
 
 export default function App() {
   const [user, setUser] = useState(() => {
@@ -150,11 +166,7 @@ export default function App() {
 
   return (
     <UserContext.Provider value={{ user, setUser, logout }}>
-      <BrowserRouter>
-        <ModalProvider key={user?.id ?? "guest"}>
-          <SessionContent />
-        </ModalProvider>
-      </BrowserRouter>
+      <RouterProvider router={router} />
     </UserContext.Provider>
   );
 }
