@@ -18,7 +18,8 @@
   .login-page { align-content: center; }
 }
 .login-book .mapl-logo { justify-self: start; }
-.login-book .mapl-logo .mapl-logo-name { font-size: 96px; }
+.login-book .mapl-logo .mapl-logo-name,
+.account-recovery-page > .mapl-logo .mapl-logo-name { font-size: 96px; }
 .login-index-month { padding-bottom: 8px; border-bottom: 1px solid var(--mapl-on-ink-line); font: italic 34px Georgia, serif; }
 .login-index-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 10px; text-align: center; font-size: 14px; }
 .login-index-days span { padding: 5px 0; }
@@ -36,6 +37,9 @@
 }
 .social-login-hint { display: flex; justify-content: space-between; gap: 8px; }
 .social-login-hint span { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.login-page.account-recovery-page { align-content: center; gap: 48px; }
+.account-recovery-page > .mapl-logo { justify-self: center; color: var(--mapl-on-ink); }
+.social-login-hint.account-recovery-hint { display: block; }
 .login-submit, .login-join, .login-social button {
   display: flex;
   align-items: center;
@@ -44,8 +48,23 @@
   width: 100%;
   min-height: 40px;
   font-size: 13px;
+  font-weight: 600;
 }
 .login-join { margin-top: 7px; }
+.login-recovery {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  margin: -2px 0 8px;
+  color: var(--mapl-muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.login-recovery a { display: inline-flex; min-height: 28px; align-items: center; }
+.login-recovery a:hover { color: var(--mapl-ink); text-decoration: underline; }
+.login-recovery a:focus-visible { outline: 2px solid var(--mapl-focus); outline-offset: 2px; }
+.login-recovery span { color: var(--mapl-control-border); }
 .login-social { display: grid; gap: 7px; margin-top: 13px; padding-top: 14px; border-top: 1px solid var(--mapl-line); }
 .login-social button { cursor: pointer; border-radius: var(--mapl-control-radius); }
 .login-social button { transition: filter var(--mapl-motion-fast); }
@@ -60,6 +79,7 @@
   .login-book { gap: 12px; }
   .login-book .mapl-logo { justify-self: center; }
   .login-book .mapl-logo .mapl-logo-name { font-size: 54px; }
+  .account-recovery-page > .mapl-logo .mapl-logo-name { font-size: 72px; }
   .login-index-month { text-align: center; font-size: 18px; }
   .login-index-days { display: none; }
   .login-sheet { padding: 23px 20px; }

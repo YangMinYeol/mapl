@@ -1,6 +1,7 @@
 const jwt = require("jsonwebtoken");
+const { isCurrentSession } = require("../model/sessionModel");
 
-function verifyToken(req, res, next) {
+async function verifyToken(req, res, next) {
   const authHeader = req.headers.authorization;
   const token =
     authHeader && authHeader.startsWith("Bearer ")
@@ -13,12 +14,18 @@ function verifyToken(req, res, next) {
 
   try {
     const decoded = jwt.verify(token, process.env.ACCESS_TOKEN_SECRET);
+    if (!(await isCurrentSession(decoded))) {
+      return res.status(401).json({ message: "다시 로그인해 주세요." });
+    }
     req.user = {
       id: decoded.id,
       userId: decoded.userId,
     };
     next();
   } catch (error) {
+    if (!(error instanceof jwt.JsonWebTokenError)) {
+      return next(error);
+    }
     const isTokenExpired = error.name === "TokenExpiredError";
     const errorMessage = isTokenExpired
       ? "토큰이 만료되었습니다."

@@ -46,16 +46,17 @@ export default function LoginPage() {
   const { openModal } = useModal();
   const navigate = useNavigate();
   const location = useLocation();
-  const shownSocialNotice = useRef(null);
+  const shownNotice = useRef(null);
   const { user, setUser } = useContext(UserContext);
   const handleError = useErrorHandler();
   const { state: returnState, ...destination } = getAuthDestination(location.state?.returnTo);
   const isSignedIn = Boolean(user && localStorage.getItem("accessToken"));
   useEffect(() => {
-    if (isSignedIn || !location.state?.socialNotice || shownSocialNotice.current === location.key) return;
-    shownSocialNotice.current = location.key;
-    openModal(location.state.socialNotice);
-  }, [isSignedIn, location.key, location.state?.socialNotice, openModal]);
+    const notice = location.state?.socialNotice ?? location.state?.recoveryNotice;
+    if (isSignedIn || !notice || shownNotice.current === location.key) return;
+    shownNotice.current = location.key;
+    openModal(notice);
+  }, [isSignedIn, location.key, location.state, openModal]);
   useEffect(() => () => request.current?.abort(), []);
   useEffect(() => {
     const resetOnReturn = ({ persisted }) => {
@@ -168,6 +169,11 @@ export default function LoginPage() {
           onChange={(e) => setPassword(e.target.value)}
           width="w-full"
         />
+          <div className="login-recovery" role="group" aria-label="계정 찾기">
+            <Link to="/account-recovery/id">아이디 찾기</Link>
+            <span aria-hidden="true">|</span>
+            <Link to="/account-recovery/password">비밀번호 찾기</Link>
+          </div>
           <button className="mapl-button login-submit" type="submit" disabled={isSubmitting}>로그인</button>
           <Link className="mapl-button mapl-button-outline login-join" to="/signup" replace state={{ returnTo: { ...destination, state: returnState } }}>회원가입</Link>
         </form>

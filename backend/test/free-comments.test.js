@@ -43,7 +43,8 @@ before(async () => {
     CREATE TABLE report_image (report_id integer REFERENCES report(id) ON DELETE CASCADE, url text);
     CREATE TABLE notice (id integer PRIMARY KEY, user_id integer REFERENCES users(id), is_pinned boolean DEFAULT false);
     CREATE TABLE notice_image (notice_id integer REFERENCES notice(id) ON DELETE CASCADE, url text);
-    INSERT INTO users VALUES (1, '작성자', 'user', '기록하는사람'), (2, '다른 사용자', 'user', '다른회원'), (3, '관리자', 'admin', '운영팀');
+    INSERT INTO users VALUES (1, '작성자', 'user', '기록하는사람'), (2, '다른 사용자', 'user', '다른회원'),
+      (3, '관리자', 'admin', '운영팀'), (4, '제삼자', 'user', '제삼자');
     INSERT INTO free (id, user_id, title, content) VALUES
       (11, 1, '첫 글', '본문'), (12, 2, '두 번째 글', '본문'), (13, 2, '세 번째 글', '본문');
     INSERT INTO report (id, user_id, title, content) VALUES (11, 1, '테스트 제보', '본문'), (21, 1, '상태 변경', '본문');
