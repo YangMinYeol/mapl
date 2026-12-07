@@ -1,16 +1,21 @@
-import { useContext, useEffect, useMemo, useState } from "react";
+import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { faImage } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { updateNoticePin } from "../api/board";
+import { fetchBoardComments } from "../api/boardComments";
 import BoardPost from "../components/board/BoardPost";
+import BusyButton from "../components/common/BusyButton";
+import { LoadError } from "../components/common/LoadFeedback";
+import { useDelayedBusy } from "../hooks/useDelayedBusy";
 import Dropdown from "../components/common/Dropdown";
 import Paging from "../components/common/Paging";
 import Tooltip from "../components/common/Tooltip";
 import { BOARD_TYPE, POST_FORM_MODE } from "../constants/board";
 import { REPORT_TYPE_MAP, STATUS_LABEL_MAP } from "../constants/report";
 import { UserContext } from "../context/UserContext";
-import { useErrorHandler } from "../hooks/useErrorHandler";
+import { useModal } from "../context/ModalContext";
+import { getActionError } from "../util/error";
 import { boardSearch, initialBoardQuery, readBoardLocation } from "../util/boardLocation";
 import BoardTime, { useBoardClock } from "../components/board/BoardTime";
 import "../styles/category-report.css";
@@ -37,10 +42,10 @@ function Filter({ label, options, value, onChange }) {
   );
 }
 
-function BoardListFrame({ board, children, loading }) {
+function BoardListFrame({ board, children, loading, pending }) {
   const headings = columns[board];
   return (
-    <div className="board-table" data-board={board}>
+    <div className="board-table" data-board={board} aria-busy={pending}>
       <div className="board-row board-columns">
         {headings.map((heading) => <span key={heading}>{heading}</span>)}
       </div>
@@ -107,7 +112,7 @@ function PostList({ board, data, onOpen }) {
 
 export default function BoardPage() {
   const { user: accountUser } = useContext(UserContext);
-  const handleError = useErrorHandler();
+  const { notify } = useModal();
   const location = useLocation();
   const { board: activeBoard, query, isDemo: isDemoBoard } = readBoardLocation(location.search);
   const user = isDemoBoard ? null : accountUser;
@@ -124,7 +129,15 @@ export default function BoardPage() {
     }
     return detail.post;
   }, [detail, pins]);
-  const [response, setResponse] = useState(null);
+  const cache = useRef(new Map());
+  const commentRequests = useRef(new Map());
+  const [openedComments, setOpenedComments] = useState(null);
+  const searchDelay = useRef(null);
+  const listScroll = useRef(null);
+  const returnScroll = useRef(null);
+  const [, renderCache] = useState(0);
+  const [finished, setFinished] = useState(null);
+  const [savingPost, setSavingPost] = useState(false);
   const [reload, setReload] = useState(0);
   const [pinPending, setPinPending] = useState(false);
   const [views, setViews] = useState(null);
@@ -134,7 +147,64 @@ export default function BoardPage() {
   const canWrite = Boolean(user && (!isNotice || user.role === "admin"));
   const request = new URLSearchParams({ ...query, q: query.q.trim() }).toString();
   const listUrl = `${API_URL}/api/${activeBoard}?${request}`;
-  const data = response?.url === listUrl && response.reload === reload ? response : null;
+  const data = cache.current.get(listUrl);
+  const pending = !formMode && (finished?.url !== listUrl || finished.reload !== reload);
+  const failed = !pending && finished?.url === listUrl && finished.error;
+  const showSkeleton = useDelayedBusy(pending && !data);
+  const commentUserId = user?.id;
+
+  useEffect(() => {
+    if (!detail || formMode === POST_FORM_MODE.EDIT) setOpenedComments(null);
+  }, [detail, formMode]);
+
+  useEffect(() => {
+    if (isNotice || !data) return;
+
+    const controller = new AbortController();
+    const requests = new Map();
+    for (const { id } of [...(data.popular ?? []), ...data.posts]) {
+      if (requests.has(id)) continue;
+      requests.set(id, fetchBoardComments(activeBoard, id, Boolean(commentUserId), controller.signal).catch(() => null));
+    }
+    commentRequests.current = requests;
+    return () => {
+      controller.abort();
+      commentRequests.current = new Map();
+    };
+  }, [activeBoard, commentUserId, user?.role, data, isNotice]);
+
+  useLayoutEffect(() => {
+    const position = returnScroll.current;
+    if (formMode === POST_FORM_MODE.VIEW && position?.windowTop && window.scrollY !== 0) {
+      window.scrollTo(0, 0);
+    }
+    if (!formMode && position?.url === listUrl && listScroll.current) {
+      listScroll.current.scrollTop = position.top;
+      if (window.scrollY !== position.windowTop) window.scrollTo(0, position.windowTop);
+      returnScroll.current = null;
+    }
+  }, [formMode, listUrl]);
+
+  function patchCachedPost(id, changes) {
+    for (const [url, entry] of cache.current) {
+      const parsed = new URL(url, window.location.origin);
+      if (!parsed.pathname.endsWith(`/${activeBoard}`)) continue;
+      const includes = (post) => changes && (!parsed.searchParams.get("status") || parsed.searchParams.get("status") === post.status);
+      const update = (posts) => posts?.flatMap((post) => {
+        if (post.id !== id) return [post];
+        const updated = { ...post, ...changes };
+        return includes(updated) ? [updated] : [];
+      });
+      const posts = update(entry.posts);
+      const removed = entry.posts.length - posts.length;
+      if (activeBoard === BOARD_TYPE.NOTICE && changes && Object.hasOwn(changes, "pinned")) {
+        posts.sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)) ||
+          (a.pinned || parsed.searchParams.get("sort") !== "old" ? -1 : 1) * (Date.parse(a.createdAt) - Date.parse(b.createdAt)));
+      }
+      cache.current.set(url, { ...entry, posts, popular: update(entry.popular), totalCount: Math.max(0, entry.totalCount - removed) });
+    }
+    renderCache((count) => count + 1);
+  }
 
   useEffect(() => {
     if (!detail) setFormMode((mode) => mode === POST_FORM_MODE.EDIT ? null : mode);
@@ -153,31 +223,46 @@ export default function BoardPage() {
         if (query.page > last) {
           navigate({ pathname: "/board", search: boardSearch(activeBoard, { ...query, page: last }, isDemoBoard) }, { replace: true });
         } else {
-          setResponse({ ...payload, url: listUrl, reload });
+          cache.current.delete(listUrl);
+          cache.current.set(listUrl, payload);
+          if (cache.current.size > 12) cache.current.delete(cache.current.keys().next().value);
+          setFinished({ url: listUrl, reload });
+          renderCache((count) => count + 1);
         }
       } catch {
-        if (!controller.signal.aborted) setResponse({ error: true, url: listUrl, reload });
+        if (!controller.signal.aborted) setFinished({ error: true, url: listUrl, reload });
       }
     }
-    const timer = setTimeout(load, 180);
+    const timer = searchDelay.current === location.search ? setTimeout(load, 180) : null;
+    if (timer === null) void load();
     return () => { clearTimeout(timer); controller.abort(); };
   }, [listUrl, formMode, query.page, reload]);
 
   function changeQuery(key, value) {
-    showList(activeBoard, { ...query, [key]: value, page: 1 });
+    const next = { ...query, [key]: value, page: 1 };
+    searchDelay.current = key === "q" ? boardSearch(activeBoard, next, isDemoBoard) : null;
+    showList(activeBoard, next);
   }
 
   function showList(board, listQuery) {
-    navigate({ pathname: "/board", search: boardSearch(board, listQuery, isDemoBoard) }, { replace: true });
+    const search = boardSearch(board, listQuery, isDemoBoard);
+    if (searchDelay.current !== search) searchDelay.current = null;
+    navigate({ pathname: "/board", search }, { replace: true });
   }
 
   function changeBoard(board) {
-    if (board === activeBoard) return;
+    if (savingPost || board === activeBoard) return;
+    searchDelay.current = null;
     setFormMode(null);
     showList(board, initialBoardQuery);
   }
 
   function openPost(post) {
+    const comments = commentRequests.current.get(post.id);
+    commentRequests.current.delete(post.id);
+    setOpenedComments(comments ? { board: activeBoard, post, user, request: comments } : null);
+    returnScroll.current = { url: listUrl, top: listScroll.current?.scrollTop ?? 0, windowTop: window.scrollY };
+    searchDelay.current = null;
     navigate({ pathname: location.pathname, search: location.search }, {
       state: { boardDetail: { board: activeBoard, post, openedFromList: true } },
     });
@@ -197,9 +282,12 @@ export default function BoardPage() {
     try {
       await updateNoticePin(post.id, !post.pinned);
       setPins((current) => ({ ...current, [post.id]: !post.pinned }));
+      patchCachedPost(post.id, { pinned: !post.pinned });
       setReload((value) => value + 1);
     } catch (error) {
-      handleError(error);
+      const fallback = post.pinned ? "공지 고정을 해제하지 못했어요." : "공지를 고정하지 못했어요.";
+      const message = getActionError(error, fallback);
+      if (message) notify(message, "error");
     } finally {
       setPinPending(false);
     }
@@ -218,7 +306,7 @@ export default function BoardPage() {
       <nav className="account-surface board-sidebar" aria-label="게시판 선택">
         <h2>게시판</h2>
         {Object.entries(tabs).map(([key, { title }]) => (
-          <button key={key} type="button" aria-current={activeBoard === key ? "page" : undefined} onClick={() => changeBoard(key)}>{title}</button>
+          <button key={key} type="button" disabled={savingPost} aria-current={activeBoard === key ? "page" : undefined} onClick={() => changeBoard(key)}>{title}</button>
         ))}
       </nav>
       <section className="account-main account-surface account-content board-surface" aria-labelledby="board-heading">
@@ -239,13 +327,15 @@ export default function BoardPage() {
           <div className={formMode === POST_FORM_MODE.VIEW ? "board-main-scroll board-detail-scroll" : "board-main-scroll"}>
             <BoardPost key={`${activeBoard}:${selectedPost?.id ?? "new"}`} user={user}
               formMode={formMode} setFormMode={setFormMode} boardType={activeBoard} post={selectedPost}
+              prefetchedComments={openedComments?.board === activeBoard && openedComments.post === selectedPost
+                && openedComments.user === user ? openedComments.request : undefined}
               viewCount={views?.board === activeBoard && views.post.id === selectedPost?.id ? views.count : selectedPost?.viewCount}
               detailAction={isNotice && user?.role === "admin" && formMode === POST_FORM_MODE.VIEW && selectedPost && (
-                <button type="button" className="board-pin-action mapl-button mapl-button-outline" data-pinned={Boolean(selectedPost.pinned)} onClick={() => togglePin(selectedPost)} disabled={pinPending}>
+                <BusyButton busy={pinPending} className="board-pin-action mapl-button mapl-button-outline" data-pinned={Boolean(selectedPost.pinned)} onClick={() => togglePin(selectedPost)}>
                   <NoticePin />{selectedPost.pinned ? "고정 해제" : "상단 고정"}
-                </button>
+                </BusyButton>
               )}
-              onClose={closePost} />
+              onChangePost={patchCachedPost} onSavingChange={setSavingPost} onClose={closePost} />
           </div>
         ) : (
           <>
@@ -264,9 +354,9 @@ export default function BoardPage() {
                   value={query.sort} onChange={(value) => changeQuery("sort", value)} />
               </div>
             </div>
-            <div className="board-main-scroll">
-              <BoardListFrame board={activeBoard} loading={!data}>
-                {data?.error ? (
+            <div className="board-main-scroll" ref={listScroll}>
+              <BoardListFrame board={activeBoard} loading={showSkeleton} pending={pending}>
+                {failed && !data ? (
                   <div className="board-feedback">
                     <p role="status">게시글을 불러오지 못했어요.</p>
                     <button type="button" className="mapl-button mapl-button-outline" onClick={() => setReload((value) => value + 1)}>다시 시도</button>
@@ -280,6 +370,7 @@ export default function BoardPage() {
                   </div>
                 )}
               </BoardListFrame>
+              {failed && data && <LoadError message="목록을 갱신하지 못했어요." onRetry={() => setReload((value) => value + 1)} />}
             </div>
             {data?.totalCount > PAGE_SIZE && <nav className="board-paging" aria-label="게시판 페이지 이동"><Paging currentPage={query.page} totalPages={Math.ceil(data.totalCount / PAGE_SIZE)} onPageChange={(page) => showList(activeBoard, { ...query, page })} /></nav>}
           </>

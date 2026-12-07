@@ -199,19 +199,17 @@
 .board-comment-privacy { display: inline-flex; align-items: center; gap: 6px; margin-inline-end: auto; font-size: 12px; cursor: pointer; }
 .board-comment-privacy input { accent-color: var(--mapl-ink); }
 .board-comment-private-tag { background: var(--mapl-selected); color: var(--mapl-ink); }
-.board-comment-skeleton { display: block; height: 10px; border-radius: 4px; background: var(--mapl-line); }
+.board-comment-skeleton { display: block; height: 10px; border-radius: 4px; background: var(--mapl-shimmer-base); }
 .board-comment-skeleton-byline { width: min(30%, 116px); }
 .board-comment-skeleton-body { width: min(76%, 420px); }
 @media (prefers-reduced-motion: no-preference) {
   .board-comment-skeleton, .board-skeleton-cell {
-    background-image: linear-gradient(100deg, transparent 33%, var(--mapl-control-fill) 50%, transparent 67%);
+    background-image: var(--mapl-shimmer-gradient);
     background-size: 240% 100%;
-    animation: board-shimmer 1.4s linear infinite;
+    --mapl-shimmer-start: 120%;
+    --mapl-shimmer-end: -80%;
+    animation: mapl-placeholder-shimmer 1.4s linear infinite;
   }
-}
-@keyframes board-shimmer {
-  from { background-position: 120% 0; }
-  to { background-position: -80% 0; }
 }
 .board-comments-message { color: var(--mapl-muted); font-size: 13px; }
 .board-comments .mapl-button { padding: 4px 9px; font-size: 12px; }
@@ -221,7 +219,7 @@
   width: 70%;
   height: 9px;
   border-radius: 4px;
-  background-color: var(--mapl-track);
+  background-color: var(--mapl-shimmer-base);
 }
 .board-skeleton .board-skeleton-cell:nth-child(2) { width: min(72%, 350px); justify-self: start; }
 .board-skeleton .board-row:nth-child(even) .board-skeleton-cell:nth-child(2) { width: min(52%, 270px); }
