@@ -55,7 +55,7 @@ export default function CalendarDate({
   return (
     <div
       ref={gridRef}
-      className="grid flex-1 gap-[1px] bg-mapl-slate"
+      className="planner-date-grid grid flex-1 gap-[1px] bg-mapl-slate"
     >
       {weeks.map((week, weekIndex) => (
         <div key={weekIndex} className="grid grid-cols-7">
@@ -126,11 +126,11 @@ export default function CalendarDate({
         </div>
       ))}
 
-      <ModalComponent
+      {isModalOpen && <ModalComponent
         isOpen={isModalOpen}
         onClose={closeModal}
         {...modalProps}
-      />
+      />}
     </div>
   );
 }

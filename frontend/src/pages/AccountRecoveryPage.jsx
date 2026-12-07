@@ -1,5 +1,6 @@
 import { useContext, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import BusyButton from "../components/common/BusyButton";
 import FloatingLabelInput from "../components/common/FloatingLabelInput";
 import Logo from "../components/common/Logo";
 import { UserContext } from "../context/UserContext";
@@ -85,7 +86,7 @@ export default function AccountRecoveryPage({ mode }) {
               <FloatingLabelInput id="reset-confirm" text="새 비밀번호 확인" type="password" autoComplete="new-password" value={confirmation} onChange={(e) => setConfirmation(e.target.value)} width="w-full" required readOnly={pending} isPassword />
             </>}
             {error && <p className="mapl-field-error mb-3" role="alert">{error}</p>}
-            <button className="mapl-button login-submit" type="submit" disabled={pending}>{mode === "id" ? "아이디 찾기" : isReset ? "비밀번호 변경" : "이메일 보내기"}</button>
+            <BusyButton className="mapl-button login-submit" type="submit" busy={pending}>{mode === "id" ? "아이디 찾기" : isReset ? "비밀번호 변경" : "이메일 보내기"}</BusyButton>
           </form>
         )}
         <Link className="mapl-button mapl-button-outline login-join" to="/login" replace>로그인으로 돌아가기</Link>

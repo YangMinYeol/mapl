@@ -2,6 +2,7 @@ import { useContext, useEffect, useRef, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { waitForLogout } from "../api/auth";
 import { startSocialLogin } from "../api/socialAuth";
+import BusyButton from "../components/common/BusyButton";
 import FloatingLabelInput from "../components/common/FloatingLabelInput";
 import Logo from "../components/common/Logo";
 import { discardPlannerDemo } from "../demo/plannerDemo";
@@ -40,7 +41,8 @@ export default function LoginPage() {
   const [userId, setUserId] = useState("");
   const [password, setPassword] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isStartingSocial, setIsStartingSocial] = useState(false);
+  const [socialProvider, setSocialProvider] = useState(null);
+  const isStartingSocial = Boolean(socialProvider);
   const request = useRef(null);
   const startingSocial = useRef(false);
   const { openModal } = useModal();
@@ -62,7 +64,7 @@ export default function LoginPage() {
     const resetOnReturn = ({ persisted }) => {
       if (!persisted) return;
       startingSocial.current = false;
-      setIsStartingSocial(false);
+      setSocialProvider(null);
     };
     window.addEventListener("pageshow", resetOnReturn);
     return () => window.removeEventListener("pageshow", resetOnReturn);
@@ -75,12 +77,12 @@ export default function LoginPage() {
   async function handleSocialLogin(provider) {
     if (startingSocial.current || request.current) return;
     startingSocial.current = true;
-    setIsStartingSocial(true);
+    setSocialProvider(provider);
     try {
       await startSocialLogin(provider, { ...destination, state: returnState });
     } catch {
       startingSocial.current = false;
-      setIsStartingSocial(false);
+      setSocialProvider(null);
       openModal("소셜 로그인에 문제가 발생했어요.");
     }
   }
@@ -174,17 +176,21 @@ export default function LoginPage() {
             <span aria-hidden="true">|</span>
             <Link to="/account-recovery/password">비밀번호 찾기</Link>
           </div>
-          <button className="mapl-button login-submit" type="submit" disabled={isSubmitting}>로그인</button>
-          <Link className="mapl-button mapl-button-outline login-join" to="/signup" replace state={{ returnTo: { ...destination, state: returnState } }}>회원가입</Link>
+          <BusyButton className="mapl-button login-submit" type="submit" busy={isSubmitting} disabled={isStartingSocial}>로그인</BusyButton>
+          {isSubmitting || isStartingSocial ? (
+            <button className="mapl-button mapl-button-outline login-join" type="button" disabled>회원가입</button>
+          ) : (
+            <Link className="mapl-button mapl-button-outline login-join" to="/signup" replace state={{ returnTo: { ...destination, state: returnState } }}>회원가입</Link>
+          )}
         </form>
         <div className="login-social" role="group" aria-label="소셜 로그인">
-          <button className="login-kakao" type="button" disabled={isSubmitting || isStartingSocial} onClick={() => handleSocialLogin("kakao")}>
+          <BusyButton className="login-kakao" busy={socialProvider === "kakao"} disabled={isSubmitting || isStartingSocial} onClick={() => handleSocialLogin("kakao")}>
             <span className="login-kakao-icon" aria-hidden="true" />카카오 로그인
-          </button>
-          <button className="login-google" type="button" disabled={isSubmitting || isStartingSocial} onClick={() => handleSocialLogin("google")}>
+          </BusyButton>
+          <BusyButton className="login-google" busy={socialProvider === "google"} disabled={isSubmitting || isStartingSocial} onClick={() => handleSocialLogin("google")}>
             <img src="https://www.gstatic.com/images/branding/product/1x/gsa_48dp.png" width="18" height="18" alt="" />
             Google로 계속하기
-          </button>
+          </BusyButton>
         </div>
       </section>
     </main>

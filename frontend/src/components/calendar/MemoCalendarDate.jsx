@@ -33,7 +33,7 @@ export default function MemoCalendarDate({
   const tagMap = buildMemoLevelMap(weeks, calendarDatas, tagMaxCount, holidays);
 
   function handleTagClick(memo) {
-    if (memo.type === TAG_TYPE.HOLIDAY) return;
+    if (memo.type === TAG_TYPE.HOLIDAY || !periods.length) return;
 
     if (memo.isLinked) {
       openConfirm(LINKED_MEMO.TITLE, LINKED_MEMO.EDIT_CONFIRM, () => {

@@ -32,32 +32,64 @@
 }
 .planner-workspace:has(> :only-child) { grid-template-columns: 1fr; }
 .planner-workspace > * { min-width: 0; }
-.planner-placeholder-heading { display: flex; gap: 14px; justify-content: space-between; padding: 16px; }
-.planner-placeholder-calendar :is(span), .planner-placeholder-panels span {
-  display: block;
-  width: 42px;
-  height: 10px;
-  border-radius: var(--mapl-control-radius);
-  background: var(--mapl-line);
+.planner-calendar-region { position: relative; }
+.planner-calendar-feedback {
+  position: absolute;
+  z-index: 2;
+  inset: auto 6px 6px;
+  display: grid;
+  justify-items: center;
+  pointer-events: none;
 }
-.planner-placeholder-dates { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
-.planner-placeholder-dates i { min-height: 74px; border-top: 1px solid var(--mapl-line); padding: 8px; }
-.planner-placeholder-dates span { width: 14px; }
-.planner-placeholder-panels { display: grid; gap: 12px; min-height: 220px; }
+.planner-calendar-feedback .mapl-load-error {
+  pointer-events: auto;
+  background: var(--mapl-surface);
+  border: 1px solid var(--mapl-line);
+  border-radius: var(--mapl-panel-radius);
+}
+.planner-placeholder-panels { min-height: 220px; }
 .planner-placeholder-panels .planner-panel { display: grid; gap: 13px; align-content: start; padding: 16px; }
 .planner-placeholder-panels span { width: 68%; }
-.planner-workspace[data-records-pending] :is(.calendar-tag-area, .dashboard-main-content, .dashboard-sub-content) {
-  background: var(--mapl-control-fill);
+.planner-record-skeleton, .planner-chart-skeleton { display: none; }
+.planner-calendar-region[data-grid-hidden] .planner-date-grid { visibility: hidden; }
+.calendar-container > .planner-calendar-loading {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  height: auto;
+  pointer-events: none;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .planner-placeholder-calendar :is(span), .planner-placeholder-panels span,
-  .planner-workspace[data-records-pending] :is(.calendar-tag-area, .dashboard-main-content, .dashboard-sub-content) {
-    background: linear-gradient(90deg, var(--mapl-control-fill) 25%, var(--mapl-line) 50%, var(--mapl-control-fill) 75%);
-    background-size: 200% 100%;
-    animation: planner-record-shimmer 1.5s linear infinite;
-  }
+.planner-calendar-loading .mapl-loading-spinner {
+  width: 28px;
+  height: 28px;
+  border-width: 3px;
 }
-@keyframes planner-record-shimmer { from { background-position: 200% 0; } to { background-position: 0 0; } }
+[data-records-pending] .planner-record-skeleton { display: block; position: absolute; inset: 0; overflow: clip; }
+[data-records-pending] .planner-chart-skeleton { display: grid; place-content: center; }
+[data-records-pending] .ledger-charts > :not(.planner-chart-skeleton),
+[data-records-pending] :is(.dashboard-main-content, .dashboard-sub-content) > .memo-empty,
+[data-records-pending] .ledger-list > .ledger-empty { display: none; }
+.planner-memo-skeleton-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  padding-inline: 12px;
+}
+.planner-memo-skeleton-row > :first-child { width: 12px; min-width: 0; height: 12px; border-radius: 3px; }
+.planner-memo-skeleton-row > :last-child { width: 56%; }
+.planner-memo-skeleton-row:nth-child(3n + 2) > :last-child { width: 43%; }
+.planner-memo-skeleton-row:nth-child(3n) > :last-child { width: 64%; }
+.planner-ledger-skeleton-row { min-height: 34px; pointer-events: none; }
+.planner-ledger-skeleton-row > span { width: 65%; min-width: 0; }
+.planner-ledger-skeleton-row > :last-child { justify-self: end; }
+[data-records-pending] .planner-chart-skeleton:has(.planner-chart-ring) { place-content: normal; place-items: center; }
+.planner-chart-ring { width: min(92%, clamp(127px, 15.64vw, 155px)); height: auto; aspect-ratio: 1; border-radius: 50%; mask: radial-gradient(transparent 0 49%, #000 50%); }
+[data-records-pending] .planner-chart-lines { place-content: center stretch; gap: 12px; padding-inline: 8px; }
+.planner-chart-lines > span { width: 76%; }
+.planner-chart-lines > :nth-child(2) { width: 63%; }
 .calendar-container, .planner-panel {
   background: var(--mapl-surface);
   border: 1px solid var(--mapl-line);
@@ -209,7 +241,21 @@
 }
 .secondary-body > .dashboard-sub-content:has(> .memo-empty) { flex: 1; }
 .memo-empty { margin: 12px; color: var(--dashboard-muted); font-size: 13px; text-align: center; }
-.planner-workspace[aria-busy=true] .memo-empty { visibility: hidden; }
+[data-records-unavailable] :is(.memo-empty, .ledger-empty, .ledger-chart-empty, .ledger-summary-value, .dashboard-header-right:not(.ledger-date-heading)) { visibility: hidden; }
+.ledger-date-heading { position: relative; }
+.ledger-date-heading .ledger-date-skeleton { display: none; }
+[data-records-pending] .ledger-date-heading .ledger-date-value { visibility: hidden; }
+[data-records-pending] .ledger-date-heading .ledger-date-skeleton {
+  display: block;
+  position: absolute;
+  inset: 50% 0 auto;
+  translate: 0 -50%;
+}
+.ledger-summary :is(dt, dd) { position: relative; }
+.ledger-summary .ledger-summary-skeleton { display: none; }
+[data-records-pending] .ledger-summary .ledger-summary-skeleton { display: block; position: absolute; top: 50%; translate: 0 -50%; }
+.ledger-summary .ledger-summary-count-skeleton { width: 18px; min-width: 0; inset-inline-start: 2.55em; }
+.ledger-summary .ledger-summary-amount-skeleton { width: 70%; max-width: 64px; inset-inline-start: 0; }
 .planner-edit-target::after { content: ""; position: absolute; inset: 0; }
 .planner-edit-target:focus-visible { outline: none; }
 .planner-edit-target:focus-visible::after { outline: 2px solid var(--mapl-focus); outline-offset: -2px; border-radius: var(--mapl-control-radius); }
@@ -259,8 +305,8 @@
 .ledger-group, .ledger-empty { padding: 7px 12px; color: var(--dashboard-muted); font-size: 12px; }
 .ledger-group { background: var(--mapl-control-fill); }
 .ledger-list:has(> .ledger-empty) { display: grid; place-content: center; }
+[data-records-pending] :is(.dashboard-main-content, .dashboard-sub-content):has(> .planner-record-skeleton) { display: block; position: relative; }
 .ledger-empty { text-align: center; }
-.planner-workspace[aria-busy=true] .ledger-empty { visibility: hidden; }
 .ledger-footer { display: flex; align-items: center; justify-content: space-between; border-top: 1px solid var(--mapl-line); padding: 6px 12px; min-height: 38px; font-size: 12px; }
 .ledger-charts { overflow-x: clip; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 4px 10px 8px; }
 @media (prefers-reduced-motion: no-preference) {

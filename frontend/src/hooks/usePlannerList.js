@@ -1,44 +1,54 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { useErrorHandler } from "./useErrorHandler";
+import { LoginExpiredError } from "../util/error";
 
 // A mutation can finish after the user has moved to a different date or account.
 export function usePlannerList(query) {
   const current = useRef(null);
   const sequence = useRef(0);
-  const handleError = useErrorHandler();
   const [result, setResult] = useState(null);
 
   useLayoutEffect(() => {
-    current.current = { query, handleError };
+    current.current = query;
     return () => { current.current = null; };
-  }, [query, handleError]);
+  }, [query]);
 
   const reload = useCallback(async () => {
-    const request = current.current?.query;
+    const request = current.current;
     if (!request) return;
     const id = ++sequence.current;
     setResult((previous) => ({
       query: request,
       items: previous?.query === request ? previous.items : [],
       pending: true,
+      error: false,
+      ready: previous?.query === request && previous.ready,
     }));
-    const stillCurrent = () => current.current?.query === request && sequence.current === id;
+    const stillCurrent = () => current.current === request && sequence.current === id;
     try {
       const items = await request();
-      if (stillCurrent()) setResult({ query: request, items, pending: false });
+      if (stillCurrent()) setResult({ query: request, items, pending: false, ready: true });
     } catch (error) {
       if (stillCurrent()) {
-        setResult((previous) => ({ ...previous, pending: false }));
-        current.current.handleError(error);
+        const cancelled = error instanceof LoginExpiredError || error?.name === "AbortError";
+        setResult((previous) => ({ ...previous, pending: false, error: !cancelled }));
+        if (!cancelled) throw error;
       }
     }
   }, []);
 
   useEffect(() => {
-    reload();
+    void reload().catch(() => {});
     return () => { sequence.current++; };
   }, [query, reload]);
 
-  const matchesQuery = result?.query === query;
-  return [matchesQuery ? result.items : [], reload, Boolean(query && (!matchesQuery || result.pending))];
+  const matchesQuery = Boolean(result && result.query === query);
+  return [
+    matchesQuery ? result.items : [],
+    reload,
+    {
+      pending: Boolean(query && (!matchesQuery || result.pending)),
+      error: Boolean(matchesQuery && result?.error),
+      ready: Boolean(matchesQuery && result?.ready),
+    },
+  ];
 }

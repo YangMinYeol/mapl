@@ -1,6 +1,7 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePlannerData, usePlannerUser } from "../../context/PlannerDataContext";
-import { useErrorHandler } from "../../hooks/useErrorHandler";
+import { getActionError } from "../../util/error";
+import { useRefreshAfterChange } from "../../hooks/useRefreshAfterChange";
 import { useMemoModalForm } from "../../hooks/useMemoModalForm";
 import ModalLayout from "../common/modal/ModalLayout";
 import RecordActions from "../common/modal/RecordActions";
@@ -44,21 +45,25 @@ export default function MemoModal({
     setSelectedColorId,
   } = useMemoModalForm({ mode, memo, selectedDate, isOpen, selectedPeriod });
 
-  const handleError = useErrorHandler();
+  const [saveError, setSaveError] = useState("");
+  const refresh = useRefreshAfterChange();
   const user = usePlannerUser();
   const { memoApi: { addMemo, deleteMemo, deleteLinkedMemos, updateMemo } } = usePlannerData();
   const [pending, setPending] = useState(null);
   const mutationPending = useRef(false);
+  useEffect(() => { if (!isOpen) setSaveError(""); }, [isOpen]);
 
   async function mutate(action, request) {
     if (mutationPending.current) return;
     mutationPending.current = true;
     setPending(action);
+    setSaveError("");
     try {
       await request();
       await reloadAndClose();
     } catch (error) {
-      handleError(error);
+      if (action === "delete") throw error;
+      setSaveError(getActionError(error, "메모를 저장하지 못했어요."));
     } finally {
       mutationPending.current = false;
       setPending(null);
@@ -136,8 +141,8 @@ export default function MemoModal({
 
   // 메모 목록 최신화 및 모달 닫기
   async function reloadAndClose() {
-    await Promise.all([loadDashboardDatas(), loadCalendarDatas()]);
     onClose();
+    void refresh("메모에 변경 사항을 반영했어요. 목록을 갱신하지 못했어요.", loadDashboardDatas, loadCalendarDatas);
   }
 
   // 시작,끝 날짜 시간 유효성 검사
@@ -169,6 +174,7 @@ export default function MemoModal({
       loadingInFooter
       content={
         <div className="record-fields">
+          {saveError && <p className="record-error" role="alert">{saveError}</p>}
           {selectedPeriod.name !== "Other" && (
             <section className="record-schedule" aria-label="일정">
               <div className="record-field-heading">

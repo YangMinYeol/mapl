@@ -49,8 +49,8 @@ async function addAccountBookCategory(userId, name, type, colorId) {
     await client.query("SELECT id FROM users WHERE id = $1 FOR UPDATE", [userId]);
     const result = await client.query(`
       INSERT INTO account_book_category(user_id, name, type, color_id, sort_order)
-      SELECT $1, $2, $3, $4, COALESCE(MAX(sort_order) FILTER (WHERE type = $3), 0) + 1
-      FROM account_book_category WHERE user_id = $1 AND type = $3
+      SELECT $1, $2, $3::text, $4, COALESCE(MAX(sort_order), 0) + 1
+      FROM account_book_category WHERE user_id = $1 AND type = $3::text
       HAVING COUNT(*) < 20
       RETURNING *
     `, [userId, name, type, colorId]);

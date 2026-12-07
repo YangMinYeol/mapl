@@ -1,3 +1,4 @@
+import BusyButton from "../common/BusyButton";
 import { useContext, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { deleteAccount, updateProfile } from "../../api/user";
@@ -84,16 +85,14 @@ export function ProfileEdit() {
   // 회원 탈퇴
   const handleDeleteAccount = () => {
     openConfirm(
-      "정말로 삭제하시겠습니까?",
+      "회원 탈퇴를 진행할까요?",
       "삭제한 계정에 대한 정보는 복구할 수 없습니다. 해당 계정으로 입력한 모든 정보가 삭제됩니다.",
       async () => {
-        try {
-          await deleteAccount();
-          handleLogout();
-        } catch (error) {
-          handleError(error);
-        }
-      }
+        await deleteAccount();
+        handleLogout();
+      },
+      undefined,
+      { yes: "탈퇴", pending: true, danger: true }
     );
   };
 
@@ -169,7 +168,7 @@ export function ProfileEdit() {
             회원 탈퇴
           </button>
         )}
-        <button className="mapl-button" type="submit" disabled={isSaving}>{isSaving ? "저장 중" : "저장"}</button>
+        <BusyButton className="mapl-button" type="submit" busy={isSaving}>저장</BusyButton>
       </div>
     </form>
   );

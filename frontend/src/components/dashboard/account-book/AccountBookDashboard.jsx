@@ -14,6 +14,7 @@ export default function AccountBookDashboard({
   periods,
   selectedPeriod,
   setSelectedPeriod,
+  feedback,
 }) {
   const [filterType, setFilterType] = useState(ACCOUNT_TYPE.ALL);
 
@@ -33,6 +34,7 @@ export default function AccountBookDashboard({
           selectedPeriod={selectedPeriod}
         />
         <AccountBookDashboardContent
+          feedback={feedback}
           dashboardDatas={dashboardDatas}
           selectedDate={selectedDate}
           loadDashboardDatas={loadDashboardDatas}

@@ -1,6 +1,9 @@
 import { useContext, useEffect, useRef, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { clearSocialFlow, exchangeSocialLogin, getSocialFlow } from "../api/socialAuth";
+import BusyButton from "../components/common/BusyButton";
+import Loading from "../components/common/Loading";
+import { useDelayedBusy } from "../hooks/useDelayedBusy";
 import Logo from "../components/common/Logo";
 import FloatingLabelInput from "../components/common/FloatingLabelInput";
 import { UserContext } from "../context/UserContext";
@@ -37,6 +40,7 @@ export default function SocialLoginPage() {
   const [error, setError] = useState(() => callbackMessages[callback.get("error")] ||
     (!ticket || !flow.verifier ? "소셜 로그인 요청을 다시 시작해 주세요." : ""));
   const request = useRef(null);
+  const waiting = useDelayedBusy(!isSignedIn && !needsNickname && !error);
 
   async function finish(nicknameValue) {
     if (request.current) return;
@@ -84,11 +88,13 @@ export default function SocialLoginPage() {
     return <Navigate to="/login" replace state={{ ...authReturnState(flow.returnTo), socialNotice: error }} />;
   }
 
+  if (!needsNickname) return <main className="login-page login-page-single auth-route-wait" aria-busy="true">{waiting && <Loading placement="inline" label="소셜 로그인 확인 중" showLabel={false} />}</main>;
+
   return (
     <main className="login-page login-page-single">
       <section className="login-sheet social-login-sheet" aria-labelledby="social-login-title">
         <Logo />
-        <h1 id="social-login-title">{needsNickname ? "닉네임 정하기" : "소셜 로그인"}</h1>
+        <h1 id="social-login-title">닉네임 정하기</h1>
         {needsNickname && <form aria-busy={pending} onSubmit={(event) => {
           event.preventDefault();
           const nicknameError = getNicknameError(nickname.trim());
@@ -103,9 +109,8 @@ export default function SocialLoginPage() {
               setNickname(next);
               setError(next.trim() ? getNicknameError(next.trim()) : "");
             }} readOnly={pending} />
-          <button className="mapl-button login-submit" type="submit" disabled={pending}>{pending ? "가입 중…" : "가입하기"}</button>
+          <BusyButton className="mapl-button login-submit" type="submit" busy={pending}>가입하기</BusyButton>
         </form>}
-        {!needsNickname && !error && <p role="status">소셜 계정을 확인하고 있어요.</p>}
         <Link to="/login" state={authReturnState(flow.returnTo)} replace className="mapl-button mapl-button-outline login-join">로그인으로 돌아가기</Link>
       </section>
     </main>

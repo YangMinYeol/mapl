@@ -4,7 +4,7 @@ import { ACCOUNT_TYPE } from "../../util/accountBookUtil";
 import { CategoryOrderRow } from "./AccountBookCategoryItem";
 
 const won = new Intl.NumberFormat("ko-KR");
-export default function CategoryReport({ categories, totals, type, onEdit, monthlyError, onRetry }) {
+export default function CategoryReport({ categories, totals, type, onEdit, monthlyError, monthlyPending, showMonthlyLoading, reorderDisabled, onRetry }) {
   const [ring, setRing] = useState(null);
   const label = type === ACCOUNT_TYPE.EXPENSE ? "지출" : "수입";
   const items = categories.map(category => ({
@@ -29,6 +29,8 @@ export default function CategoryReport({ categories, totals, type, onEdit, month
                 category={category}
                 color={color}
                 amount={totals ? amount : null}
+                loading={showMonthlyLoading && !totals}
+                reorderDisabled={reorderDisabled}
                 share={total ? amount / total * 100 : 0}
                 onEdit={() => onEdit(category)}
               />
@@ -36,16 +38,14 @@ export default function CategoryReport({ categories, totals, type, onEdit, month
           </ul>
         )}
       </div>
-      <section className="report-summary" aria-label={`이번 달 ${label} 비중`}>
+      <section className="report-summary" aria-label={`이번 달 ${label} 비중`} aria-busy={monthlyPending}>
         <div className="report-caption">
           <h2>{label} 비중</h2>
           <small>{new Date().toLocaleDateString("ko-KR", { year: "numeric", month: "long" })}</small>
         </div>
-        {!monthlyError && <div className="report-total"><small>총{label}</small><strong>{totals ? `${won.format(total)}원` : "—"}</strong></div>}
-        {monthlyError ? <div className="report-chart-error" role="status">
-          <p>이번 달 거래를 불러오지 못했어요.</p>
-          <button className="category-button" type="button" onClick={onRetry}>다시 시도</button>
-        </div> : <div className="report-ring" ref={setRing}>
+        <div className="report-total"><small>총{label}</small><strong>{totals ? `${won.format(total)}원` : showMonthlyLoading ? <span className="mapl-placeholder w-16" /> : "—"}</strong></div>
+        {showMonthlyLoading && totals && <small role="status">비중 갱신 중</small>}
+        {(!monthlyError || totals) && <div className={`report-ring${showMonthlyLoading && !totals ? " mapl-placeholder report-ring-loading" : ""}`} ref={setRing}>
           {segments.length > 0 && <ResponsiveContainer>
             <PieChart>
               <Pie data={segments} dataKey="amount" nameKey="name" innerRadius="72%" outerRadius="100%" stroke="none" isAnimationActive={false}>
@@ -56,6 +56,10 @@ export default function CategoryReport({ categories, totals, type, onEdit, month
               ) : null} />
             </PieChart>
           </ResponsiveContainer>}
+        </div>}
+        {monthlyError && <div className="report-chart-error" role="status">
+          <p>이번 달 거래를 불러오지 못했어요.</p>
+          <button className="category-button" type="button" onClick={onRetry}>다시 시도</button>
         </div>}
         {totals && total === 0 && <p>이번 달 {label} 내역이 없어요.</p>}
       </section>

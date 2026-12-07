@@ -1,6 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Calendar from "../components/calendar/Calendar";
 import Dashboard from "../components/dashboard/Dashboard";
+import { LoadError } from "../components/common/LoadFeedback";
+import { useDelayedBusy } from "../hooks/useDelayedBusy";
 import { TABS } from "../constants/tab";
 import { usePlannerData, usePlannerUser } from "../context/PlannerDataContext";
 import { useAccountBookDataManager } from "../hooks/useAccountBookDataManager";
@@ -10,20 +12,15 @@ import "../styles/planner.css";
 
 const API_URL = import.meta.env.VITE_API_URL;
 
-function PlannerSkeleton() {
+function DashboardPlaceholder({ visible }) {
   return (
-    <>
-      <p className="sr-only" role="status">달력을 준비하고 있어요.</p>
-      <div className="calendar-container planner-placeholder-calendar" aria-hidden="true">
-        <div className="planner-placeholder-heading"><span /><span /><span /></div>
-        <div className="planner-placeholder-dates">
-          {Array.from({ length: 35 }, (_, index) => <i key={index}><span /></i>)}
-        </div>
-      </div>
-      <div className="planner-placeholder-panels" aria-hidden="true">
-        {[0, 1].map((index) => <div className="planner-panel" key={index}><span /><span /><span /></div>)}
-      </div>
-    </>
+    <div className="planner-panels planner-placeholder-panels" aria-busy="true">
+      {[0, 1].map((index) => (
+        <section className={`planner-panel ${index === 0 ? "primary-panel" : "secondary-panel"}`} key={index}>
+          {visible && [0, 1, 2].map((row) => <span className="mapl-placeholder" key={row} />)}
+        </section>
+      ))}
+    </div>
   );
 }
 export default function MainPage() {
@@ -34,7 +31,6 @@ export default function MainPage() {
   const [periods, setPeriods] = useState(demoPeriods ?? []);
   const [periodError, setPeriodError] = useState(false);
   const [periodAttempt, setPeriodAttempt] = useState(0);
-  const [showRecordsLoading, setShowRecordsLoading] = useState(false);
   const [selectedPeriod, setSelectedPeriod] = useState(demoPeriods?.[0] ?? null);
   const [currentDate, setCurrentDate] = useState(today);
   const [selectedDate, setSelectedDate] = useState(formatDateYYYYMMDD(today));
@@ -55,22 +51,21 @@ export default function MainPage() {
     calendarDatas,
     loadDashboardDatas,
     loadCalendarDatas,
-    dashboardPending,
-    calendarPending,
+    dashboardState,
+    calendarState,
   } = activeTab === TABS.MEMO ? memo : accountBook;
 
-  const isLoading = periods.length === 0;
-  const recordsPending = !isLoading && (calendarPending || dashboardPending);
-  const blockForRecords = recordsPending && showRecordsLoading;
-
+  const periodsPending = !selectedPeriod && !periodError;
+  const showPeriodsLoading = useDelayedBusy(periodsPending);
+  const showCalendarLoading = useDelayedBusy(calendarState.pending);
+  const showDashboardLoading = useDelayedBusy(dashboardState.pending);
+  const monthKey = currentDate.getFullYear() * 12 + currentDate.getMonth();
+  const lastReadyMonth = useRef(null);
   useEffect(() => {
-    if (!recordsPending) {
-      setShowRecordsLoading(false);
-      return;
-    }
-    const timer = window.setTimeout(() => setShowRecordsLoading(true), 800);
-    return () => window.clearTimeout(timer);
-  }, [recordsPending]);
+    if (calendarState.ready) lastReadyMonth.current = monthKey;
+  }, [calendarState.ready, monthKey]);
+  const changingMonth = calendarState.pending && lastReadyMonth.current !== null && lastReadyMonth.current !== monthKey;
+  const hideDateGrid = !calendarState.ready && (changingMonth || showCalendarLoading);
 
   const handleSetSelectedDate = (date) => {
     setSelectedDate(formatDateYYYYMMDD(date));
@@ -95,50 +90,57 @@ export default function MainPage() {
   }, [demoPeriods, periodAttempt]);
 
   return (
-    <div>
-      <div className="planner-workspace" data-records-pending={blockForRecords || undefined} aria-busy={recordsPending || isLoading}>
-        {periodError ? (
-          <div className="grid min-h-24 justify-items-center content-center gap-2">
-            <p role="alert">기간 정보를 불러오지 못했습니다.</p>
-            <button type="button" className="mapl-button px-3 py-1.5" onClick={() => {
-              setPeriodError(false);
-              setPeriodAttempt((attempt) => attempt + 1);
-            }}>다시 시도</button>
+    <div className="planner-workspace">
+      <div className="calendar-container planner-calendar-region" data-grid-hidden={hideDateGrid || undefined} aria-busy={calendarState.pending}>
+        <Calendar
+          calendarDatas={calendarDatas}
+          loadDashboardDatas={loadDashboardDatas}
+          loadCalendarDatas={loadCalendarDatas}
+          currentDate={currentDate}
+          setCurrentDate={setCurrentDate}
+          selectedDate={selectedDate}
+          setSelectedDate={handleSetSelectedDate}
+          periods={periods}
+          setSelectedPeriod={setSelectedPeriod}
+          activeTab={activeTab}
+          setActiveTab={setActiveTab}
+        />
+        {showCalendarLoading && !calendarState.ready && (
+          <div className="planner-calendar-loading" aria-hidden="true">
+            <span className="mapl-loading-spinner" />
           </div>
-        ) : isLoading ? (
-          <PlannerSkeleton />
-        ) : (
-          <>
-            <div className="calendar-container">
-              <Calendar
-                calendarDatas={calendarDatas}
-                loadDashboardDatas={loadDashboardDatas}
-                loadCalendarDatas={loadCalendarDatas}
-                currentDate={currentDate}
-                setCurrentDate={setCurrentDate}
-                selectedDate={selectedDate}
-                setSelectedDate={handleSetSelectedDate}
-                periods={periods}
-                setSelectedPeriod={setSelectedPeriod}
-                activeTab={activeTab}
-                setActiveTab={setActiveTab}
-              />
-            </div>
-            <div id="planner-dashboard" className="dashboard-container" tabIndex={-1}>
-              <Dashboard
-                activeTab={activeTab}
-                dashboardDatas={dashboardDatas}
-                loadDashboardDatas={loadDashboardDatas}
-                loadCalendarDatas={loadCalendarDatas}
-                selectedDate={selectedDate}
-                periods={periods}
-                selectedPeriod={selectedPeriod}
-                setSelectedPeriod={setSelectedPeriod}
-              />
-            </div>
-          </>
+        )}
+        {calendarState.error && <div className="planner-calendar-feedback">
+          <LoadError message="달력 기록을 불러오지 못했어요." onRetry={() => void loadCalendarDatas().catch(() => {})} />
+        </div>}
+      </div>
+      <div id="planner-dashboard" className="dashboard-container" tabIndex={-1}
+        aria-busy={periodsPending || dashboardState.pending}
+        data-records-pending={showDashboardLoading && !dashboardState.ready || undefined}
+        data-records-unavailable={!dashboardState.ready || undefined}>
+        {periodError ? (
+          <LoadError message="기간 정보를 불러오지 못했어요." onRetry={() => {
+            setPeriodError(false);
+            setPeriodAttempt((attempt) => attempt + 1);
+          }} />
+        ) : periodsPending ? <DashboardPlaceholder visible={showPeriodsLoading} /> : (
+          <Dashboard
+            activeTab={activeTab}
+            dashboardDatas={dashboardDatas}
+            loadDashboardDatas={loadDashboardDatas}
+            loadCalendarDatas={loadCalendarDatas}
+            selectedDate={selectedDate}
+            periods={periods}
+            selectedPeriod={selectedPeriod}
+            setSelectedPeriod={setSelectedPeriod}
+            feedback={dashboardState.error && <LoadError message="대시보드 기록을 불러오지 못했어요." onRetry={() => void loadDashboardDatas().catch(() => {})} />}
+          />
         )}
       </div>
+      <span className="sr-only" role="status">
+        {showCalendarLoading && "달력 기록을 불러오고 있어요. "}
+        {(showPeriodsLoading || showDashboardLoading) && "대시보드를 불러오고 있어요."}
+      </span>
     </div>
   );
 }

@@ -1,7 +1,11 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { usePlannerAsset, usePlannerData, usePlannerUser } from "../../../context/PlannerDataContext";
 import { useModal } from "../../../context/ModalContext";
-import { useErrorHandler } from "../../../hooks/useErrorHandler";
+import { useRefreshAfterChange } from "../../../hooks/useRefreshAfterChange";
+import { getActionError, LoginExpiredError } from "../../../util/error";
+import { useDelayedBusy } from "../../../hooks/useDelayedBusy";
+import useCategoryStore from "../../../stores/useCategoryStore";
+import BusyButton from "../../common/BusyButton";
 import {
   ACCOUNTBOOK_MODAL_MODE,
   ACCOUNT_TYPE,
@@ -13,6 +17,7 @@ import {
   groupByWeekday,
   groupByYear,
 } from "../../../util/dateUtil";
+import RecordSkeleton from "../RecordSkeleton";
 import AccountBookModal from "../../account-book/AccountBookModal";
 import AccountBookDashboardItem from "./AccountBookDashboardItem";
 import { useNavigate } from "react-router-dom";
@@ -52,17 +57,24 @@ export default function AccountBookDashboardContent({
   loadCalendarDatas,
   selectedPeriod,
   filterType,
+  feedback,
 }) {
   const user = usePlannerUser();
   const { ledgerApi: { deleteAccountBookItem } } = usePlannerData();
   const [isDashboardModalOpen, setIsDashboardModalOpen] = useState(false);
   const [dashboardModalMode, setDashboardModalMode] = useState("");
   const [selectedItem, setSelectedItem] = useState(null);
-  const { openConfirm } = useModal();
-  const handleError = useErrorHandler();
+  const { openConfirm, notify } = useModal();
+  const refresh = useRefreshAfterChange();
   const navigate = useNavigate();
 
-  const { asset, updateAsset } = usePlannerAsset();
+  const { asset, status: assetStatus, updateAsset } = usePlannerAsset();
+  const { demoUser } = usePlannerData();
+  const fetchCategories = useCategoryStore((state) => state.fetchCategories);
+  const [preparing, setPreparing] = useState(false);
+  const [prepareError, setPrepareError] = useState(false);
+  const prepareRequest = useRef(false);
+  const showAssetLoading = useDelayedBusy(!asset && assetStatus === "loading");
 
   const filteredDatas =
     filterType === ACCOUNT_TYPE.ALL
@@ -90,12 +102,26 @@ export default function AccountBookDashboardContent({
     groupedDatas = groupByYear(sortedDatas);
   }
 
-  const handleAddAccountBook = () => {
+  const handleAddAccountBook = async () => {
+    if (prepareRequest.current) return;
     if (!user) {
       navigate("/login");
       return;
     }
-    openAccountBookModal();
+    setPrepareError(false);
+    if (demoUser) return openAccountBookModal();
+    prepareRequest.current = true;
+    setPreparing(true);
+    try {
+      await Promise.all([updateAsset(user.id, { refresh: false }), fetchCategories(user.id)]);
+      if (!useCategoryStore.getState().loaded) return;
+      openAccountBookModal();
+    } catch (error) {
+      if (!(error instanceof LoginExpiredError) && error?.name !== "AbortError") setPrepareError(true);
+    } finally {
+      prepareRequest.current = false;
+      setPreparing(false);
+    }
   };
 
   // 모달 열기
@@ -119,20 +145,22 @@ export default function AccountBookDashboardContent({
 
   // 가계부 항목 삭제
   function handleAccountItemDelete(item) {
-    try {
-      openConfirm(
+    openConfirm(
         "이 거래를 삭제할까요?",
         "삭제하면 자산 잔액에도 반영돼요.",
         async () => {
           await deleteAccountBookItem(item.id);
-          await Promise.all([updateAsset(user.id), loadDashboardDatas(), loadCalendarDatas()]);
+          void refresh("거래를 삭제했어요. 화면을 갱신하지 못했어요.", () => updateAsset(user.id), loadDashboardDatas, loadCalendarDatas);
         },
         undefined,
-        { yes: "삭제", pending: "삭제 중…" }
-      );
-    } catch (error) {
-      handleError(error);
-    }
+        {
+          yes: "삭제", pending: true,
+          onError: (error) => {
+            const message = getActionError(error, "거래를 삭제하지 못했어요. 다시 시도해 주세요.");
+            if (message) notify(message, "error");
+          },
+        }
+    );
   }
 
   return (
@@ -140,8 +168,12 @@ export default function AccountBookDashboardContent({
       <dl className="ledger-summary">
         {[[ALL, "차액", ""], [INCOME, "수입", "+"], [EXPENSE, "지출", "−"]].map(([type, label, sign]) => (
           <div key={type} data-type={type}>
-            <dt>{label} <span>{accountSummary[type].count}건</span></dt>
-            <dd>{sign}{Number(accountSummary[type].amount).toLocaleString()}원</dd>
+            <dt>{label} <span className="ledger-summary-value">{accountSummary[type].count}건</span>
+              <span className="mapl-placeholder ledger-summary-skeleton ledger-summary-count-skeleton" aria-hidden="true" />
+            </dt>
+            <dd><span className="ledger-summary-value">{sign}{Number(accountSummary[type].amount).toLocaleString()}원</span>
+              <span className="mapl-placeholder ledger-summary-skeleton ledger-summary-amount-skeleton" aria-hidden="true" />
+            </dd>
           </div>
         ))}
       </dl>
@@ -149,7 +181,9 @@ export default function AccountBookDashboardContent({
         <span>분류</span><span>내용</span><span>금액</span>
       </div>
       <div className="dashboard-main-content ledger-list">
-        {sortedDatas.length === 0 && <p className="ledger-empty">{emptyMessage}</p>}
+        <RecordSkeleton ledger />
+        {feedback}
+        {sortedDatas.length === 0 && !feedback && <p className="ledger-empty">{emptyMessage}</p>}
         {selectedPeriod.name === "Day"
           ? sortedDatas.map((item) => (
               <AccountBookDashboardItem
@@ -181,18 +215,19 @@ export default function AccountBookDashboardContent({
 
       <div className="ledger-footer">
         <div>
-          {`자산 ${Number(asset ? asset.balance : 0).toLocaleString()}원`}
+          자산 {asset ? `${Number(asset.balance).toLocaleString()}원` : showAssetLoading ? <span className="mapl-placeholder !inline-block" role="status" aria-label="자산 불러오는 중" /> : "—"}
+          {assetStatus === "error" && <button type="button" className="mapl-button mapl-button-outline ml-2 px-2" onClick={() => void updateAsset(user.id).catch(() => {})}>다시 시도</button>}
         </div>
-        <button
-          type="button"
+        <BusyButton busy={preparing}
           aria-label="가계부 내역 추가"
           className="planner-action"
           onClick={handleAddAccountBook}
         >
-          내역 추가
-        </button>
+          {prepareError ? "다시 시도" : "내역 추가"}
+        </BusyButton>
       </div>
 
+      {prepareError && <p className="record-error px-3" role="alert">자산과 카테고리를 준비하지 못했어요.</p>}
       <AccountBookModal
         isOpen={isDashboardModalOpen}
         onClose={closeAccountBookModal}

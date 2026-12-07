@@ -28,6 +28,10 @@ export function AccountBookPieChart({ dashboardDatas }) {
         </div>
       </div>
       <div className="ledger-charts">
+        <div className="ledger-chart-slot planner-chart-skeleton" aria-hidden="true"><span className="mapl-placeholder planner-chart-ring" /></div>
+        <div className="ledger-chart-slot planner-chart-skeleton planner-chart-lines" aria-hidden="true">
+          {[0, 1, 2].map((row) => <span className="mapl-placeholder" key={row} />)}
+        </div>
         <PieChartSection type={type} title={title} data={data} totalValue={totalValue} animate={animate} />
         <div key={type} className="ledger-chart-slot ledger-chart-categories" role="region" aria-label={`${title} 카테고리별 금액과 비중`} tabIndex={0}>
           {data.length === 0 ? <p className="ledger-chart-empty">표시할 카테고리가 없어요.</p> : (

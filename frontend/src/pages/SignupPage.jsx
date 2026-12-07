@@ -4,7 +4,9 @@ import { authReturnState } from "../util/authDestination";
 import { checkDuplicate, getSignupOptions } from "../api/user";
 import FloatingLabelInput from "../components/common/FloatingLabelInput";
 import Logo from "../components/common/Logo";
-import { PrimaryButton } from "../components/common/PrimaryButton";
+import BusyButton from "../components/common/BusyButton";
+import { useDelayedBusy } from "../hooks/useDelayedBusy";
+import { LoadError } from "../components/common/LoadFeedback";
 import { useModal } from "../context/ModalContext";
 import {
   EMAIL_REGEX,
@@ -83,6 +85,9 @@ export default function SignupPage() {
   const [formError, setFormError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [nicknameRequired, setNicknameRequired] = useState(null);
+  const [optionsError, setOptionsError] = useState(false);
+  const [optionsAttempt, setOptionsAttempt] = useState(0);
+  const showOptionsLoading = useDelayedBusy(nicknameRequired === null && !optionsError);
   const submitting = useRef(null);
   const { openModal } = useModal();
   const inputRefs = useRef({});
@@ -94,11 +99,11 @@ export default function SignupPage() {
     const controller = new AbortController();
     getSignupOptions(controller.signal)
       .then((options) => setNicknameRequired(options.nicknameRequired === true))
-      .catch((error) => {
-        if (!controller.signal.aborted) setFormError(error.message);
+      .catch(() => {
+        if (!controller.signal.aborted) setOptionsError(true);
       });
     return () => controller.abort();
-  }, []);
+  }, [optionsAttempt]);
   function handleChange({ target: { id, value } }) {
     dispatch({ type: "SET_VALUE", field: id, value });
     setFormError("");
@@ -120,10 +125,7 @@ export default function SignupPage() {
   async function handleSubmit(event) {
     event.preventDefault();
     if (submitting.current) return;
-    if (nicknameRequired === null) {
-      setFormError("회원가입 설정을 불러오지 못했어요. 새로고침 후 다시 시도해 주세요.");
-      return;
-    }
+    if (nicknameRequired === null) return;
     setFormError("");
 
     const errors = Object.fromEntries(
@@ -199,6 +201,11 @@ export default function SignupPage() {
         <Logo withSubtitle />
       </div>
       <form className="w-full max-w-[466px] rounded-lg border border-mapl-slate bg-mapl-surface p-5 sm:p-10" aria-label="회원가입" onSubmit={handleSubmit}>
+        {showOptionsLoading && <span className="mapl-placeholder mb-3 !h-12" role="status" aria-label="닉네임 설정 확인 중" />}
+        {optionsError && <LoadError message="회원가입 설정을 불러오지 못했어요." onRetry={() => {
+          setOptionsError(false);
+          setOptionsAttempt((count) => count + 1);
+        }} />}
         {Object.entries(fieldLabels)
           .filter(([key]) => key !== "nickname" || nicknameRequired)
           .map(([key, { label, autoComplete, type = "text" }]) => (
@@ -220,7 +227,7 @@ export default function SignupPage() {
             />
           ))}
         {formError && <p role="alert" className="mapl-field-error mb-3">{formError}</p>}
-        <PrimaryButton text={isSubmitting ? "가입 처리 중" : "회원가입"} width="w-full" type="submit" disabled={isSubmitting} />
+        <BusyButton className="mapl-button flex h-12 mb-2 w-full items-center justify-center" type="submit" busy={isSubmitting} disabled={nicknameRequired === null}>회원가입</BusyButton>
         <Link to="/login" state={loginState} replace className="mapl-button mapl-button-outline flex h-12 w-full items-center justify-center">
           로그인으로 돌아가기
         </Link>

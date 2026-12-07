@@ -1,3 +1,4 @@
+import BusyButton from "../common/BusyButton";
 import { useContext, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { verifyPassword } from "../../api/user";
@@ -58,9 +59,7 @@ export function PasswordCheck({ onVerified }) {
         </div>
       </section>
       <div className="profile-actions">
-        <button className="mapl-button" type="submit" disabled={isChecking}>
-          {isChecking ? "확인 중" : "확인"}
-        </button>
+        <BusyButton className="mapl-button" type="submit" busy={isChecking}>확인</BusyButton>
       </div>
     </form>
   );

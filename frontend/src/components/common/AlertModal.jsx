@@ -3,6 +3,7 @@ import { useModal } from "../../context/ModalContext";
 import { useErrorHandler } from "../../hooks/useErrorHandler";
 import { LoginExpiredError } from "../../util/error";
 import ModalLayout from "./modal/ModalLayout";
+import BusyButton from "./BusyButton";
 
 export default function AlertModal() {
   const {
@@ -14,32 +15,38 @@ export default function AlertModal() {
     onYes,
     onNo,
     confirmLabels,
+    version,
   } = useModal();
 
   const handleError = useErrorHandler();
   const isConfirm = modalType === "confirm";
   const showChoices = isConfirm && confirmLabels;
-  const pendingLabel = showChoices ? confirmLabels.pending : undefined;
-  const [pending, setPending] = useState(false);
+  const waitsForAction = Boolean(showChoices && confirmLabels.pending);
+  const isDanger = showChoices && (confirmLabels.danger || (waitsForAction && !confirmLabels.no && confirmLabels.yes === "삭제"));
+  const [job, setJob] = useState(null);
   const [failure, setFailure] = useState("");
-  const running = useRef(false);
-  useEffect(() => { setFailure(""); }, [modalOpen, modalMessage]);
-  async function confirm(callback) {
-    if (running.current) return;
-    if (pendingLabel && callback === onYes) {
-      running.current = true;
-      setPending(true);
+  const running = useRef(null);
+  const modalVersion = version.current;
+  const pending = job?.version === modalVersion;
+  useEffect(() => { setFailure(""); }, [modalOpen, modalVersion]);
+  async function confirm(callback, choice) {
+    if (running.current?.version === modalVersion) return;
+    if (waitsForAction && callback) {
+      const current = { version: modalVersion, choice };
+      running.current = current;
+      setJob(current);
       setFailure("");
       try {
-        await callback?.();
-        closeModal();
+        await callback();
+        if (version.current === current.version) closeModal();
       } catch (error) {
-        if (!(error instanceof LoginExpiredError) && error?.name !== "AbortError") {
-          setFailure(error.message || "처리하지 못했어요. 다시 시도해 주세요.");
+        if (version.current === current.version && !(error instanceof LoginExpiredError) && error?.name !== "AbortError") {
+          if (confirmLabels.onError) confirmLabels.onError(error);
+          else setFailure(error.message || "처리하지 못했어요. 다시 시도해 주세요.");
         }
       } finally {
-        running.current = false;
-        setPending(false);
+        if (running.current === current) running.current = null;
+        setJob((job) => job === current ? null : job);
       }
       return;
     }
@@ -56,7 +63,7 @@ export default function AlertModal() {
       notice
       isOpen={modalOpen}
       onClose={closeModal}
-      isLoading={pending && Boolean(pendingLabel)}
+      isLoading={pending}
       loadingInFooter
       title={isConfirm ? "확인" : "알림"}
       headingIcon={
@@ -80,17 +87,18 @@ export default function AlertModal() {
         {showChoices && (
           <>
             <button type="button" className="mapl-button mapl-button-outline" onClick={closeModal} disabled={pending}>취소</button>
-            {confirmLabels.no && <button type="button" className="mapl-button mapl-button-outline" onClick={() => confirm(onNo)} disabled={pending}>{confirmLabels.no}</button>}
+            {confirmLabels.no && <BusyButton className="mapl-button mapl-button-outline" onClick={() => confirm(onNo, "no")} disabled={pending} busy={pending && job.choice === "no"}>{confirmLabels.no}</BusyButton>}
           </>
         )}
-        <button
+        <BusyButton
           type="button"
-          className={pendingLabel ? "mapl-button mapl-button-danger" : "mapl-button"}
-          onClick={isConfirm ? () => confirm(onYes) : closeModal}
-          disabled={pending && Boolean(pendingLabel)}
+          className={isDanger ? "mapl-button mapl-button-danger" : "mapl-button"}
+          onClick={isConfirm ? () => confirm(onYes, "yes") : closeModal}
+          disabled={pending}
+          busy={pending && job.choice === "yes"}
         >
-          {pending && pendingLabel ? pendingLabel : showChoices ? confirmLabels.yes : isConfirm ? "예" : "확인"}
-        </button>
+          {showChoices ? confirmLabels.yes : isConfirm ? "예" : "확인"}
+        </BusyButton>
         {isConfirm && !showChoices && (
           <button type="button" className="mapl-button mapl-button-outline" onClick={() => confirm(onNo)}>아니오</button>
         )}

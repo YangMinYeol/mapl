@@ -195,3 +195,69 @@ body:has(#root .mapl-loading-page) { overflow: hidden; }
   :root { --mapl-motion-fast: 0s; --mapl-motion-slide: 0s; }
   .mapl-loading-spinner { animation: none; }
 }
+.mapl-busy-button { position: relative; }
+.route-wait { display: grid; place-items: center; min-height: 40vh; }
+.app-container[data-planner-route] {
+  --planner-header-height: 42px;
+  --planner-header-padding: 14px;
+}
+.app-container:is([data-planner-route], [data-workspace-route]) {
+  min-height: 100dvh;
+  background: var(--mapl-canvas);
+  color: var(--mapl-text);
+}
+.app-container:is([data-planner-route], [data-workspace-route]) > .content:has(> .route-wait) { display: flex; min-height: 0; }
+.app-container:is([data-planner-route], [data-workspace-route]) .route-wait { flex: 1; min-height: 0; }
+@media (min-width: 768px) {
+  .app-container[data-board-route] { height: 100dvh; min-height: 640px; }
+  .app-container[data-board-route] > .content { min-height: 0; }
+}
+@media (min-width: 1024px) {
+  .app-container:is([data-planner-route], [data-workspace-route]) { height: 100dvh; min-height: 640px; }
+}
+@media (max-width: 767px) {
+  .app-container[data-planner-route] { --planner-header-height: 38px; --planner-header-padding: 12px; }
+  .app-container[data-workspace-route] .route-wait { min-height: 640px; }
+}
+.auth-route-wait { display: grid; place-items: center; min-height: 100dvh; background: var(--mapl-ink); color: var(--mapl-on-ink); }
+.auth-route-wait .mapl-loading { color: inherit; }
+.auth-route-wait .mapl-loading-spinner { border-right-color: currentColor; }
+.mapl-toast { position: fixed; z-index: 85; inset: calc(env(safe-area-inset-top, 0px) + 6px) 16px auto; margin-inline: auto; width: max-content; max-width: calc(100% - 32px); display: flex; align-items: center; gap: 8px; padding: 4px 6px 4px 12px; border: 1px solid currentColor; border-radius: var(--mapl-control-radius); background: var(--mapl-info-fill); color: var(--mapl-info); font-size: 13px; }
+.mapl-toast > svg { flex: none; font-size: 12px; }
+.mapl-toast[data-tone="error"] { z-index: 120; }
+.mapl-toast-close { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: var(--mapl-control-radius); cursor: pointer; }
+.mapl-toast-close:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
+.mapl-toast-close:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+.mapl-toast[data-closing] { opacity: 0; pointer-events: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .mapl-toast { animation: mapl-toast-in 220ms ease-out both; }
+  .mapl-toast[data-closing] { animation: mapl-toast-out 180ms ease-in both; }
+}
+@keyframes mapl-toast-in {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes mapl-toast-out {
+  from { opacity: 1; transform: translateY(0); }
+  to { opacity: 0; transform: translateY(-6px); }
+}
+.mapl-toast[data-tone="error"] { background: var(--mapl-danger-fill); color: var(--mapl-danger); border-color: var(--mapl-danger-line); }
+.mapl-toast[data-tone="warning"] { background: var(--mapl-warning-fill); color: var(--mapl-warning); }
+.mapl-toast[data-tone="success"] { background: var(--mapl-success-fill); color: var(--mapl-success); }
+.mapl-busy-button > span:first-child { display: inline-flex; align-items: center; justify-content: center; gap: inherit; }
+.mapl-busy-button .mapl-busy-label { opacity: 0; }
+.mapl-busy-button .mapl-button-spinner { position: absolute; inset: 50% auto auto 50%; margin: -7px 0 0 -7px; width: 14px; height: 14px; border-width: 2px; border-color: currentColor; border-right-color: transparent; }
+.mapl-load-error { display: grid; justify-items: center; gap: 8px; padding: 8px; text-align: center; font-size: 13px; }
+.mapl-load-error button { padding: 4px 10px; }
+.mapl-placeholder { display: block; height: .75em; min-width: 2em; border-radius: var(--mapl-control-radius); background: var(--mapl-shimmer-base); }
+@media (prefers-reduced-motion: no-preference) {
+  .mapl-placeholder {
+    background: var(--mapl-shimmer-gradient);
+    background-size: 200% 100%;
+    animation: mapl-placeholder-shimmer 1.5s linear infinite;
+  }
+}
+@keyframes mapl-placeholder-shimmer {
+  from { background-position: var(--mapl-shimmer-start, 200%) 0; }
+  to { background-position: var(--mapl-shimmer-end, 0%) 0; }
+}

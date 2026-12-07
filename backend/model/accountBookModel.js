@@ -94,9 +94,9 @@ async function addAccountBookItem(
     const inserted = await client.query(
       `
       INSERT INTO account_book(user_id, type, occurred_at, category_id, asset_id, content, amount, has_time)
-      SELECT $1, $2, $3, c.id, a.id, $6, $7, $8
+      SELECT $1, $2::text, $3, c.id, a.id, $6, $7, $8
       FROM account_book_category c, asset a
-      WHERE c.id = $4 AND c.user_id = $1 AND c.type = $2 AND a.id = $5 AND a.user_id = $1
+      WHERE c.id = $4 AND c.user_id = $1 AND c.type = $2::text AND a.id = $5 AND a.user_id = $1
       `,
       [userId, type, date, categoryId, assetId, content, amount, hasTime]
     );

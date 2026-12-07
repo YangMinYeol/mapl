@@ -17,8 +17,15 @@ export default function MemoDashboard({
   periods,
   selectedPeriod,
   setSelectedPeriod,
+  feedback,
 }) {
-  const periodMemos = dashboardDatas.filter((memo) => memo.periodId === selectedPeriod.id);
+  const [memoPreviews, setMemoPreviews] = useState(new Map());
+  const displayedMemos = dashboardDatas.flatMap((memo) => {
+    const preview = memoPreviews.get(memo.id);
+    if (!preview || (preview.saved && preview.source !== dashboardDatas)) return [memo];
+    return preview.patch ? [{ ...memo, ...preview.patch }] : [];
+  });
+  const periodMemos = displayedMemos.filter((memo) => memo.periodId === selectedPeriod.id);
   const totalMemos = periodMemos.length;
   const completedMemos = periodMemos.filter((memo) => memo.completed).length;
 
@@ -28,6 +35,28 @@ export default function MemoDashboard({
   const [editingMemo, setEditingMemo] = useState(null);
   const [quoteIndex, setQuoteIndex] = useState(() => Math.floor(Math.random() * bucketQuotes.length));
   const { openConfirm } = useModal();
+
+  function previewChange(memo, action) {
+    const affected = displayedMemos.filter((item) => action === "complete" && memo.isLinked ? item.link === memo.link : item.id === memo.id);
+    function apply(saved, rollback = false) {
+      setMemoPreviews((current) => {
+        const next = new Map([...current].filter(([, preview]) => !preview.saved || preview.source === dashboardDatas));
+        for (const item of affected) {
+          if (rollback) {
+            const previous = memoPreviews.get(item.id);
+            if (previous) next.set(item.id, previous);
+            else next.delete(item.id);
+          } else {
+            const patch = action === "complete" ? { completed: !item.completed } : null;
+            next.set(item.id, { patch, saved, source: dashboardDatas });
+          }
+        }
+        return next;
+      });
+    }
+    apply(false);
+    return { confirm: () => apply(true), rollback: () => apply(true, true) };
+  }
 
   function selectPeriod(period) {
     if (period.name === "Other" && bucketQuotes.length > 1) {
@@ -54,6 +83,7 @@ export default function MemoDashboard({
   function closeLinkModal() {
     setIsLinkModalOpen(false);
   }
+
   return (
     <>
       <PeriodSelector
@@ -62,6 +92,8 @@ export default function MemoDashboard({
         setSelectedPeriod={selectPeriod}
       />
       <MainMemo
+        previewChange={previewChange}
+        feedback={feedback}
         dashboardDatas={periodMemos}
         periods={periods}
         selectedPeriod={selectedPeriod}
@@ -75,7 +107,7 @@ export default function MemoDashboard({
       />
       <SubMemo
         quote={bucketQuotes[quoteIndex]}
-        dashboardDatas={dashboardDatas}
+        dashboardDatas={displayedMemos}
         periods={periods}
         selectedPeriod={selectedPeriod}
         selectedDate={selectedDate}

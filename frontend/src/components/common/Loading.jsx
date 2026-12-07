@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 
-export default function Loading({ placement = "page", label = "불러오는 중" }) {
+export default function Loading({ placement = "page", label = "불러오는 중", showLabel = true }) {
   useEffect(() => {
     if (placement !== "page") return;
 
@@ -18,7 +18,7 @@ export default function Loading({ placement = "page", label = "불러오는 중"
   return (
     <div className={`mapl-loading mapl-loading-${placement}`} role="status">
       <span className="mapl-loading-spinner" aria-hidden="true" />
-      <span>{label}</span>
+      <span className={showLabel ? undefined : "sr-only"}>{label}</span>
     </div>
   );
 }
