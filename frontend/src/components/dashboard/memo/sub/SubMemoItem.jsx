@@ -21,13 +21,14 @@ export default function SubMemoItem({
       <button type="button" className="planner-edit-target break-words w-16/20" onClick={onEdit} aria-label={`메모 편집: ${memo.content}`}>
         {memo.content}
       </button>
-      <div className="planner-row-control grid grid-cols-3 opacity-0 w-3/20 group-hover:opacity-100">
+      <div className="planner-row-control grid grid-cols-3 w-3/20">
         {/* Link */}
         {memo.isLinked && (
           <IconButton
             icon={faLink}
+            tone="link"
             onClick={() => openLinkModal(memo)}
-            title="링크"
+            title="연결된 메모 보기"
           />
         )}
       </div>

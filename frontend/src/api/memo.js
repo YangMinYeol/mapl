@@ -96,9 +96,11 @@ export async function deleteMemo(memoId) {
 }
 
 // 링크된 메모 일괄 삭제
-export async function deleteLinkedMemos(linkId) {
+export async function deleteLinkedMemos(linkId, memoId) {
   const response = await fetchWithAuth(`${API_URL}/api/memo/linked/${linkId}`, {
     method: "DELETE",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ memoId }),
   });
 
   const data = await response.json();
@@ -127,13 +129,13 @@ export async function toggleMemoCompletion(memoId) {
 }
 
 // 링크된 메모 완료 상태 일괄 변경
-export async function toggleLinkedMemosCompletion(linkId) {
+export async function setLinkedMemosCompletion(linkId, memoId, completed) {
   const response = await fetchWithAuth(`${API_URL}/api/memo/complete-linked`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({ linkId }),
+    body: JSON.stringify({ linkId, memoId, completed }),
   });
   const data = await response.json();
 

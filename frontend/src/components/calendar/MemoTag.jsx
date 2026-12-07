@@ -1,6 +1,8 @@
 import { formatDateYYYYMMDD } from "../../util/dateUtil";
 import { formatTimeTo12Hour } from "../../util/timeUtil";
 import { isSameDay } from "date-fns";
+import { faLink } from "@fortawesome/free-solid-svg-icons";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { TAG_TYPE } from "../../constants/tag";
 import Tooltip from "../common/Tooltip";
 
@@ -42,7 +44,7 @@ export default function MemoTag({ tag, date, onClick }) {
   const memoTag = (
     <Tag
       type={editable ? "button" : undefined}
-      aria-label={editable ? tag.content : undefined}
+      aria-label={editable ? (tag.isLinked ? `연결된 메모: ${tag.content}` : tag.content) : undefined}
       data-palette-color={tag?.colorId != null || undefined}
       className={`block w-auto max-w-full text-left px-1 h-5 truncate ${getMemoTagClass(tag, date)} ${
         tag && "hover:cursor-pointer hover:font-bold"
@@ -50,7 +52,12 @@ export default function MemoTag({ tag, date, onClick }) {
       style={tag ? { backgroundColor: tag.colorHex, "--tag-ink": tag.colorHex } : {}}
       onClick={handleClick}
     >
-      {shouldShow ? tag.content : null}
+      {shouldShow && (editable && tag.isLinked ? (
+        <span className="flex h-full min-w-0 items-center gap-1">
+          <FontAwesomeIcon icon={faLink} className="shrink-0 text-[0.7em]" aria-hidden="true" />
+          <span className="min-w-0 truncate">{tag.content}</span>
+        </span>
+      ) : tag.content)}
     </Tag>
   );
 

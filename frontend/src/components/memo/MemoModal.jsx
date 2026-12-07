@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { usePlannerData, usePlannerUser } from "../../context/PlannerDataContext";
+import { faLink } from "@fortawesome/free-solid-svg-icons";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { getActionError } from "../../util/error";
 import { useRefreshAfterChange } from "../../hooks/useRefreshAfterChange";
 import { useMemoModalForm } from "../../hooks/useMemoModalForm";
@@ -113,8 +115,7 @@ export default function MemoModal({
         startTime: allDay ? null : startTime,
         endTime: allDay ? null : endTime,
         allDay,
-        isLinked: memo.isLinked,
-        link: memo.link,
+        expectedLinkId: memo.isLinked ? memo.link : null,
         colorId: selectedColorId,
       });
     });
@@ -123,7 +124,7 @@ export default function MemoModal({
   // 메모 삭제
   async function removeMemo() {
     return mutate("delete", async () => {
-      if (memo.isLinked) await deleteLinkedMemos(memo.link);
+      if (memo.isLinked) await deleteLinkedMemos(memo.link, memo.id);
       else await deleteMemo(memo.id);
     });
   }
@@ -167,7 +168,8 @@ export default function MemoModal({
 
   return (
     <ModalLayout
-      title="메모"
+      title={isEdit && memo?.isLinked ? <>메모<span className="sr-only"> (연결된 메모)</span></> : "메모"}
+      headingIcon={isEdit && memo?.isLinked ? <FontAwesomeIcon icon={faLink} /> : undefined}
       isOpen={isOpen}
       onClose={onClose}
       isLoading={Boolean(pending)}

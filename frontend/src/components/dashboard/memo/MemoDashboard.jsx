@@ -18,6 +18,7 @@ export default function MemoDashboard({
   selectedPeriod,
   setSelectedPeriod,
   feedback,
+  applyDetachedMemos,
 }) {
   const [memoPreviews, setMemoPreviews] = useState(new Map());
   const displayedMemos = dashboardDatas.flatMap((memo) => {
@@ -47,7 +48,7 @@ export default function MemoDashboard({
             if (previous) next.set(item.id, previous);
             else next.delete(item.id);
           } else {
-            const patch = action === "complete" ? { completed: !item.completed } : null;
+            const patch = action === "complete" ? { completed: !memo.completed } : null;
             next.set(item.id, { patch, saved, source: dashboardDatas });
           }
         }
@@ -132,6 +133,7 @@ export default function MemoDashboard({
         isOpen={isLinkModalOpen}
         onClose={closeLinkModal}
         selectedLinkMemo={selectedLinkMemo}
+        onDetached={applyDetachedMemos}
         loadDashboardDatas={loadDashboardDatas}
         loadCalendarDatas={loadCalendarDatas}
       />

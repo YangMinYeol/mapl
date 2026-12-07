@@ -10,8 +10,17 @@ export function useMemoDataManager(user, selectedDate, currentDate) {
   const month = formatDateYYYYMMDD(startOfMonth(currentDate));
   const dashboardQuery = useCallback(() => fetchDashboardMemos(userId, selectedDate), [fetchDashboardMemos, userId, selectedDate]);
   const calendarQuery = useCallback(() => fetchCalendarMemos(userId, month), [fetchCalendarMemos, userId, month]);
-  const [dashboardDatas, loadDashboardDatas, dashboardState] = usePlannerList(userId ? dashboardQuery : null);
-  const [calendarDatas, loadCalendarDatas, calendarState] = usePlannerList(userId ? calendarQuery : null);
+  const [dashboardDatas, loadDashboardDatas, dashboardState, updateDashboardMemos] = usePlannerList(userId ? dashboardQuery : null);
+  const [calendarDatas, loadCalendarDatas, calendarState, updateCalendarMemos] = usePlannerList(userId ? calendarQuery : null);
 
-  return { dashboardDatas, calendarDatas, loadDashboardDatas, loadCalendarDatas, dashboardState, calendarState };
+  function applyDetachedMemos(ids) {
+    const detached = new Set(ids);
+    const update = (memos) => memos.map((memo) => detached.has(memo.id)
+      ? { ...memo, isLinked: false, link: memo.id }
+      : memo);
+    updateDashboardMemos(update);
+    updateCalendarMemos(update);
+  }
+
+  return { dashboardDatas, calendarDatas, loadDashboardDatas, loadCalendarDatas, dashboardState, calendarState, applyDetachedMemos };
 }

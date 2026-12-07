@@ -2,6 +2,9 @@ const { after, before, test } = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const { once } = require("node:events");
+const express = require("express");
+const jwt = require("jsonwebtoken");
 const { PGlite } = require("@electric-sql/pglite");
 
 // UTC 서버에서 서울 기준 거래 날짜를 조회하는 환경을 재현한다.
@@ -12,10 +15,19 @@ async function query(sql, params) {
   return { rows: result.rows, rowCount: result.affectedRows || result.rows.length };
 }
 // 모델을 불러오기 전에 실제 DB 연결 모듈을 테스트용 메모리 DB로 대체한다.
+// PGlite의 단일 연결에는 한 번에 하나의 트랜잭션만 흘려보낸다.
+let connectionQueue = Promise.resolve();
+async function connect() {
+  const previous = connectionQueue;
+  let release;
+  connectionQueue = new Promise((resolve) => { release = resolve; });
+  await previous;
+  return { query, release };
+}
 const dbPath = require.resolve("../db");
 require.cache[dbPath] = {
   id: dbPath, filename: dbPath, loaded: true,
-  exports: { query, connect: async () => ({ query, release() {} }) },
+  exports: { query, connect },
 };
 const memos = require("../model/memoModel");
 const ledger = require("../model/accountBookModel");
@@ -27,9 +39,11 @@ before(async () => {
   await pg.exec(`
     CREATE TABLE color(id int PRIMARY KEY, hex text);
     INSERT INTO color VALUES (5, '#b7ddc9');
+    CREATE TABLE period_type(id int PRIMARY KEY, name text);
+    INSERT INTO period_type VALUES (1, 'Day'), (2, 'Week');
     CREATE TABLE memo(id serial PRIMARY KEY, user_id int, content text NOT NULL,
       start_date date, end_date date, start_time time, end_time time, allday boolean,
-      period_id int, color_id int REFERENCES color, is_linked boolean, link int, completed boolean DEFAULT false);
+      period_id int, color_id int REFERENCES color, is_linked boolean, link varchar, completed boolean DEFAULT false);
     CREATE TABLE asset(id int PRIMARY KEY, user_id int, balance int, updated_at timestamp);
     INSERT INTO asset VALUES (1,1,100000,now()), (2,2,20000,now());
     CREATE TABLE users(id int PRIMARY KEY);
@@ -66,21 +80,116 @@ test("여러 메모 중 한 건이 실패하면 앞선 메모도 롤백한다", 
   assert.deepEqual(await memos.getMemos(1, day), []);
 });
 
-test("연결 메모의 수정과 완료 상태를 같은 그룹에 반영한다", async () => {
-  const memo = { content: "일정", startDate: day, endDate: day, periodId: 1, isLinked: false };
-  const [parent] = await memos.addMemo([memo], 1);
-  await memos.addMemo([{ ...memo, link: parent.id, isLinked: true }], 1);
-  await memos.updateMemo({ ...memo, id: parent.id, content: "수정", allDay: true, colorId: 5 }, 1);
-  await memos.toggleLinkedMemosCompletion(parent.id, 1);
-  const group = await memos.getMemos(1, day);
-  assert.equal(group.length, 2);
-  assert.ok(group.every((item) => item.content === "수정" && item.completed));
-  const child = group.find((item) => item.id !== parent.id);
-  await memos.unlinkMemo(child.id, parent.id, 1);
-  const separated = await memos.getMemos(1, day);
-  assert.ok(separated.every((item) => !item.isLinked && item.link === item.id));
-  await memos.deleteLinkedMemos(parent.id, 1);
-  assert.deepEqual((await memos.getMemos(1, day)).map((item) => item.id), [child.id]);
+test("Week 메모를 Day로 연결한 직후 해제해도 두 기록의 내용과 일정이 남는다", async () => {
+  const memo = { content: "일정", startDate: day, endDate: day, periodId: 1, isLinked: false,
+    startTime: "09:35", endTime: "10:00", allDay: false };
+  const [parent] = await memos.addMemo([{ ...memo, periodId: 2 }], 1);
+  await memos.toggleMemoCompletion(parent.id, 1);
+  const [child] = await memos.addMemo([{ ...memo, content: "이전 내용", sourceMemoId: parent.id, isLinked: true }], 1);
+  assert.equal(child.completed, true);
+  assert.equal(child.content, memo.content);
+  const group = await memos.getLinkedMemos(parent.id, 1);
+  assert.deepEqual(group.map(({ periodName }) => periodName).sort(), ["Day", "Week"]);
+  const before = await memos.getMemos(1, day);
+  assert.deepEqual(await memos.unlinkMemo(child.id, parent.id, 1), {
+    status: "unlinked", detachedIds: [parent.id, child.id],
+  });
+  const expected = before.map((item) => ({ ...item, link: item.id, isLinked: false }));
+  assert.deepEqual(await memos.getMemos(1, day), expected);
+  assert.deepEqual((await memos.getCalendarMemos(1, day)).sort((a, b) => a.id - b.id), expected);
+  assert.deepEqual(await memos.getLinkedMemos(parent.id, 1), []);
+  const retry = await memos.unlinkMemo(child.id, parent.id, 1);
+  assert.equal(retry.status, "already_unlinked");
+  assert.deepEqual(new Set(retry.detachedIds), new Set([parent.id, child.id]));
+  await assert.rejects(memos.deleteLinkedMemos(parent.id, parent.id, 1), { status: 409 });
+  await assert.rejects(memos.updateMemo({ ...memo, id: child.id, expectedLinkId: parent.id }, 1), { status: 409 });
+  await memos.updateMemo({ ...memo, id: child.id, content: "독립 메모 수정", colorId: 5, expectedLinkId: null }, 1);
+  await memos.toggleMemoCompletion(child.id, 1);
+  await memos.deleteMemo(child.id, 1);
+  assert.deepEqual(await memos.getMemos(1, day), [expected[0]]);
+});
+
+test("세 건 이상 연결에서는 선택한 메모만 분리되고 예전 그룹 요청은 거절된다", async () => {
+  const groupDay = "2026-12-08";
+  const memo = { content: "그룹 메모", startDate: groupDay, endDate: groupDay, periodId: 1 };
+  const [parent] = await memos.addMemo([{ ...memo, periodId: 2 }], 1);
+  const [first] = await memos.addMemo([{ ...memo, sourceMemoId: parent.id, isLinked: true }], 1);
+  const [second] = await memos.addMemo([{ ...memo, sourceMemoId: first.id, isLinked: true }], 1);
+  assert.equal(Number(second.link), parent.id);
+
+  await assert.rejects(memos.unlinkMemo(parent.id, parent.id, 1), { status: 409 });
+  await assert.rejects(memos.unlinkMemo(first.id, second.id, 1), { status: 409 });
+  await assert.rejects(memos.unlinkMemo(first.id, parent.id, 2), { status: 404 });
+  await assert.rejects(memos.unlinkMemo(2147483647, parent.id, 1), { status: 404 });
+  await assert.rejects(memos.addMemo([{ ...memo, sourceMemoId: parent.id, isLinked: true }], 2), { status: 404 });
+  await assert.rejects(memos.deleteMemo(parent.id, 1), { status: 409 });
+
+  // 일부 기존 기록에 완료 상태가 엇갈린 경우에도 같은 값으로 맞춘다.
+  await query("UPDATE memo SET completed = true WHERE id = $1", [first.id]);
+  await memos.setLinkedMemosCompletion(parent.id, second.id, true, 1);
+  assert.ok((await memos.getMemos(1, groupDay)).every(({ completed }) => completed));
+  await memos.updateMemo({ ...memo, id: second.id, expectedLinkId: parent.id, content: "함께 수정", colorId: 5 }, 1);
+  assert.ok((await memos.getMemos(1, groupDay)).every(({ content }) => content === "함께 수정"));
+  assert.deepEqual((await memos.unlinkMemo(first.id, parent.id, 1)).detachedIds, [first.id]);
+  await assert.rejects(memos.deleteLinkedMemos(parent.id, first.id, 1), { status: 409 });
+  await assert.rejects(memos.setLinkedMemosCompletion(parent.id, first.id, false, 1), { status: 409 });
+  assert.deepEqual((await memos.getLinkedMemos(parent.id, 1)).map(({ id }) => id).sort((a, b) => a - b), [parent.id, second.id]);
+  assert.deepEqual((await memos.unlinkMemo(second.id, parent.id, 1)).detachedIds, [parent.id, second.id]);
+  assert.equal((await memos.getMemos(1, groupDay)).length, 3);
+});
+
+test("예전 독립 메모는 가져올 수 있고 그룹 정보가 누락된 연결 메모는 일괄 저장을 중단한다", async () => {
+  const date = "2026-12-09";
+  const memo = { content: "기존 메모", startDate: date, endDate: date, periodId: 2 };
+  const [legacy, broken] = await memos.addMemo([memo, memo], 1);
+  await query("UPDATE memo SET link = NULL, is_linked = (id = $2) WHERE id = ANY($1::int[])", [[legacy.id, broken.id], broken.id]);
+  const linked = (sourceMemoId) => ({ ...memo, sourceMemoId, periodId: 1, isLinked: true });
+  await assert.rejects(memos.addMemo([linked(legacy.id), linked(broken.id)], 1), { status: 409 });
+  const before = await memos.getMemos(1, date);
+  assert.equal(before.length, 2);
+  assert.equal(before[0].link, null);
+  assert.equal(before[0].isLinked, false);
+  const [child] = await memos.addMemo([linked(legacy.id)], 1);
+  assert.equal(Number(child.link), legacy.id);
+  assert.equal((await memos.getLinkedMemos(legacy.id, 1)).length, 2);
+});
+
+test("해제 API에 같은 요청을 동시에 보내도 두 메모가 한 번만 분리된다", async () => {
+  process.env.ACCESS_TOKEN_SECRET = "mapl-planner-records-test";
+  const app = express();
+  app.use(express.json());
+  app.use("/api/memo", require("../route/memoRoute"));
+  const server = app.listen(0, "127.0.0.1");
+  try {
+    await once(server, "listening");
+    const token = jwt.sign({ id: 1 }, process.env.ACCESS_TOKEN_SECRET);
+    const request = (path, method, body) => fetch(`http://127.0.0.1:${server.address().port}/api/memo${path}`, {
+      method,
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    const date = "2026-12-10";
+    const memo = { content: "테스트 메모", startDate: date, endDate: date, periodId: 2 };
+    const [parent] = await memos.addMemo([memo], 1);
+    const imported = await request("/", "POST", [{ ...memo, periodId: 1, sourceMemoId: parent.id, isLinked: true }]);
+    assert.equal(imported.status, 200);
+    const group = await (await request(`/linked/${parent.id}`, "GET")).json();
+    const child = group.find(({ id }) => id !== parent.id);
+    const body = { memoId: child.id, linkId: parent.id };
+    const responses = await Promise.all([request("/unlink", "POST", body), request("/unlink", "POST", body)]);
+    assert.ok(responses.every(({ status }) => status === 200));
+    const results = await Promise.all(responses.map((response) => response.json()));
+    assert.deepEqual(results.map(({ status }) => status).sort(), ["already_unlinked", "unlinked"]);
+    assert.equal((await request(`/linked/${parent.id}`, "DELETE", { memoId: child.id })).status, 409);
+    assert.deepEqual((await memos.getMemos(1, date)).map(({ id, isLinked }) => [id, isLinked]), [
+      [parent.id, false], [child.id, false],
+    ]);
+    const [newChild] = await memos.addMemo([{ ...memo, periodId: 1, sourceMemoId: parent.id, isLinked: true }], 1);
+    assert.equal((await request(`/linked/${parent.id}`, "DELETE", { memoId: newChild.id })).status, 200);
+    assert.deepEqual((await memos.getMemos(1, date)).map(({ id }) => id), [child.id]);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
 });
 
 test("기존 자정 거래와 시간 미지정 거래를 서울의 같은 날짜에서 구분한다", async () => {

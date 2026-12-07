@@ -14,6 +14,7 @@ export default function LinkModal({
   isOpen,
   onClose,
   selectedLinkMemo,
+  onDetached,
   loadDashboardDatas,
   loadCalendarDatas,
 }) {
@@ -31,7 +32,8 @@ export default function LinkModal({
   const showSkeleton = useDelayedBusy(waiting);
   const linkedMemos = currentResult?.items ?? [];
   const isOriginal = currentId != null && currentId === linkId;
-  const canUnlink = currentId != null && linkId != null && !isOriginal && Boolean(currentResult?.items);
+  const canUnlink = !isOriginal && linkedMemos.length >= 2 &&
+    linkedMemos.some((memo) => memo.id === currentId) && linkedMemos.some((memo) => memo.id === linkId);
   const displayedMemos = [
     ...linkedMemos.filter((memo) => memo.id === currentId),
     ...linkedMemos.filter((memo) => memo.id !== currentId),
@@ -58,7 +60,8 @@ export default function LinkModal({
     running.current = true;
     setUnlinking(true);
     try {
-      await unlinkMemo(currentId, linkId);
+      const { detachedIds } = await unlinkMemo(currentId, linkId);
+      onDetached(detachedIds);
       onClose();
       void refresh("연결을 해제했어요. 목록을 갱신하지 못했어요.", loadDashboardDatas, loadCalendarDatas);
     } catch (error) {

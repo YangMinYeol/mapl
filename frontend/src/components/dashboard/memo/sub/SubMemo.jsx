@@ -107,7 +107,7 @@ export default function SubMemo({
         startDate,
         endDate,
         periodId: selectedPeriod.id,
-        link: isLinked ? memo.link : undefined,
+        sourceMemoId: isLinked ? memo.id : undefined,
         isLinked,
       })));
       void refresh("메모를 가져왔어요. 목록을 갱신하지 못했어요.", loadDashboardDatas, loadCalendarDatas);
