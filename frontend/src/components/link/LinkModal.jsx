@@ -4,9 +4,8 @@ import { fetchLinkedMemos, unlinkMemo } from "../../api/memo";
 import { useModal } from "../../context/ModalContext";
 import { useDelayedBusy } from "../../hooks/useDelayedBusy";
 import { useRefreshAfterChange } from "../../hooks/useRefreshAfterChange";
-import { getActionError, LoginExpiredError } from "../../util/error";
+import { getActionError } from "../../util/error";
 import BusyButton from "../common/BusyButton";
-import { LoadError } from "../common/LoadFeedback";
 import { sortMemos } from "../../util/memoUtil";
 import LinkMemoItem from "./LinkMemoItem";
 
@@ -47,12 +46,15 @@ export default function LinkModal({
     fetchLinkedMemos(linkId).then((items) => {
       if (current) setResult({ linkId, attempt, items: sortMemos(items, false) });
     }).catch((error) => {
-      if (current && !(error instanceof LoginExpiredError) && error?.name !== "AbortError") {
+      if (!current) return;
+      const message = getActionError(error, "연결된 메모를 불러오지 못했어요.");
+      if (message) {
         setResult({ linkId, attempt, error: true });
+        notify(message, "error");
       }
     });
     return () => { current = false; };
-  }, [isOpen, linkId, attempt]);
+  }, [isOpen, linkId, attempt, notify]);
 
   // 링크 해제
   async function handleUnlinkMemo() {
@@ -83,7 +85,6 @@ export default function LinkModal({
         </div>
         <div className="planner-link-list" tabIndex={0} role="region" aria-label="연결된 메모" aria-busy={waiting}>
           {showSkeleton && [0, 1, 2].map((row) => <span className="mapl-placeholder m-3" key={row} aria-hidden="true" />)}
-          {currentResult?.error && <LoadError message="연결된 메모를 불러오지 못했어요." onRetry={() => setAttempt((value) => value + 1)} />}
           {currentResult?.items?.length === 0 && <p className="planner-link-empty">연결된 메모가 없어요.</p>}
           <ul>
             {displayedMemos.map((memo) => (
@@ -95,7 +96,9 @@ export default function LinkModal({
         </div>
       </>}
       footer={<div className="record-actions">
-        {selectedLinkMemo && !isOriginal && (
+        {currentResult?.error ? (
+          <button type="button" className="mapl-button mapl-button-outline" onClick={() => setAttempt((value) => value + 1)}>다시 시도</button>
+        ) : selectedLinkMemo && !isOriginal && (
           <BusyButton className="record-delete mapl-button mapl-button-danger" busy={unlinking} disabled={!canUnlink} onClick={handleUnlinkMemo}>
             현재 메모 연결 해제
           </BusyButton>

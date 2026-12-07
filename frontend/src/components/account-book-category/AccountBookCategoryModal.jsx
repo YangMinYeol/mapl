@@ -30,7 +30,6 @@ export default function AccountBookCategoryModal({
   const [isCategoryNameError, setIsCategoryNameError] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const isEdit = mode === ACCOUNTBOOK_MODAL_MODE.EDIT;
-  const [saveError, setSaveError] = useState("");
   const refresh = useRefreshAfterChange();
 
   useEffect(() => {
@@ -48,7 +47,6 @@ export default function AccountBookCategoryModal({
 
     const fields = { name: categoryName, colorId: selectedColorId };
     setIsLoading(true);
-    setSaveError("");
     try {
       if (isEdit) {
         await updateAccountBookCategory({ id: selectedItem.id, ...fields });
@@ -58,7 +56,8 @@ export default function AccountBookCategoryModal({
       closeModal();
       void refresh("카테고리를 저장했어요. 목록을 갱신하지 못했어요.", onSuccess);
     } catch (error) {
-      setSaveError(getActionError(error, "카테고리를 저장하지 못했어요."));
+      const message = getActionError(error, "카테고리를 저장하지 못했어요. 다시 시도해 주세요.");
+      if (message) notify(message, "error");
     } finally {
       setIsLoading(false);
     }
@@ -66,7 +65,6 @@ export default function AccountBookCategoryModal({
 
   function closeModal() {
     setCategoryName("");
-    setSaveError("");
     setSelectedColorId(DEFAULT_COLOR_ID);
     setIsCategoryNameError(false);
     onClose();
@@ -74,7 +72,6 @@ export default function AccountBookCategoryModal({
 
   const content = (
     <div className="record-fields">
-      {saveError && <p className="record-error" role="alert">{saveError}</p>}
       <div className="record-field">
         <label htmlFor={nameId}>이름</label>
         <input

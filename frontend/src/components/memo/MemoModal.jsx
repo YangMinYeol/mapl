@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
+import { useModal } from "../../context/ModalContext";
 import { usePlannerData, usePlannerUser } from "../../context/PlannerDataContext";
 import { faLink } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -47,25 +48,24 @@ export default function MemoModal({
     setSelectedColorId,
   } = useMemoModalForm({ mode, memo, selectedDate, isOpen, selectedPeriod });
 
-  const [saveError, setSaveError] = useState("");
+  const { notify } = useModal();
   const refresh = useRefreshAfterChange();
   const user = usePlannerUser();
   const { memoApi: { addMemo, deleteMemo, deleteLinkedMemos, updateMemo } } = usePlannerData();
   const [pending, setPending] = useState(null);
   const mutationPending = useRef(false);
-  useEffect(() => { if (!isOpen) setSaveError(""); }, [isOpen]);
 
   async function mutate(action, request) {
     if (mutationPending.current) return;
     mutationPending.current = true;
     setPending(action);
-    setSaveError("");
     try {
       await request();
       await reloadAndClose();
     } catch (error) {
       if (action === "delete") throw error;
-      setSaveError(getActionError(error, "메모를 저장하지 못했어요."));
+      const message = getActionError(error, "메모를 저장하지 못했어요. 다시 시도해 주세요.");
+      if (message) notify(message, "error");
     } finally {
       mutationPending.current = false;
       setPending(null);
@@ -176,7 +176,6 @@ export default function MemoModal({
       loadingInFooter
       content={
         <div className="record-fields">
-          {saveError && <p className="record-error" role="alert">{saveError}</p>}
           {selectedPeriod.name !== "Other" && (
             <section className="record-schedule" aria-label="일정">
               <div className="record-field-heading">
