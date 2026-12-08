@@ -20,7 +20,8 @@ before(async () => {
   await pg.exec(`
     CREATE TABLE users (id serial PRIMARY KEY, role text DEFAULT 'user', name varchar(10),
       user_id text UNIQUE, password text, email text UNIQUE, zipcode text, address text, detail_address text,
-      updated_at timestamptz);
+      updated_at timestamptz, session_version integer NOT NULL DEFAULT 0);
+    CREATE TABLE account_recovery_token (user_id integer PRIMARY KEY REFERENCES users(id));
     CREATE TABLE asset (id serial PRIMARY KEY, user_id int REFERENCES users(id), balance numeric);
     CREATE TABLE account_book_category (id serial PRIMARY KEY, user_id int REFERENCES users(id),
       type text, name text, color_id int, is_default boolean, sort_order int);
@@ -63,7 +64,7 @@ test("두 소셜 제공자의 신규 가입·재로그인과 교환권 재사용
       status(code) { this.statusCode = code; return this; },
       json() { return this; },
     };
-    await updateProfile({ user: { id }, body: { email, password: "MaplPass1!" } }, response);
+    await updateProfile({ user: { id, sessionVersion: 0 }, body: { email, password: "MaplPass1!" } }, response);
     return response.statusCode;
   }
   global.fetch = async (url, options) => {

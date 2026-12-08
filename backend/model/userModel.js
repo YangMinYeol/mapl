@@ -56,10 +56,12 @@ async function insertUser(client, userData) {
   const userResult = await client.query(
     `INSERT INTO users (user_id, password, email${nickname === undefined ? "" : ", nickname"})
      VALUES ($1, $2, $3${nickname === undefined ? "" : ", $4"})
+     ON CONFLICT (user_id) DO NOTHING
      RETURNING id`,
     values
   );
 
+  if (!userResult.rows.length) throw Object.assign(new Error("이미 사용 중인 아이디"), { code: "USER_ID_TAKEN" });
   const createdUserId = userResult.rows[0].id;
 
   // 2. asset 테이블에 초기값 0 삽입
@@ -125,16 +127,20 @@ async function getNickname(id) {
 }
 
 // 회원 정보 수정
-async function updateProfile({ id, password, email }) {
+async function updateProfile({ id, password, email, sessionVersion }) {
   const client = await db.connect();
   try {
     await client.query("BEGIN");
     await requireAvailableEmail(client, email, id);
     const result = await client.query(
-      `UPDATE users SET password = $1, email = $2, updated_at = now()
-       WHERE id = $3 AND NOT EXISTS (SELECT 1 FROM social_identity WHERE user_id = $3)`,
-      [password, email, id]
+      `UPDATE users SET password = $1, email = $2, session_version = session_version + 1, updated_at = now()
+       WHERE id = $3 AND session_version = $4
+         AND NOT EXISTS (SELECT 1 FROM social_identity WHERE user_id = $3)`,
+      [password, email, id, sessionVersion]
     );
+    if (result.rowCount) {
+      await client.query("DELETE FROM account_recovery_token WHERE user_id = $1", [id]);
+    }
     await client.query("COMMIT");
     return result.rowCount > 0;
   } catch (error) {

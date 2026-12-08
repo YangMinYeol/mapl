@@ -9,10 +9,18 @@ const { PGlite } = require("@electric-sql/pglite");
 
 const pg = new PGlite();
 const dbPath = require.resolve("../db");
-require.cache[dbPath] = { id: dbPath, filename: dbPath, loaded: true, exports: { query: pg.query.bind(pg) } };
+async function query(sql, values) {
+  const result = await pg.query(sql, values);
+  return { rows: result.rows, rowCount: result.affectedRows ?? result.rows.length };
+}
+require.cache[dbPath] = {
+  id: dbPath, filename: dbPath, loaded: true,
+  exports: { query, connect: async () => ({ query, release() {} }) },
+};
 const app = express();
 app.use(express.json());
 app.use(cookieParser());
+app.use("/user", require("../route/userRoute"));
 app.use("/recovery", require("../route/accountRecoveryRoute"));
 app.post("/refresh", require("../controller/userController").refreshToken);
 app.get("/protected", require("../middleware/authMiddleware"), (_req, res) => res.sendStatus(204));
@@ -62,6 +70,38 @@ const post = (route, data, headers = {}) => fetch(`${origin}${route}`, {
 const request = (data) => post("/recovery/request", data);
 const reset = (token) => post("/recovery/reset", { token, password: "NewMapl12!" });
 const latestToken = () => new URLSearchParams(new URL(sent.at(-1).html.match(/href="([^"]+)"/)[1]).hash.slice(1)).get("token");
+
+test("회원정보 저장에 성공한 경우에만 이전 로그인과 재설정 링크가 만료된다", async () => {
+  const account = { userId: "profile3", email: "profile@example.test" };
+  const originalPassword = "OldMapl12!";
+  const password = "Changed12!";
+  const hash = await require("bcrypt").hash(originalPassword, 4);
+  await pg.query("INSERT INTO users (id, user_id, email, password) VALUES (3, $1, $2, $3)",
+    [account.userId, account.email, hash]);
+  const login = (value) => post("/user/login", { userId: account.userId, password: value });
+  const session = await login(originalPassword);
+  const cookie = session.headers.get("set-cookie").split(";")[0];
+  const { accessToken } = await session.json();
+  const headers = { Authorization: `Bearer ${accessToken}` };
+  const { verification } = await (await post("/user/verify-password", { password: originalPassword }, headers)).json();
+  const save = (email) => fetch(`${origin}/user/me`, {
+    method: "PATCH", headers: { ...headers, "Content-Type": "application/json", "X-Profile-Verification": verification },
+    body: JSON.stringify({ email, password }),
+  });
+  const refresh = () => post("/refresh", {}, { Cookie: cookie });
+  assert.equal((await request({ ...account, mode: "password" })).status, 200);
+  const link = latestToken();
+  assert.equal((await save("user@example.test")).status, 409);
+  assert.equal((await refresh()).status, 200);
+  assert.equal((await query("SELECT user_id FROM account_recovery_token WHERE user_id = 3")).rows.length, 1);
+  assert.equal((await save(account.email)).status, 200);
+  assert.equal((await fetch(`${origin}/protected`, { headers })).status, 401);
+  assert.equal((await refresh()).status, 401);
+  assert.equal((await reset(link)).status, 400);
+  assert.equal((await login(originalPassword)).status, 401);
+  assert.equal((await login(password)).status, 200);
+  sent.length = 0;
+});
 
 test("공개 환경에서는 별도 설정 전 계정 복구를 비활성화한다", async (t) => {
   const original = process.env.NODE_ENV;

@@ -3,6 +3,7 @@ const { createHmac } = require("node:crypto");
 const jwt = require("jsonwebtoken");
 const userModel = require("../model/userModel");
 const { isCurrentSession } = require("../model/sessionModel");
+const { retryAfter, recordFailure, clearFailures } = require("../util/loginAttempts");
 
 const SALT_ROUNDS = 10;
 const TOKEN_EXPIRATION = "1h";
@@ -57,6 +58,12 @@ function issueSession(res, user) {
   return res.status(200).json({ user: userWithoutPassword, accessToken });
 }
 
+// 남은 시간은 클라이언트가 같은 기준으로 안내할 수 있게 초 단위로 반환한다.
+function loginWait(res, seconds) {
+  res.set("Retry-After", String(seconds));
+  return res.status(429).json({ message: `여러 번 틀렸어요. ${seconds}초 후 다시 시도해 주세요.` });
+}
+
 // 로그인
 async function login(req, res) {
   const { userId, password } = req.body ?? {};
@@ -65,21 +72,22 @@ async function login(req, res) {
     return res.status(401).json({ message: LOGIN_FAIL_MESSAGE });
   }
 
+  const key = JSON.stringify([req.ip, userId]);
+  const remaining = retryAfter(key);
+  if (remaining) return loginWait(res, remaining);
   try {
-    const result = await userModel.getUserInfo(userId);
-
-    if (result.length === 0) {
+    const [user] = await userModel.getUserInfo(userId);
+    const isPasswordValid = user?.password && await bcrypt.compare(password, user.password);
+    const waiting = retryAfter(key);
+    if (waiting) return loginWait(res, waiting);
+    if (!isPasswordValid || user.role === "author" ||
+        (user.role === "demo" && !["test1", "test2"].includes(userId))) {
+      const seconds = recordFailure(key);
+      if (seconds) return loginWait(res, seconds);
       return res.status(401).json({ message: LOGIN_FAIL_MESSAGE });
     }
-
-    const user = result[0];
-    const isPasswordValid = user.password && await bcrypt.compare(password, user.password);
-
-    if (!isPasswordValid) {
-      return res.status(401).json({ message: LOGIN_FAIL_MESSAGE });
-    }
-
-    if (user.role === "demo" && (user.userId === "test1" || user.userId === "test2")) {
+    clearFailures(key);
+    if (user.role === "demo") {
       res.clearCookie("refreshToken", { httpOnly: true, secure: true, sameSite: "None", path: "/" });
       return res.json({ demoProfile: user.userId });
     }
@@ -114,21 +122,19 @@ async function checkUserIdOrEmail(req, res) {
 
 // 회원가입
 async function signup(req, res) {
-  const { userId, password, email } = req.body;
+  const { userId, password, email } = req.body ?? {};
   try {
-    // Allow the existing signup flow until the migration reaches this database.
+    // 구형 DB에서는 닉네임만 생략한다.
     const enabled = await userModel.hasNicknameColumn();
-    const nickname = enabled ? readNickname(req.body.nickname) : undefined;
+    const nickname = enabled ? readNickname(req.body?.nickname) : undefined;
     const nicknameError = enabled && getNicknameError(nickname);
     if (nicknameError) {
       return res.status(400).json({ field: "nickname", message: nicknameError });
     }
-    if (enabled) {
-      for (const [field, [pattern, message]] of Object.entries(signupFields)) {
-        const value = req.body[field];
-        if (typeof value !== "string" || !pattern.test(value) || (field === "email" && value.length > 100)) {
-          return res.status(400).json({ field, message });
-        }
+    for (const [field, [pattern, message]] of Object.entries(signupFields)) {
+      const value = req.body?.[field];
+      if (typeof value !== "string" || !pattern.test(value) || (field === "email" && value.length > 100)) {
+        return res.status(400).json({ field, message });
       }
     }
     const hashedPassword = await bcrypt.hash(password, SALT_ROUNDS);
@@ -142,6 +148,9 @@ async function signup(req, res) {
 
     return res.status(200).json({ message: "회원가입이 완료되었습니다." });
   } catch (error) {
+    if (error.code === "USER_ID_TAKEN") {
+      return res.status(409).json({ field: "userId", message: "이미 사용 중인 아이디예요." });
+    }
     if (nicknameConflict(error)) {
       return res.status(409).json({ field: "nickname", message: "이미 사용 중인 닉네임이에요." });
     }
@@ -311,10 +320,16 @@ async function updateProfile(req, res) {
     const hashedPassword = await bcrypt.hash(password, SALT_ROUNDS);
     const updated = await userModel.updateProfile({
       id,
+      sessionVersion: req.user.sessionVersion,
       password: hashedPassword,
       email,
     });
-    if (!updated) return res.status(403).json({ message: "일반 회원만 이메일과 비밀번호를 변경할 수 있어요." });
+    if (!updated) {
+      if (!(await isCurrentSession({ id, version: req.user.sessionVersion }))) {
+        return res.status(401).json({ message: "다시 로그인해 주세요." });
+      }
+      return res.status(403).json({ message: "일반 회원만 이메일과 비밀번호를 변경할 수 있어요." });
+    }
     return res
       .status(200)
       .json({ message: "회원 정보 수정이 완료되었습니다." });

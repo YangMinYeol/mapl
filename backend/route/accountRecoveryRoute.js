@@ -102,9 +102,11 @@ async function findRecoveryAccount(mode, email, userId) {
 async function sendResetEmail(settings, user, email) {
   const token = randomBytes(32).toString("base64url");
   const digest = digestToken(token);
+  // 회원정보 변경과 같은 순서로 사용자 행을 먼저 잠근 뒤 복구 링크를 발급한다.
   const { rows: inserted } = await db.query(
     `INSERT INTO account_recovery_token (user_id, digest, email, expires_at)
-       VALUES ($1, $2, $3, now() + $4::integer * interval '1 minute')
+       SELECT id, $2, $3, now() + $4::integer * interval '1 minute'
+       FROM users WHERE id = $1 AND lower(btrim(email)) = $3 FOR UPDATE
      ON CONFLICT (user_id) DO UPDATE SET
        digest = EXCLUDED.digest, email = EXCLUDED.email, expires_at = EXCLUDED.expires_at
      WHERE account_recovery_token.expires_at <= EXCLUDED.expires_at - interval '1 minute'
@@ -171,8 +173,12 @@ router.post("/reset", async (req, res, next) => {
     if (!valid.rows.length) return res.status(400).json({ message: invalidLink });
     const passwordHash = await bcrypt.hash(password, 10);
     const { rows } = await db.query(
-      `WITH consumed AS (
-         DELETE FROM account_recovery_token WHERE digest = $1 AND expires_at > now() RETURNING user_id, email
+      `WITH owner AS (
+         SELECT u.id FROM users u JOIN account_recovery_token t ON t.user_id = u.id
+         WHERE t.digest = $1 AND t.expires_at > now() FOR UPDATE OF u
+       ), consumed AS (
+         DELETE FROM account_recovery_token t USING owner
+         WHERE t.user_id = owner.id AND t.digest = $1 AND t.expires_at > now() RETURNING t.user_id, t.email
        )
        UPDATE users u SET password = $2, session_version = session_version + 1, updated_at = now()
        FROM consumed WHERE u.id = consumed.user_id AND lower(btrim(u.email)) = consumed.email

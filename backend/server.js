@@ -16,6 +16,8 @@ const path = require("path");
 
 const app = express();
 const port = 5000;
+// 배포 환경에서 확인한 프록시 주소만 전달 IP를 설정할 수 있다.
+if (process.env.TRUSTED_PROXY_CIDRS) app.set("trust proxy", process.env.TRUSTED_PROXY_CIDRS);
 
 const authOrigins = new Set([
   "http://localhost:5173",
