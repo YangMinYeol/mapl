@@ -29,6 +29,9 @@ function getNicknameError(nickname) {
 }
 
 function issueSession(res, user) {
+  if (user.role === "demo" || user.role === "author") {
+    return res.status(401).json({ message: LOGIN_FAIL_MESSAGE });
+  }
   const claims = { id: user.id, userId: user.userId, version: user.sessionVersion };
   const accessToken = jwt.sign(
     claims,
@@ -55,7 +58,11 @@ function issueSession(res, user) {
 
 // 로그인
 async function login(req, res) {
-  const { userId, password } = req.body;
+  const { userId, password } = req.body ?? {};
+  if (typeof userId !== "string" || !userId || userId.length > 16 ||
+      typeof password !== "string" || !password || Buffer.byteLength(password) > 72) {
+    return res.status(401).json({ message: LOGIN_FAIL_MESSAGE });
+  }
 
   try {
     const result = await userModel.getUserInfo(userId);
@@ -65,12 +72,16 @@ async function login(req, res) {
     }
 
     const user = result[0];
-    const isPasswordValid = await bcrypt.compare(password, user.password);
+    const isPasswordValid = user.password && await bcrypt.compare(password, user.password);
 
     if (!isPasswordValid) {
       return res.status(401).json({ message: LOGIN_FAIL_MESSAGE });
     }
 
+    if (user.role === "demo" && (user.userId === "test1" || user.userId === "test2")) {
+      res.clearCookie("refreshToken", { httpOnly: true, secure: true, sameSite: "None", path: "/" });
+      return res.json({ demoProfile: user.userId });
+    }
     return issueSession(res, user);
   } catch (error) {
     console.error("로그인 오류:", error);

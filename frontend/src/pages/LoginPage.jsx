@@ -6,6 +6,7 @@ import BusyButton from "../components/common/BusyButton";
 import FloatingLabelInput from "../components/common/FloatingLabelInput";
 import Logo from "../components/common/Logo";
 import { discardPlannerDemo } from "../demo/plannerDemo";
+import { publicDemoProfiles, setActiveDemoProfile } from "../demo/publicDemoProfiles";
 import { getAuthDestination } from "../util/authDestination";
 import { useModal } from "../context/ModalContext";
 import { UserContext } from "../context/UserContext";
@@ -87,25 +88,10 @@ export default function LoginPage() {
     }
   }
 
-  // 유효성 검사 함수
-  const validateInputs = (userId, password) => {
-    const regId = /^[a-zA-Z][a-z0-9A-Z]{7,15}$/.test(userId);
-    const regPw = /^(?=.*[a-zA-Z])(?=.*[!@#$%^*+=.-])(?=.*[0-9]).{8,15}$/.test(
-      password
-    );
-    return regId && regPw;
-  };
-
-  // 로그인 처리 함수
   async function handleLogin() {
     if (request.current || startingSocial.current) return;
     if (!userId || !password) {
       openModal("아이디와 비밀번호를 입력해 주세요.");
-      return;
-    }
-
-    if (!validateInputs(userId, password)) {
-      openModal("아이디 또는 비밀번호를 다시 한번 확인해 주세요.");
       return;
     }
 
@@ -125,12 +111,21 @@ export default function LoginPage() {
         body: JSON.stringify({ userId, password }),
       });
 
-      // 로그인 성공 시 UserContext와 localStorage에 저장
       const data = await response.json();
       controller.signal.throwIfAborted();
       if (!response.ok) {
         throw new Error(data.message);
       }
+      if (Object.hasOwn(publicDemoProfiles, data.demoProfile)) {
+        // 공개 시연에는 일반 회원 세션을 저장하지 않는다.
+        localStorage.removeItem("accessToken");
+        localStorage.removeItem("user");
+        setUser(null);
+        setActiveDemoProfile(data.demoProfile);
+        navigate("/demo", { replace: true });
+        return;
+      }
+      setActiveDemoProfile(null);
       discardPlannerDemo();
       setUser(data.user);
       localStorage.setItem("accessToken", data.accessToken);
@@ -192,6 +187,18 @@ export default function LoginPage() {
             Google로 계속하기
           </BusyButton>
         </div>
+        {import.meta.env.VITE_PUBLIC_DEMO_ACCOUNTS === "true" && (
+          <details className="login-demo-accounts">
+            <summary>공개 시연 계정</summary>
+            <p>아이디와 비밀번호는 같아요. 계정을 선택하면 로그인 칸을 채워요.</p>
+            {Object.entries(publicDemoProfiles).map(([id, { nickname }]) => (
+              <button key={id} type="button" className="mapl-button mapl-button-outline"
+                disabled={isSubmitting || isStartingSocial} onClick={() => { setUserId(id); setPassword(id); }}>
+                {nickname} <code>{id}</code>
+              </button>
+            ))}
+          </details>
+        )}
       </section>
     </main>
   );
