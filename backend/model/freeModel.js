@@ -7,6 +7,7 @@ function mapFreeRow(row) {
     id: row.id,
     userId: row.user_id,
     name: row.name,
+    isAdmin: Boolean(row.is_admin),
     title: row.title,
     content: row.content,
     contentFormat: row.content_format,

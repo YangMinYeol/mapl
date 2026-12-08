@@ -9,6 +9,7 @@ import { useModal } from "../../context/ModalContext";
 import { getActionError } from "../../util/error";
 import Dropdown from "../common/Dropdown";
 import BusyButton from "../common/BusyButton";
+import AdminBadge from "../common/AdminBadge";
 import BoardComments from "./BoardComments";
 import BoardPostForm from "./BoardPostForm";
 import BoardTime from "./BoardTime";
@@ -79,7 +80,7 @@ export default function BoardPost({ user, formMode, setFormMode, boardType, onCl
           </div>
           <div className="board-post-meta">
             <div className="board-post-byline">
-              {post.name && <span>{post.name}</span>}
+              {post.name && <span className="inline-flex items-center">{post.isAdmin && <AdminBadge />}<span>{post.name}</span></span>}
               {post.createdAt && <BoardTime value={post.createdAt} exact />}
             </div>
             {!isReport && <span className="board-post-views">

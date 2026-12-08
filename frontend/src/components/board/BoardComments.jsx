@@ -3,6 +3,7 @@ import { faLock } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { addBoardComment, deleteBoardComment, fetchBoardComments, updateBoardComment } from "../../api/boardComments";
 import BusyButton from "../common/BusyButton";
+import AdminBadge from "../common/AdminBadge";
 import { useDelayedBusy } from "../../hooks/useDelayedBusy";
 import { BOARD_TYPE } from "../../constants/board";
 import { useModal } from "../../context/ModalContext";
@@ -178,7 +179,7 @@ export default function BoardComments({ board, post, user, prefetchedComments })
                   <li key={comment.id} className="board-comment">
                     <div className="board-comment-header">
                       <div className="board-comment-byline">
-                        <strong>{comment.name || "사용자"}</strong>
+                        <strong className="inline-flex items-center">{comment.isAdmin && <AdminBadge />}<span>{comment.name || "사용자"}</span></strong>
                         <BoardTime value={comment.createdAt} now={now} />
                         {comment.updatedAt && <span>수정됨</span>}
                         {comment.isPrivate && <span className="board-status board-comment-private-tag">
