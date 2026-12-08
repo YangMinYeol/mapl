@@ -95,8 +95,9 @@
 .board-pin-action[data-pinned="true"], .board-pinned-label { background: var(--mapl-selected); color: var(--mapl-ink); }
 .board-pinned-label { padding: 3px 7px; border-radius: 4px; font-size: 12px; }
 .board-post-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; font-size: 12px; color: var(--mapl-muted); }
-.board-post-byline { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 10px; min-width: 0; overflow-wrap: anywhere; }
+.board-post-byline { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 10px; min-width: 0; overflow-wrap: anywhere; }
 .board-post-byline time { white-space: nowrap; }
+.board-workspace .mapl-admin-badge { margin-inline-end: 2px; }
 .board-post-byline > span:first-child { font-weight: 550; color: var(--mapl-ink); }
 .board-post-views { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .board-post-views svg { width: 12px; margin-inline-end: 2px; color: var(--mapl-muted); }

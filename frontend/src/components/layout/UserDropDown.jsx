@@ -2,8 +2,9 @@ import { faCaretDown } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { startTransition, useEffect, useId, useRef, useState } from "react";
 import { Link, useMatch, useNavigate } from "react-router-dom";
+import AdminBadge from "../common/AdminBadge";
 
-export default function UserDropDown({ user, handleLogout }) {
+export default function UserDropDown({ user, handleLogout, isDemo = false }) {
   const [open, setOpen] = useState(false);
   const menuId = useId();
   const container = useRef(null);
@@ -25,8 +26,8 @@ export default function UserDropDown({ user, handleLogout }) {
   }, [open]);
 
   const menuItems = [
-    { label: "회원정보", to: "/user/profile" },
-    { label: "가계부 카테고리", to: "/user/accountbook/category" },
+    ...(!isDemo ? [{ label: "회원정보", to: "/user/profile" }] : []),
+    { label: "가계부 카테고리", to: isDemo ? "/demo/categories" : "/user/accountbook/category" },
     { label: "로그아웃", to: "/", onClick: handleLogout },
   ];
 
@@ -50,7 +51,10 @@ export default function UserDropDown({ user, handleLogout }) {
           onClick={() => setOpen((previous) => !previous)}
           className="mapl-user-menu-trigger flex max-w-full cursor-pointer items-center gap-1 rounded-md px-2 py-1 hover:bg-mapl-on-ink/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mapl-on-ink"
         >
-          <span className="truncate">{user.nickname ?? "마플 회원"} 님</span>
+          <span className="inline-flex min-w-0 items-center">
+            {user.role === "admin" && <AdminBadge />}
+            <span className="truncate">{user.nickname ?? "마플 회원"} 님</span>
+          </span>
           <FontAwesomeIcon icon={faCaretDown} className="shrink-0" aria-hidden="true" />
         </button>
         {open && (
@@ -80,7 +84,7 @@ export default function UserDropDown({ user, handleLogout }) {
         )}
       </div>
       <Link
-        to={isBoardPage ? "/" : "/board"}
+        to={isBoardPage ? (isDemo ? "/demo" : "/") : (isDemo ? "/board?from=demo" : "/board")}
         className="shrink-0 rounded-md px-2 py-1 hover:bg-mapl-on-ink/10 focus-visible:outline-2 focus-visible:outline-offset-2"
       >
         {isBoardPage ? "달력" : "게시판"}

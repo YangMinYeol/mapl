@@ -5,6 +5,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { updateNoticePin } from "../api/board";
 import { fetchBoardComments } from "../api/boardComments";
 import BoardPost from "../components/board/BoardPost";
+import AdminBadge from "../components/common/AdminBadge";
 import BusyButton from "../components/common/BusyButton";
 import { LoadError } from "../components/common/LoadFeedback";
 import { useDelayedBusy } from "../hooks/useDelayedBusy";
@@ -91,7 +92,7 @@ function PostList({ board, data, onOpen }) {
             {post.images?.length > 0 && <FontAwesomeIcon icon={faImage} size="xs" aria-label="첨부 이미지" className="board-image-icon" />}
           </span>
         </button>
-        {isFree && <><span>{post.name}</span><span>{post.viewCount ?? 0}</span></>}
+        {isFree && <><span><span className="inline-flex max-w-full items-center">{post.isAdmin && <AdminBadge />}<span>{post.name}</span></span></span><span>{post.viewCount ?? 0}</span></>}
         {isReport && <>
           <span>{REPORT_TYPE_MAP[post.type] ?? "—"}</span>
           <span><span className="board-status" data-status={post.status}>{STATUS_LABEL_MAP[post.status] ?? "—"}</span></span>
@@ -316,7 +317,7 @@ export default function BoardPage() {
             <p>{tabs[activeBoard].description}</p>
           </div>
           {!formMode && (isDemoBoard ? !isNotice && (
-            <Tooltip className="board-heading-action" focusable content="게시글을 작성하려면 로그인해 주세요.">
+            <Tooltip className="board-heading-action" focusable content="게시글을 작성하려면 실제 계정으로 로그인해 주세요.">
               <button type="button" className="mapl-button pointer-events-none" disabled>글쓰기</button>
             </Tooltip>
           ) : canWrite && (
@@ -326,6 +327,7 @@ export default function BoardPage() {
         {formMode ? (
           <div className={formMode === POST_FORM_MODE.VIEW ? "board-main-scroll board-detail-scroll" : "board-main-scroll"}>
             <BoardPost key={`${activeBoard}:${selectedPost?.id ?? "new"}`} user={user}
+              isDemo={isDemoBoard}
               formMode={formMode} setFormMode={setFormMode} boardType={activeBoard} post={selectedPost}
               prefetchedComments={openedComments?.board === activeBoard && openedComments.post === selectedPost
                 && openedComments.user === user ? openedComments.request : undefined}

@@ -69,8 +69,6 @@
 
 .mapl-user-menu { box-shadow: 0 6px 18px color-mix(in srgb, var(--mapl-ink) 10%, transparent); }
 .mapl-user-menu a, .mapl-user-menu-trigger { transition: background-color var(--mapl-motion-fast); }
-.mapl-user-menu-trigger svg { transition: transform var(--mapl-motion-fast); }
-.mapl-user-menu-trigger[aria-expanded=true] svg { transform: rotate(180deg); }
 
 .planner-action, .record-actions button {
   display: inline-grid;

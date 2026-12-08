@@ -41,7 +41,8 @@ before(async () => {
     CREATE TABLE free_image (free_id integer REFERENCES free(id) ON DELETE CASCADE, url text CHECK (url NOT LIKE '%reject.png'));
     CREATE TABLE report (id integer PRIMARY KEY, user_id integer REFERENCES users(id), title text, content text, status text DEFAULT 'open');
     CREATE TABLE report_image (report_id integer REFERENCES report(id) ON DELETE CASCADE, url text);
-    CREATE TABLE notice (id integer PRIMARY KEY, user_id integer REFERENCES users(id), is_pinned boolean DEFAULT false);
+    CREATE TABLE notice (id integer PRIMARY KEY, user_id integer REFERENCES users(id), is_pinned boolean DEFAULT false,
+      title text DEFAULT '공지', content text DEFAULT '', created_at timestamptz DEFAULT now(), content_format text DEFAULT 'plain');
     CREATE TABLE notice_image (notice_id integer REFERENCES notice(id) ON DELETE CASCADE, url text);
     INSERT INTO users VALUES (1, '작성자', 'user', '기록하는사람'), (2, '다른 사용자', 'user', '다른회원'),
       (3, '관리자', 'admin', '운영팀'), (4, '제삼자', 'user', '제삼자');
@@ -146,10 +147,13 @@ test("오류 보고 댓글은 제보 작성자와 관리자만 작성하고 비�
   const created = await post(3, true);
   assert.equal(created.status, 201);
   const secret = await created.json();
+  assert.equal(secret.isAdmin, true);
   for (const user of [undefined, 2, 1, 3]) {
     const listed = await (await request("/11/comments", { board, user })).json();
     assert.equal(listed.length, 2);
+    assert.equal(listed[0].isAdmin, false);
     if (![1, 3].includes(user)) assert.deepEqual(listed.at(-1), { hidden: true });
+    else assert.equal(listed.at(-1).isAdmin, true);
   }
   assert.equal((await request(`/11/comments/${secret.id}`, {
     board, method: "PATCH", user: 1, body: { content: "다른 사람의 답변" },
@@ -200,6 +204,8 @@ test("게시글 삭제 권한을 확인하고 허용된 삭제에만 댓글이 �
 });
 
 test("공지 삭제와 오류 보고 상태 변경은 관리자만 할 수 있다", async () => {
+  const notices = await (await request("/", { board: "notice" })).json();
+  assert.equal(notices.posts.find(({ id }) => id === 31).isAdmin, true);
   const removeNotice = (user) => request("/31", { board: "notice", method: "DELETE", user });
   assert.equal((await removeNotice()).status, 401);
   assert.equal((await removeNotice(1)).status, 403);

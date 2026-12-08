@@ -92,6 +92,7 @@ async function findRecoveryAccount(mode, email, userId) {
   const { rows } = await db.query(
     `SELECT u.id, u.user_id, u.email FROM users u
      WHERE lower(btrim(u.email)) = $1 AND ($2::text IS NULL OR u.user_id = $2)
+       AND COALESCE(to_jsonb(u)->>'role', 'user') NOT IN ('demo', 'author')
        AND NOT EXISTS (SELECT 1 FROM social_identity s WHERE s.user_id = u.id)
      LIMIT 2`, [email, mode === "password" ? userId : null]
   );
@@ -175,6 +176,7 @@ router.post("/reset", async (req, res, next) => {
        )
        UPDATE users u SET password = $2, session_version = session_version + 1, updated_at = now()
        FROM consumed WHERE u.id = consumed.user_id AND lower(btrim(u.email)) = consumed.email
+         AND COALESCE(to_jsonb(u)->>'role', 'user') NOT IN ('demo', 'author')
          AND NOT EXISTS (SELECT 1 FROM social_identity s WHERE s.user_id = u.id)
        RETURNING u.id`, [digest, passwordHash]
     );

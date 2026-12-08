@@ -51,6 +51,10 @@
   font-weight: 600;
 }
 .login-join { margin-top: 7px; }
+.login-demo-accounts { margin-top: 14px; font-size: 13px; }
+.login-demo-accounts summary { cursor: pointer; }
+.login-demo-accounts p { margin-block: 8px; color: var(--mapl-muted); }
+.login-demo-accounts button { margin-inline-end: 6px; padding: 4px 8px; }
 .login-recovery {
   display: flex;
   align-items: center;

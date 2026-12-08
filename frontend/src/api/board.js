@@ -1,9 +1,20 @@
 import { BOARD_TYPE } from "../constants/board";
 import { fetchWithAuth } from "./auth";
+import calendarSample from "../assets/landing/calendar-memo-preview.png";
+import memoSample from "../assets/landing/memo.webp";
+import ledgerSample from "../assets/landing/ledger.webp";
+import readingSample from "../assets/landing/window-reading.jpg";
 
 const API_URL = import.meta.env.VITE_API_URL;
+const sampleImages = {
+  "/sample-images/calendar": calendarSample,
+  "/sample-images/memo": memoSample,
+  "/sample-images/ledger": ledgerSample,
+  "/sample-images/window": readingSample,
+};
 
 export function resolveBoardImageUrl(src) {
+  if (Object.hasOwn(sampleImages, src)) return sampleImages[src];
   return src.startsWith("http") ? src : `${API_URL}${src}`;
 }
 

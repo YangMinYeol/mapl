@@ -1,8 +1,11 @@
 import { addMonths, endOfMonth, format, startOfMonth } from "date-fns";
 import { formatDateYYYYMMDD, setDateByPeriod } from "../util/dateUtil";
 import { DEFAULT_COLOR_ID } from "../util/util";
+import { publicDemoProfiles } from "./publicDemoProfiles";
 
-export const demoStorageKey = "mapl:planner-demo:v1";
+const demoStorageKey = "mapl:planner-demo:v1";
+export const getDemoStorageKey = (profile) => profile ? `${demoStorageKey}:${profile}` : demoStorageKey;
+export const DEMO_RESET_EVENT = "mapl:demo-reset";
 const demoUser = { id: "demo" };
 const demoPeriods = ["Day", "Week", "Month", "Year", "Other"]
   .map((name, index) => ({ id: index + 1, name }));
@@ -19,8 +22,9 @@ const demoCategories = [
 
 const getColor = (id) => demoColors.find((color) => color.id === id) ?? demoColors[DEFAULT_COLOR_ID - 1];
 
-export function discardPlannerDemo() {
-  localStorage.removeItem(demoStorageKey);
+export function discardPlannerDemo(profile) {
+  localStorage.removeItem(getDemoStorageKey(profile));
+  window.dispatchEvent(new Event(DEMO_RESET_EVENT));
 }
 
 function memoRecord(input, id, source) {
@@ -85,20 +89,80 @@ function seedDemo(today = new Date()) {
   return { memos, transactions, nextId, seededMonths, categories: demoCategories };
 }
 
-function readDemoStorage() {
-  try { return localStorage.getItem(demoStorageKey); }
+function seedPublicDemo(profile, today = new Date()) {
+  const { memos: phrases, periods, categories: entries } = publicDemoProfiles[profile];
+  const categories = entries.map(([name, type], index) => ({
+    ...demoCategories[index], name, type,
+  }));
+  const memos = [];
+  const transactions = [];
+  const seededMonths = [];
+  const todayDate = formatDateYYYYMMDD(today);
+  let nextId = 1;
+
+  function addMemo(content, periodId, date, colorId, sampleMonth, completed = false) {
+    memos.push(memoRecord({
+      content, periodId, ...setDateByPeriod(demoPeriods[periodId - 1], date),
+      colorId, completed, sampleMonth, createdAt: date,
+    }, nextId++, "sample"));
+  }
+
+  function addTransaction(index, date, variant) {
+    const [, type, labels, amount] = entries[index];
+    if (date > todayDate) return;
+    transactions.push(ledgerRecord({
+      type, categoryId: categories[index].id, content: labels[variant % labels.length],
+      amount: type === "income" ? amount : amount + (variant % 5) * 1300,
+      occurredAt: date, hasTime: false,
+    }, nextId++, "sample", categories));
+  }
+
+  for (let offset = -5; offset <= 0; offset++) {
+    const date = addMonths(startOfMonth(today), offset);
+    const month = formatDateYYYYMMDD(date).slice(0, 7);
+    const dayOfMonth = (value) => `${month}-${String(value).padStart(2, "0")}`;
+    seededMonths.push(month);
+    for (let day = 1; day <= endOfMonth(date).getDate(); day++) {
+      if (day % 7 === 2 || day % 7 === 6) continue;
+      const variant = day + (offset + 5) * 7;
+      const dayDate = dayOfMonth(day);
+      addMemo(phrases[variant % phrases.length], 1, dayDate, variant % demoColors.length + 1, month, day % 3 === 0);
+      addTransaction(variant % 5, dayDate, variant);
+      if (day % 3 === 1) {
+        addMemo(phrases[(variant + 11) % phrases.length], 1, dayDate, (variant + 4) % demoColors.length + 1, month);
+        addTransaction((variant + 2) % 5, dayDate, variant + 1);
+      }
+    }
+    [1, 8, 15, 22].forEach((day, index) => addMemo(
+      index === 0 ? periods[0] : phrases[(index * 5 + offset + 5) % phrases.length],
+      2, dayOfMonth(day), index + 2, month
+    ));
+    addMemo(periods[1], 3, dayOfMonth(1), 4, month);
+    [1, 12, 24].forEach((day, index) => addTransaction(index + 5, dayOfMonth(day), index));
+  }
+  if (!memos.some(({ periodId, startDate }) => periodId === 1 && startDate === todayDate)) {
+    addMemo(phrases[0], 1, todayDate, 2, todayDate.slice(0, 7));
+  }
+  addMemo(periods[2], 4, todayDate, 5);
+  addMemo(periods[3], 5, todayDate, 6);
+  return { memos, transactions, nextId, seededMonths, categories };
+}
+
+function readDemoStorage(profile) {
+  try { return localStorage.getItem(getDemoStorageKey(profile)); }
   catch { return undefined; }
 }
 
-export function loadPlannerDemo(raw = readDemoStorage()) {
-  const seed = seedDemo();
+export function loadPlannerDemo(raw, profile = null) {
+  const seed = profile ? seedPublicDemo(profile) : seedDemo();
+  if (raw === undefined) raw = readDemoStorage(profile);
   try {
     const data = raw ? JSON.parse(raw) : null;
     if (Array.isArray(data?.memos) && Array.isArray(data.transactions) && Number.isSafeInteger(data.nextId)) {
       const existingMonths = data.seededMonths ?? [data.transactions.find((record) => record.source === "sample")?.occurredAt.slice(0, 7) ?? formatDateYYYYMMDD(new Date()).slice(0, 7)];
       const missingMonths = new Set(seed.seededMonths.filter((month) => !existingMonths.includes(month)));
       let nextId = data.nextId;
-      const memos = seed.memos.filter((record) => record.periodId === 1 && missingMonths.has(record.startDate.slice(0, 7)))
+      const memos = seed.memos.filter((record) => missingMonths.has(record.sampleMonth ?? (record.periodId === 1 ? record.startDate.slice(0, 7) : null)))
         .map((record) => memoRecord(record, nextId++, "sample"));
       const categories = data.categories ?? demoCategories;
       const transactions = seed.transactions.filter((record) => missingMonths.has(record.occurredAt.slice(0, 7)))
@@ -132,15 +196,15 @@ function filterDemoTransactions(records, start, end) {
   });
 }
 
-export function createPlannerDemo(initial, onChange) {
+export function createPlannerDemo(initial, onChange, profile = null) {
   let data = initial;
-  let storedSnapshot = readDemoStorage();
+  let storedSnapshot = readDemoStorage(profile);
 
   function syncStorage() {
-    const latest = readDemoStorage();
+    const latest = readDemoStorage(profile);
     if (latest === storedSnapshot) return false;
     storedSnapshot = latest;
-    data = loadPlannerDemo(latest);
+    data = loadPlannerDemo(latest, profile);
     onChange(data, { external: true });
     return true;
   }
@@ -149,7 +213,7 @@ export function createPlannerDemo(initial, onChange) {
     if (syncStorage()) throw new Error("다른 탭에서 체험 기록이 바뀌었어요. 최신 기록을 확인해 주세요.");
     const snapshot = JSON.stringify(next);
     try {
-      localStorage.setItem(demoStorageKey, snapshot);
+      localStorage.setItem(getDemoStorageKey(profile), snapshot);
     } catch {
       throw new Error("브라우저에 체험 기록을 저장하지 못했어요. 저장 공간이나 브라우저 설정을 확인해 주세요.");
     }
@@ -250,6 +314,6 @@ export function createPlannerDemo(initial, onChange) {
   return {
     memoApi, ledgerApi, categoryApi, demoUser, demoPeriods,
     syncStorage,
-    reset: () => save(seedDemo()),
+    reset: () => save(profile ? seedPublicDemo(profile) : seedDemo()),
   };
 }
