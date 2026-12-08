@@ -51,7 +51,7 @@ function CommentForm({ value, onChange, onSubmit, onCancel, busy, submitting, un
 
 const EMPTY_DRAFT = { content: "", isPrivate: false };
 
-export default function BoardComments({ board, post, user, prefetchedComments }) {
+export default function BoardComments({ board, post, user, prefetchedComments, isDemo }) {
   const now = useBoardClock();
   const postId = post.id;
   const userId = user?.id;
@@ -203,7 +203,7 @@ export default function BoardComments({ board, post, user, prefetchedComments })
             </ul>
           ) : <p className="board-comments-message">아직 댓글이 없어요.</p>}
           {canWrite ? <CommentForm value={draft} onChange={setDraft} onSubmit={addComment} busy={busy} submitting={actionPending === "add"} isReport={isReport} />
-            : <p className="board-comments-message">{isReport ? "제보 작성자와 관리자만 댓글을 남길 수 있어요." : "로그인하면 댓글을 남길 수 있어요."}</p>}
+            : <p className="board-comments-message">{isDemo ? "댓글을 남기려면 실제 계정으로 로그인해 주세요." : isReport ? "제보 작성자와 관리자만 댓글을 남길 수 있어요." : "로그인하면 댓글을 남길 수 있어요."}</p>}
         </>
       )}
     </section>

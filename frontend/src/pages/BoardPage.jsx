@@ -317,7 +317,7 @@ export default function BoardPage() {
             <p>{tabs[activeBoard].description}</p>
           </div>
           {!formMode && (isDemoBoard ? !isNotice && (
-            <Tooltip className="board-heading-action" focusable content="게시글을 작성하려면 로그인해 주세요.">
+            <Tooltip className="board-heading-action" focusable content="게시글을 작성하려면 실제 계정으로 로그인해 주세요.">
               <button type="button" className="mapl-button pointer-events-none" disabled>글쓰기</button>
             </Tooltip>
           ) : canWrite && (
@@ -327,6 +327,7 @@ export default function BoardPage() {
         {formMode ? (
           <div className={formMode === POST_FORM_MODE.VIEW ? "board-main-scroll board-detail-scroll" : "board-main-scroll"}>
             <BoardPost key={`${activeBoard}:${selectedPost?.id ?? "new"}`} user={user}
+              isDemo={isDemoBoard}
               formMode={formMode} setFormMode={setFormMode} boardType={activeBoard} post={selectedPost}
               prefetchedComments={openedComments?.board === activeBoard && openedComments.post === selectedPost
                 && openedComments.user === user ? openedComments.request : undefined}

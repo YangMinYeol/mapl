@@ -64,7 +64,8 @@ function AppContent({ expired }) {
   }, [userId, isDemo, fetchCategories, resetCategories, updateAsset, resetAsset]);
 
   const showLanding = !user && Boolean(matchPath("/", pathname));
-  const showPlanner = Boolean(user && matchPath("/", pathname));
+  const showDemoPlanner = Boolean(matchPath("/demo", pathname));
+  const showPlanner = showDemoPlanner || Boolean(user && matchPath("/", pathname));
   const showBoard = Boolean(matchPath("/board", pathname));
   const showWorkspace = showBoard || Boolean(user && matchPath("/user/accountbook/category", pathname));
   const isAuthPage = authPagePaths.some((path) => matchPath(path, pathname));
@@ -73,7 +74,7 @@ function AppContent({ expired }) {
     <div className="flex flex-col app-container" data-planner-route={showPlanner || undefined}
       data-workspace-route={showWorkspace || undefined} data-board-route={showBoard || undefined}
       inert={expired ? "" : undefined}>
-      {!isAuthPage && !demoPage && <Header isLanding={showLanding} isDemo={demoBoard} />}
+      {!isAuthPage && (!demoPage || showDemoPlanner) && <Header isLanding={showLanding} isDemo={demoBoard || showDemoPlanner} />}
       <div className="flex-1 content">
         <RetryBoundary key={pathname} message="화면을 불러오지 못했어요.">
         <Suspense fallback={<DelayedFallback className={isAuthPage ? "auth-route-wait" : "route-wait"}><Loading placement="inline" showLabel={false} /></DelayedFallback>}>

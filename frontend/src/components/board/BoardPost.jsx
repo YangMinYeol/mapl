@@ -21,7 +21,7 @@ function BoardImage({ src, alt }) {
   return <img className="board-inline-image" src={src} alt={alt} loading="lazy" onError={() => setFailed(true)} />;
 }
 
-export default function BoardPost({ user, formMode, setFormMode, boardType, onClose, detailAction, viewCount, post, onChangePost, onSavingChange, prefetchedComments }) {
+export default function BoardPost({ user, formMode, setFormMode, boardType, onClose, detailAction, viewCount, post, onChangePost, onSavingChange, prefetchedComments, isDemo }) {
   const { openConfirm, notify } = useModal();
   const [currentStatus, setCurrentStatus] = useState(post?.status);
   const [nextStatus, setNextStatus] = useState(post?.status);
@@ -112,7 +112,7 @@ export default function BoardPost({ user, formMode, setFormMode, boardType, onCl
         </div>
       </article>
       {(isReport || boardType === BOARD_TYPE.FREE) &&
-        <BoardComments key={`${user?.id ?? "guest"}:${user?.role ?? ""}`} board={boardType} post={post} user={user} prefetchedComments={prefetchedComments} />}
+        <BoardComments key={`${user?.id ?? "guest"}:${user?.role ?? ""}`} board={boardType} post={post} user={user} prefetchedComments={prefetchedComments} isDemo={isDemo} />}
       <footer className="board-post-actions">
         <button type="button" className="mapl-button mapl-button-outline" onClick={onClose}>목록</button>
         {isWriter && <button type="button" className="mapl-button" onClick={() => setFormMode(POST_FORM_MODE.EDIT)}>편집</button>}

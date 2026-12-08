@@ -42,11 +42,11 @@ function AssetSummary({ userId, asset, status, onRetry }) {
   );
 }
 
-export default function UserSidebar({ selectedItem, demoAsset }) {
+export default function UserSidebar({ selectedItem, demoAsset, demoIdentity }) {
   const { user } = useContext(UserContext);
   const { asset, status, updateAsset } = usePlannerAsset();
   const navigate = useNavigate();
-  const identity = demoAsset ? { id: "demo", name: "체험 사용자" } : user;
+  const identity = demoAsset ? demoIdentity ?? { id: "demo", name: "체험 사용자" } : user;
 
   return (
     <aside className="account-surface min-w-0 h-fit">
@@ -80,7 +80,7 @@ export default function UserSidebar({ selectedItem, demoAsset }) {
                   </button>
                 );
                 return isDemoDisabled ? (
-                  <div key={item.key} title="체험 모드에서는 회원정보를 열 수 없어요." className="[&>button]:pointer-events-none">
+                  <div key={item.key} title="회원정보를 보려면 실제 계정으로 로그인해 주세요." className="[&>button]:pointer-events-none">
                     {button}
                   </div>
                 ) : button;

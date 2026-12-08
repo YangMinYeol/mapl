@@ -39,7 +39,7 @@ export default function SubMemoHeader({
           </button>
         )}
         {!isBucketList && !handleAddMemo && (
-          <Tooltip content="메모를 가져오려면 로그인해 주세요.">
+          <Tooltip content="메모를 가져오려면 실제 계정으로 로그인해 주세요.">
             <button type="button" className="planner-import-help" aria-label="메모 가져오기 안내">?</button>
           </Tooltip>
         )}
