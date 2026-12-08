@@ -125,6 +125,7 @@ export default function MainPage() {
           }} />
         ) : periodsPending ? <DashboardPlaceholder visible={showPeriodsLoading} /> : (
           <Dashboard
+            applyDetachedMemos={memo.applyDetachedMemos}
             activeTab={activeTab}
             dashboardDatas={dashboardDatas}
             loadDashboardDatas={loadDashboardDatas}

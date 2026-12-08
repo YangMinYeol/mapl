@@ -11,7 +11,7 @@ const {
 // DB memo row → 프론트용 메모 객체로 매핑
 function mapMemoRow(row) {
   return {
-    id: row.id,
+    id: Number(row.id),
     userId: row.user_id,
     content: row.content,
     startDate: row.start_date,
@@ -21,7 +21,7 @@ function mapMemoRow(row) {
     allday: row.allday,
     completed: row.completed,
     periodId: row.period_id,
-    link: row.link,
+    link: row.link == null ? null : Number(row.link),
     isLinked: row.is_linked,
     colorId: row.color_id,
     createdAt: row.created_at,
@@ -68,38 +68,70 @@ async function getCalendarMemos(userId, currentDate) {
   return result.rows.map(mapMemoRow);
 }
 
-// 메모 추가
-async function addMemo(memos, userId) {
+function conflict() {
+  return Object.assign(new Error("메모 연결 상태가 바뀌었거나 올바르지 않아요. 목록을 새로고침해 주세요."), { status: 409 });
+}
+
+function memoId(value) {
+  if ((typeof value === "number" || typeof value === "string" && /^\d+$/.test(value)) &&
+      Number.isInteger(Number(value)) && Number(value) > 0 && Number(value) <= 2147483647) return Number(value);
+  throw Object.assign(new Error("메모 번호가 올바르지 않아요."), { status: 400 });
+}
+
+async function withMemoTransaction(userId, action) {
   const client = await db.connect();
   try {
     await client.query("BEGIN");
-
-    const insertedMemos = [];
-
-    for (const memo of memos) {
-      // 1. 메모 추가
-      const memoId = await insertMemo(client, { ...memo, userId });
-
-      if (memo.isLinked) {
-        // 2. 메모 링크 값 업데이트
-        const updatedMemo = await updateMemoLink(client, memoId, memo.link);
-        insertedMemos.push(updatedMemo);
-        // 3. 부모 메모 링크여부 업데이트
-        await markParentAsLinked(client, memo.link, userId);
-      } else {
-        const updatedMemo = await updateMemoLink(client, memoId, memoId);
-        insertedMemos.push(updatedMemo);
-      }
-    }
-
+    // 같은 계정의 메모 변경은 연결 상태를 읽기 전에 이 잠금을 먼저 잡는다.
+    await client.query("SELECT id FROM users WHERE id = $1 FOR UPDATE", [userId]);
+    const result = await action(client);
     await client.query("COMMIT");
-    return insertedMemos;
+    return result;
   } catch (error) {
     await client.query("ROLLBACK");
-    throw new Error("메모 추가 실패: " + error.message);
+    throw error;
   } finally {
     client.release();
   }
+}
+
+async function findOwnedMemo(client, userId, id) {
+  const { rows: [memo] } = await client.query(
+    "SELECT id, link, is_linked, content, completed FROM memo WHERE user_id = $1 AND id = $2",
+    [userId, id]
+  );
+  if (!memo) throw Object.assign(new Error("메모를 찾을 수 없어요."), { status: 404 });
+  return { ...memo, id: Number(memo.id), link: memo.link == null ? null : Number(memo.link) };
+}
+
+const isIndependent = (memo) => !memo.is_linked && (memo.link == null || memo.link === memo.id);
+
+// 메모 추가
+async function addMemo(memos, userId) {
+  return withMemoTransaction(userId, async (client) => {
+    const insertedMemos = [];
+
+    for (const memo of memos) {
+      if (memo.isLinked) {
+        const source = await findOwnedMemo(client, userId, memoId(memo.sourceMemoId));
+        let rootId = source.id;
+        if (source.is_linked) {
+          await requireGroupMember(client, userId, source, source.link);
+          rootId = source.link;
+        } else if (!isIndependent(source)) {
+          throw conflict();
+        }
+        const id = await insertMemo(client, { ...memo, userId, content: source.content }, rootId, Boolean(source.completed));
+        insertedMemos.push(id);
+        await client.query("UPDATE memo SET link = id, is_linked = true WHERE id = $1 AND user_id = $2", [rootId, userId]);
+      } else {
+        insertedMemos.push(await insertMemo(client, { ...memo, userId }));
+      }
+    }
+
+    const { rows } = await client.query("SELECT * FROM memo WHERE id = ANY($1::int[]) ORDER BY id", [insertedMemos]);
+    return rows;
+  });
 }
 
 // 메모 추가
@@ -112,12 +144,11 @@ async function insertMemo(client, {
   endTime = null,
   allDay = true,
   periodId,
-  isLinked,
   colorId = 5,
-}) {
+}, linkId = null, completed = false) {
   const query = `
-    INSERT INTO memo (user_id, content, start_date, end_date, start_time, end_time, allday, period_id, color_id, is_linked, link)
-    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NULL)
+    INSERT INTO memo (user_id, content, start_date, end_date, start_time, end_time, allday, period_id, color_id, is_linked, link, completed)
+    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
     RETURNING id;
   `;
   const result = await client.query(query, [
@@ -130,78 +161,84 @@ async function insertMemo(client, {
     allDay,
     periodId,
     colorId,
-    isLinked,
+    linkId !== null,
+    linkId,
+    completed,
   ]);
-  return result.rows[0].id;
+  const id = result.rows[0].id;
+  if (linkId === null) await client.query("UPDATE memo SET link = id WHERE id = $1", [id]);
+  return id;
 }
 
-// 메모 링크 업데이트
-async function updateMemoLink(client, memoId, linkId) {
-  const query = `
-    UPDATE memo SET link = $1 WHERE id = $2 RETURNING *;
-  `;
-  const result = await client.query(query, [linkId, memoId]);
-  return result.rows[0];
-}
-
-// 부모 메모 링크여부 업데이트
-async function markParentAsLinked(client, parentId, userId) {
-  const parent = await client.query(
-    "UPDATE memo SET is_linked = true WHERE id = $1 AND user_id = $2 RETURNING id",
-    [parentId, userId]
+async function requireGroupMember(client, userId, memo, linkId) {
+  if (linkId == null || !memo.is_linked || memo.link !== linkId) throw conflict();
+  const { rows } = await client.query(
+    "SELECT id FROM memo WHERE user_id = $1 AND link = $2 AND is_linked ORDER BY id",
+    [userId, linkId]
   );
-  if (!parent.rowCount) throw new Error("연결할 메모를 찾을 수 없습니다.");
+  const ids = rows.map(({ id }) => Number(id));
+  if (ids.length < 2 || !ids.includes(linkId)) throw conflict();
+  return ids;
 }
 
 // 메모 수정
 async function updateMemo(memo, userId) {
   const { id, content, startDate, endDate, startTime, endTime, allDay, colorId } = memo;
-  const client = await db.connect();
-  try {
-    await client.query("BEGIN");
-    const result = await client.query(
+  return withMemoTransaction(userId, async (client) => {
+    const current = await findOwnedMemo(client, userId, memoId(id));
+    if (Object.hasOwn(memo, "expectedLinkId")) {
+      const expected = memo.expectedLinkId;
+      const matches = expected === null ? isIndependent(current) : current.is_linked && current.link === memoId(expected);
+      if (!matches) throw conflict();
+    }
+    if (current.is_linked) await requireGroupMember(client, userId, current, current.link);
+    await client.query(
       `UPDATE memo SET content = $1, start_date = $2, end_date = $3, start_time = $4,
-        end_time = $5, allday = $6, color_id = $7 WHERE id = $8 AND user_id = $9
-        RETURNING link, is_linked`,
+        end_time = $5, allday = $6, color_id = $7 WHERE id = $8 AND user_id = $9`,
       [content, startDate, endDate, startTime, endTime, allDay, colorId, id, userId]
     );
-    const updated = result.rows[0];
-    if (!updated) throw new Error("수정할 메모를 찾을 수 없습니다.");
-    if (updated.is_linked) {
-      await client.query("UPDATE memo SET content = $1 WHERE link = $2 AND user_id = $3",
-        [content, updated.link, userId]);
+    if (current.is_linked) {
+      await client.query("UPDATE memo SET content = $1 WHERE link = $2 AND user_id = $3 AND is_linked AND id <> $4",
+        [content, current.link, userId, current.id]);
     }
-    await client.query("COMMIT");
-  } catch (error) {
-    await client.query("ROLLBACK");
-    throw error;
-  } finally {
-    client.release();
-  }
+  });
 }
 
 // 메모 삭제
-async function deleteMemo(memoId, userId) {
-  const query = `DELETE FROM memo WHERE id = $1 AND user_id = $2`;
-  return db.query(query, [memoId, userId]);
+async function deleteMemo(id, userId) {
+  return changeIndependentMemo(id, userId, "DELETE FROM memo WHERE id = $1 AND user_id = $2");
 }
 
 // 링크 메모 일괄 삭제
-async function deleteLinkedMemos(linkId, userId) {
-  const query = `DELETE FROM memo WHERE link = $1 AND user_id = $2`;
-  return db.query(query, [linkId, userId]);
+async function deleteLinkedMemos(linkId, id, userId) {
+  return withMemoTransaction(userId, async (client) => {
+    const target = await findOwnedMemo(client, userId, memoId(id));
+    const ids = await requireGroupMember(client, userId, target, memoId(linkId));
+    await client.query("DELETE FROM memo WHERE user_id = $1 AND id = ANY($2::int[])", [userId, ids]);
+  });
 }
 
 // 메모 상태 변경
-async function toggleMemoCompletion(memoId, userId) {
-  const query = `UPDATE memo SET completed = NOT completed WHERE id = $1 AND user_id = $2`;
-  return db.query(query, [memoId, userId]);
+async function toggleMemoCompletion(id, userId) {
+  return changeIndependentMemo(id, userId, "UPDATE memo SET completed = NOT completed WHERE id = $1 AND user_id = $2");
+}
+
+function changeIndependentMemo(id, userId, query) {
+  return withMemoTransaction(userId, async (client) => {
+    const target = await findOwnedMemo(client, userId, memoId(id));
+    if (!isIndependent(target)) throw conflict();
+    return client.query(query, [target.id, userId]);
+  });
 }
 
 // 링크 메모 상태 일괄 변경
-async function toggleLinkedMemosCompletion(linkId, userId) {
-  const query = `UPDATE memo SET completed = NOT completed WHERE link = $1 AND user_id = $2`;
-  return db.query(query, [linkId, userId]);
+async function setLinkedMemosCompletion(linkId, id, completed, userId) {
+  if (typeof completed !== "boolean") throw Object.assign(new Error("완료 상태가 올바르지 않아요."), { status: 400 });
+  return withMemoTransaction(userId, async (client) => {
+    const target = await findOwnedMemo(client, userId, memoId(id));
+    const ids = await requireGroupMember(client, userId, target, memoId(linkId));
+    await client.query("UPDATE memo SET completed = $3 WHERE user_id = $1 AND id = ANY($2::int[])", [userId, ids, completed]);
+  });
 }
 
 // 메모 미루기
@@ -222,40 +259,38 @@ async function getLinkedMemos(linkId, userId) {
       color.hex AS color_hex,
       period_type.name AS period_name
     FROM memo 
-    JOIN color 
+    LEFT JOIN color
     ON memo.color_id = color.id
-    JOIN period_type
+    LEFT JOIN period_type
     ON memo.period_id = period_type.id
-    WHERE link = $1 AND memo.user_id = $2;
+    WHERE link = $1 AND memo.user_id = $2 AND memo.is_linked;
   `;
-  const result = await db.query(query, [linkId, userId]);
+  const result = await db.query(query, [memoId(linkId), userId]);
   return result.rows.map(mapMemoRow);
 }
 
 // 링크되어있는 메모 링크 해제
-async function unlinkMemo(memoId, linkId, userId) {
-  const client = await db.connect();
-  try {
-    await client.query("BEGIN");
-    const group = await client.query(
-      "SELECT id FROM memo WHERE user_id = $1 AND link = $2 AND is_linked ORDER BY id FOR UPDATE",
-      [userId, linkId]
-    );
-    const ids = group.rows.map((row) => row.id);
-    const target = ids.find((id) => String(id) === String(memoId));
-    if (target != null && ids.length >= 2) {
-      await client.query(
-        "UPDATE memo SET link = id, is_linked = false WHERE user_id = $1 AND id = ANY($2::int[])",
-        [userId, ids.length === 2 ? ids : [target]]
+async function unlinkMemo(id, linkId, userId) {
+  const expectedGroup = memoId(linkId);
+  return withMemoTransaction(userId, async (client) => {
+    const target = await findOwnedMemo(client, userId, memoId(id));
+    if (target.id === expectedGroup || target.id === target.link && target.is_linked) throw conflict();
+    if (isIndependent(target)) {
+      const { rows } = await client.query(
+        "SELECT id FROM memo WHERE user_id = $1 AND id = $2 AND NOT is_linked AND link = $3",
+        [userId, expectedGroup, expectedGroup]
       );
+      return { status: "already_unlinked", detachedIds: [target.id, ...rows.map(({ id }) => Number(id))] };
     }
-    await client.query("COMMIT");
-  } catch (error) {
-    await client.query("ROLLBACK");
-    throw error;
-  } finally {
-    client.release();
-  }
+
+    const ids = await requireGroupMember(client, userId, target, expectedGroup);
+    const detachedIds = ids.length === 2 ? ids : [target.id];
+    await client.query(
+      "UPDATE memo SET link = id, is_linked = false WHERE user_id = $1 AND id = ANY($2::int[])",
+      [userId, detachedIds]
+    );
+    return { status: "unlinked", detachedIds };
+  });
 }
 
 module.exports = {
@@ -266,7 +301,7 @@ module.exports = {
   deleteMemo,
   deleteLinkedMemos,
   toggleMemoCompletion,
-  toggleLinkedMemosCompletion,
+  setLinkedMemosCompletion,
   postponeMemo,
   getLinkedMemos,
   unlinkMemo,

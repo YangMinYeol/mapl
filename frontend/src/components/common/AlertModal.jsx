@@ -1,7 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useModal } from "../../context/ModalContext";
-import { useErrorHandler } from "../../hooks/useErrorHandler";
-import { LoginExpiredError } from "../../util/error";
+import { getActionError } from "../../util/error";
 import ModalLayout from "./modal/ModalLayout";
 import BusyButton from "./BusyButton";
 
@@ -16,33 +15,34 @@ export default function AlertModal() {
     onNo,
     confirmLabels,
     version,
+    notify,
   } = useModal();
 
-  const handleError = useErrorHandler();
   const isConfirm = modalType === "confirm";
   const showChoices = isConfirm && confirmLabels;
   const waitsForAction = Boolean(showChoices && confirmLabels.pending);
   const isDanger = showChoices && (confirmLabels.danger || (waitsForAction && !confirmLabels.no && confirmLabels.yes === "삭제"));
   const [job, setJob] = useState(null);
-  const [failure, setFailure] = useState("");
   const running = useRef(null);
   const modalVersion = version.current;
   const pending = job?.version === modalVersion;
-  useEffect(() => { setFailure(""); }, [modalOpen, modalVersion]);
+  function showFailure(error) {
+    const message = getActionError(error, "처리하지 못했어요. 다시 시도해 주세요.");
+    if (message) notify(message, "error");
+  }
+
   async function confirm(callback, choice) {
     if (running.current?.version === modalVersion) return;
     if (waitsForAction && callback) {
       const current = { version: modalVersion, choice };
       running.current = current;
       setJob(current);
-      setFailure("");
       try {
         await callback();
         if (version.current === current.version) closeModal();
       } catch (error) {
-        if (version.current === current.version && !(error instanceof LoginExpiredError) && error?.name !== "AbortError") {
-          if (confirmLabels.onError) confirmLabels.onError(error);
-          else setFailure(error.message || "처리하지 못했어요. 다시 시도해 주세요.");
+        if (version.current === current.version) {
+          (confirmLabels.onError ?? showFailure)(error);
         }
       } finally {
         if (running.current === current) running.current = null;
@@ -54,7 +54,7 @@ export default function AlertModal() {
     try {
       await callback?.();
     } catch (error) {
-      handleError(error);
+      showFailure(error);
     }
   }
 
@@ -80,7 +80,6 @@ export default function AlertModal() {
         <div className="planner-notice-message">
           <p>{modalMessage}</p>
           {subMessage && <p className="planner-notice-description">{subMessage}</p>}
-          {failure && <p className="record-error" role="alert">{failure}</p>}
         </div>
       }
       footer={<div className="record-actions planner-notice-actions">

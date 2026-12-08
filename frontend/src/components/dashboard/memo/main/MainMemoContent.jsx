@@ -40,7 +40,7 @@ export default function MainMemoContent({
   const { openConfirm, notify } = useModal();
   const user = usePlannerUser();
   const { memoApi } = usePlannerData();
-  const { addMemo, deleteLinkedMemos, deleteMemo, postponeMemo, toggleLinkedMemosCompletion, toggleMemoCompletion } = memoApi;
+  const { addMemo, deleteLinkedMemos, deleteMemo, postponeMemo, setLinkedMemosCompletion, toggleMemoCompletion } = memoApi;
   const [isMemoModalOpen, setIsMemoModalOpen] = useState(false);
   const refresh = useRefreshAfterChange();
   const rowJobs = useRef(new Map());
@@ -126,7 +126,7 @@ export default function MainMemoContent({
       memo.isLinked ? "연결된 메모를 모두 삭제할까요?" : "메모를 삭제할까요?",
       "삭제한 메모는 되돌릴 수 없어요.",
       async () => {
-        if (memo.isLinked) await deleteLinkedMemos(memo.link);
+        if (memo.isLinked) await deleteLinkedMemos(memo.link, memo.id);
         else await deleteMemo(memo.id);
         void refresh("메모를 삭제했어요. 목록을 갱신하지 못했어요.", loadDashboardDatas, loadCalendarDatas);
       },
@@ -165,7 +165,7 @@ export default function MainMemoContent({
         openConfirm(
           LINKED_MEMO.TITLE,
           memo.completed ? "연결된 메모의 완료를 취소할까요?" : "연결된 메모를 모두 완료할까요?",
-          () => toggle(() => toggleLinkedMemosCompletion(memo.link)),
+          () => toggle(() => setLinkedMemosCompletion(memo.link, memo.id, !memo.completed)),
           undefined,
           { yes: "확인", pending: true, onError: showFailure }
         );

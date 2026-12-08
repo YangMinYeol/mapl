@@ -1,5 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
+import { useModal } from "../../context/ModalContext";
 import { usePlannerData, usePlannerUser } from "../../context/PlannerDataContext";
+import { faLink } from "@fortawesome/free-solid-svg-icons";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { getActionError } from "../../util/error";
 import { useRefreshAfterChange } from "../../hooks/useRefreshAfterChange";
 import { useMemoModalForm } from "../../hooks/useMemoModalForm";
@@ -45,25 +48,24 @@ export default function MemoModal({
     setSelectedColorId,
   } = useMemoModalForm({ mode, memo, selectedDate, isOpen, selectedPeriod });
 
-  const [saveError, setSaveError] = useState("");
+  const { notify } = useModal();
   const refresh = useRefreshAfterChange();
   const user = usePlannerUser();
   const { memoApi: { addMemo, deleteMemo, deleteLinkedMemos, updateMemo } } = usePlannerData();
   const [pending, setPending] = useState(null);
   const mutationPending = useRef(false);
-  useEffect(() => { if (!isOpen) setSaveError(""); }, [isOpen]);
 
   async function mutate(action, request) {
     if (mutationPending.current) return;
     mutationPending.current = true;
     setPending(action);
-    setSaveError("");
     try {
       await request();
       await reloadAndClose();
     } catch (error) {
       if (action === "delete") throw error;
-      setSaveError(getActionError(error, "메모를 저장하지 못했어요."));
+      const message = getActionError(error, "메모를 저장하지 못했어요. 다시 시도해 주세요.");
+      if (message) notify(message, "error");
     } finally {
       mutationPending.current = false;
       setPending(null);
@@ -113,8 +115,7 @@ export default function MemoModal({
         startTime: allDay ? null : startTime,
         endTime: allDay ? null : endTime,
         allDay,
-        isLinked: memo.isLinked,
-        link: memo.link,
+        expectedLinkId: memo.isLinked ? memo.link : null,
         colorId: selectedColorId,
       });
     });
@@ -123,7 +124,7 @@ export default function MemoModal({
   // 메모 삭제
   async function removeMemo() {
     return mutate("delete", async () => {
-      if (memo.isLinked) await deleteLinkedMemos(memo.link);
+      if (memo.isLinked) await deleteLinkedMemos(memo.link, memo.id);
       else await deleteMemo(memo.id);
     });
   }
@@ -167,14 +168,14 @@ export default function MemoModal({
 
   return (
     <ModalLayout
-      title="메모"
+      title={isEdit && memo?.isLinked ? <>메모<span className="sr-only"> (연결된 메모)</span></> : "메모"}
+      headingIcon={isEdit && memo?.isLinked ? <FontAwesomeIcon icon={faLink} /> : undefined}
       isOpen={isOpen}
       onClose={onClose}
       isLoading={Boolean(pending)}
       loadingInFooter
       content={
         <div className="record-fields">
-          {saveError && <p className="record-error" role="alert">{saveError}</p>}
           {selectedPeriod.name !== "Other" && (
             <section className="record-schedule" aria-label="일정">
               <div className="record-field-heading">

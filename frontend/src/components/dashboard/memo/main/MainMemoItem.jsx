@@ -46,8 +46,9 @@ export default function MainMemoItem({
         {memo.isLinked && (
           <IconButton
             icon={faLink}
+            tone="link"
             onClick={() => openLinkModal(memo)}
-            title="링크"
+            title="연결된 메모 보기"
           />
         )}
         {canPostponeMemo(memo, selectedPeriod.name) && (

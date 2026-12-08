@@ -42,6 +42,12 @@ export function usePlannerList(query) {
   }, [query, reload]);
 
   const matchesQuery = Boolean(result && result.query === query);
+  const updateItems = useCallback((update) => {
+    const request = current.current;
+    setResult((previous) => previous && previous.query === request
+      ? { ...previous, items: update(previous.items) }
+      : previous);
+  }, []);
   return [
     matchesQuery ? result.items : [],
     reload,
@@ -50,5 +56,6 @@ export function usePlannerList(query) {
       error: Boolean(matchesQuery && result?.error),
       ready: Boolean(matchesQuery && result?.ready),
     },
+    updateItems,
   ];
 }

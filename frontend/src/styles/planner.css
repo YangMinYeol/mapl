@@ -302,6 +302,7 @@
 .ledger-amount { font-weight: 700; }
 .planner-row-actions { display: flex; justify-content: flex-end; gap: 4px; color: var(--mapl-muted); }
 .planner-row-actions button { width: 24px; height: 24px; color: inherit; }
+.planner-row-control .mapl-icon-button[data-tone="link"] { color: var(--mapl-muted); }
 .ledger-group, .ledger-empty { padding: 7px 12px; color: var(--dashboard-muted); font-size: 12px; }
 .ledger-group { background: var(--mapl-control-fill); }
 .ledger-list:has(> .ledger-empty) { display: grid; place-content: center; }

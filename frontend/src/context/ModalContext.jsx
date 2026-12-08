@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { faCircleCheck, faCircleExclamation, faCircleInfo, faXmark } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 
@@ -22,6 +22,9 @@ export function ModalProvider({ children }) {
   const sessionNotice = useRef(false);
   const [toast, setToast] = useState(null);
   const toastVersion = useRef(0);
+  const notify = useCallback((message, tone = "info") => {
+    if (!sessionNotice.current) setToast({ message, tone, id: ++toastVersion.current });
+  }, []);
 
   function dismissToast() {
     setToast((current) => current && !current.closing ? { ...current, closing: true } : current);
@@ -92,9 +95,7 @@ export function ModalProvider({ children }) {
         onNo,
         confirmLabels,
         version,
-        notify: (message, tone = "info") => {
-          if (!sessionNotice.current) setToast({ message, tone, id: ++toastVersion.current });
-        },
+        notify,
       }}
     >
       {children}
