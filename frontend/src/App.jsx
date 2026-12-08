@@ -1,6 +1,6 @@
-import { lazy, startTransition, Suspense, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { lazy, startTransition, Suspense, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createBrowserRouter, matchPath, Route, RouterProvider, Routes, useLocation, useNavigate } from "react-router-dom";
-import { clearRefreshCookie, resetAuthRequests, SESSION_EXPIRED_EVENT } from "./api/auth";
+import { bindAuthOwner, clearRefreshCookie, resetAuthRequests, SESSION_EXPIRED_EVENT } from "./api/auth";
 import AlertModal from "./components/common/AlertModal";
 import Loading from "./components/common/Loading";
 import { DelayedFallback } from "./components/common/LoadFeedback";
@@ -26,6 +26,7 @@ const MainPage = lazy(() => import("./pages/MainPage"));
 const SocialLoginPage = lazy(() => import("./pages/SocialLoginPage"));
 const UserPage = lazy(() => import("./pages/UserPage"));
 
+// 체험 달력·카테고리·게시판 경로를 구분한다.
 function getDemoRoutes({ pathname, search }) {
   return {
     demoPage: Boolean(matchPath("/demo", pathname) || matchPath("/demo/categories", pathname)),
@@ -33,6 +34,7 @@ function getDemoRoutes({ pathname, search }) {
   };
 }
 
+// 현재 경로와 로그인 상태에 맞춰 화면을 구성한다.
 function AppContent({ expired }) {
   const location = useLocation();
   const { pathname } = location;
@@ -44,11 +46,6 @@ function AppContent({ expired }) {
 
   const updateAsset = useAssetStore((state) => state.updateAsset);
   const resetAsset = useAssetStore((state) => state.resetAsset);
-
-  useEffect(() => {
-    if (user) localStorage.setItem("user", JSON.stringify(user));
-    else localStorage.removeItem("user");
-  }, [user]);
 
   const userId = user?.id;
   useEffect(() => {
@@ -99,6 +96,7 @@ function AppContent({ expired }) {
   );
 }
 
+// 세션 만료 안내와 로그인 화면 복귀를 관리한다.
 function SessionContent() {
   const { user, logout } = useContext(UserContext);
   const { openSessionNotice } = useModal();
@@ -111,6 +109,8 @@ function SessionContent() {
 
   useEffect(() => {
     if (!user || expired) return;
+
+    // 현재 화면에서 만료를 알리고 확인 후 로그인으로 이동한다.
     function onSessionExpired() {
       if (notified.current) return;
       notified.current = true;
@@ -137,6 +137,7 @@ function SessionContent() {
   );
 }
 
+// 계정이 바뀌면 이전 계정의 모달 상태를 비운다.
 function SessionRoot() {
   const { user } = useContext(UserContext);
   return <ModalProvider key={user?.id ?? "guest"}><SessionContent /></ModalProvider>;
@@ -144,6 +145,7 @@ function SessionRoot() {
 
 const router = createBrowserRouter([{ path: "*", Component: SessionRoot }]);
 
+// 로그인 상태를 관리하고 다른 탭의 계정 변경을 반영한다.
 export default function App() {
   const [user, setUser] = useState(() => {
     try {
@@ -154,7 +156,35 @@ export default function App() {
     }
   });
 
-  // 로그아웃
+  useLayoutEffect(() => {
+    bindAuthOwner(user?.id);
+
+    // 다른 탭에서 계정이 바뀌면 이전 요청과 캐시를 정리한다.
+    function syncAccount(event) {
+      if (event.storageArea !== localStorage || (event.key !== null && event.key !== "user")) return;
+      let next;
+      try { next = JSON.parse(localStorage.getItem("user")); } catch { next = null; }
+      if ((next?.id ?? null) === (user?.id ?? null)) return;
+      resetAuthRequests();
+      useCategoryStore.getState().resetCategories();
+      useAssetStore.getState().resetAsset();
+      setUser(next?.id ? next : null);
+    }
+    window.addEventListener("storage", syncAccount);
+    return () => window.removeEventListener("storage", syncAccount);
+  }, [user?.id]);
+
+  useEffect(() => {
+    if (!user) return;
+    try {
+      const stored = JSON.parse(localStorage.getItem("user"));
+      if (stored?.id === user.id && stored.nickname !== user.nickname) {
+        localStorage.setItem("user", JSON.stringify({ ...stored, nickname: user.nickname }));
+      }
+    } catch { return; }
+  }, [user]);
+
+  // 현재 계정의 요청과 저장된 인증 정보를 정리한다.
   const logout = useCallback(() => {
     resetAuthRequests();
     useCategoryStore.getState().resetCategories();
