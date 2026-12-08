@@ -96,6 +96,15 @@ async function createUser(userData) {
   }
 }
 
+// 비밀번호 재확인 대상은 서버에 등록된 로그인 방식으로 구분한다.
+async function getProfileIdentity(id) {
+  const { rows } = await db.query(
+    `SELECT u.password, EXISTS (SELECT 1 FROM social_identity s WHERE s.user_id = u.id) AS social
+     FROM users u WHERE u.id = $1`, [id]
+  );
+  return rows[0];
+}
+
 // 회원삭제
 async function deleteAccount(id) {
   const query = `DELETE FROM users WHERE id = $1 AND role IS DISTINCT FROM 'admin'`;
@@ -138,6 +147,7 @@ async function updateProfile({ id, password, email }) {
 
 module.exports = {
   getUserInfo,
+  getProfileIdentity,
   checkUserIdOrEmailExist,
   createUser,
   insertUser,

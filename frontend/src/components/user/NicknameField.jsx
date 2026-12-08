@@ -6,7 +6,7 @@ import { getNickname, updateNickname } from "../../api/user";
 import { UserContext } from "../../context/UserContext";
 import { NICKNAME_ERROR, NICKNAME_MAX_LENGTH, NICKNAME_REGEX } from "../../util/userUtil";
 
-export default function NicknameField() {
+export default function NicknameField({ verification, onRecheck }) {
   const { user, setUser } = useContext(UserContext);
   const [savedNickname, setSavedNickname] = useState(user.nickname ?? null);
   const [nickname, setNickname] = useState(user.nickname ?? "");
@@ -45,13 +45,17 @@ export default function NicknameField() {
     saving.current = true;
     setPending(true);
     try {
-      const result = await updateNickname(nickname);
+      const result = await updateNickname(nickname, verification);
       setUser((current) => current?.id === user.id ? { ...current, nickname: result.nickname } : current);
       setSavedNickname(result.nickname);
       setNickname(result.nickname);
       setError("");
       setSaved(true);
     } catch (failure) {
+      if (failure.type === "PROFILE_VERIFICATION_REQUIRED") {
+        onRecheck?.();
+        return;
+      }
       setError(failure.message);
     } finally {
       setPending(false);

@@ -125,3 +125,39 @@ test("지원하지 않는 회원 중복 검사 필드는 거절한다", async ()
   await users.checkUserIdOrEmail({ body: { field: "unsupported", value: "example" } }, res);
   assert.equal(res.code, 400);
 });
+
+test("회원정보 변경은 일반 계정의 비밀번호 확인을 요구하고 소셜 계정은 구분한다", async (t) => {
+  const bcrypt = require("bcrypt");
+  const hash = await bcrypt.hash("Profile1!", 4);
+  t.mock.method(require("../model/userModel"), "getProfileIdentity", async (id) => ({
+    password: hash, social: id === 3,
+  }));
+  const previous = process.env.ACCESS_TOKEN_SECRET;
+  process.env.ACCESS_TOKEN_SECRET = "profile-test-signing-key";
+  t.after(() => {
+    if (previous === undefined) delete process.env.ACCESS_TOKEN_SECRET;
+    else process.env.ACCESS_TOKEN_SECRET = previous;
+  });
+
+  async function check(id, verification) {
+    const res = response();
+    let allowed = false;
+    await users.requireProfileVerification({ user: { id }, get: () => verification }, res, (error) => {
+      if (error) throw error;
+      allowed = true;
+    });
+    if (!allowed) assert.equal(res.body.type, "PROFILE_VERIFICATION_REQUIRED");
+    return allowed;
+  }
+
+  const rejected = response();
+  await users.verifyPassword({ user: { id: 1 }, body: { password: "incorrect" } }, rejected);
+  assert.equal(rejected.code, 401);
+  const verified = response();
+  await users.verifyPassword({ user: { id: 1 }, body: { password: "Profile1!" } }, verified);
+  const { verification } = verified.body;
+  assert.equal(await check(1), false);
+  assert.equal(await check(1, verification), true);
+  assert.equal(await check(2, verification), false);
+  assert.equal(await check(3), true);
+});

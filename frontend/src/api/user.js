@@ -21,15 +21,24 @@ export async function verifyPassword(password, signal) {
   return data;
 }
 
-// 회원 탈퇴
-export async function deleteAccount() {
-  const response = await fetchWithAuth(`${API_URL}/api/user/me`, {
-    method: "DELETE",
+// 세션 만료와 회원정보 재확인 요청을 구분한다.
+async function changeProfile(path, method, body, verification) {
+  const response = await fetchWithAuth(`${API_URL}/api/user/me${path}`, {
+    method,
+    headers: {
+      ...(verification && { "X-Profile-Verification": verification }),
+      ...(body && { "Content-Type": "application/json" }),
+    },
+    body: JSON.stringify(body),
   });
   const data = await response.json();
-  if (!response.ok) {
-    throw new Error(data.message);
-  }
+  if (!response.ok) throw Object.assign(new Error(data.message), { type: data.type });
+  return data;
+}
+
+// 현재 계정을 탈퇴한다.
+export function deleteAccount(verification) {
+  return changeProfile("", "DELETE", undefined, verification);
 }
 
 export async function getSignupOptions(signal) {
@@ -46,15 +55,8 @@ export async function getNickname(signal) {
   return response.json();
 }
 
-export async function updateNickname(nickname) {
-  const response = await fetchWithAuth(`${API_URL}/api/user/me/nickname`, {
-    method: "PATCH",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ nickname }),
-  });
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.message);
-  return data;
+export function updateNickname(nickname, verification) {
+  return changeProfile("/nickname", "PATCH", { nickname }, verification);
 }
 
 // 아이디/이메일 중복 확인
@@ -83,21 +85,6 @@ export async function checkDuplicate(field, value) {
 }
 
 // 회원 정보 수정
-export async function updateProfile({
-  password,
-  email,
-}) {
-  const response = await fetchWithAuth(`${API_URL}/api/user/me`, {
-    method: "PATCH",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({ password, email }),
-  });
-
-  const data = await response.json();
-
-  if (!response.ok) {
-    throw new Error(data.message);
-  }
+export function updateProfile({ password, email }, verification) {
+  return changeProfile("", "PATCH", { password, email }, verification);
 }

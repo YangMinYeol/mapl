@@ -1,4 +1,5 @@
 const bcrypt = require("bcrypt");
+const { createHmac } = require("node:crypto");
 const jwt = require("jsonwebtoken");
 const userModel = require("../model/userModel");
 const { isCurrentSession } = require("../model/sessionModel");
@@ -231,13 +232,37 @@ async function refreshToken(req, res) {
   }
 }
 
+// 비밀번호가 바뀌면 이전에 발급한 회원정보 확인 증명도 무효가 된다.
+function profileKey(passwordHash) {
+  return createHmac("sha256", process.env.ACCESS_TOKEN_SECRET).update("profile:" + passwordHash).digest();
+}
+
+// 일반 회원의 정보 변경과 탈퇴는 현재 비밀번호 확인을 거쳐야 한다.
+async function requireProfileVerification(req, res, next) {
+  try {
+    const account = await userModel.getProfileIdentity(req.user.id);
+    if (account?.social) return next();
+    if (account?.password && req.get("X-Profile-Verification")) {
+      jwt.verify(req.get("X-Profile-Verification"), profileKey(account.password), {
+        algorithms: ["HS256"], audience: "profile-edit", subject: String(req.user.id),
+      });
+      return next();
+    }
+  } catch (error) {
+    if (!(error instanceof jwt.JsonWebTokenError)) return next(error);
+  }
+  return res.status(403).json({ type: "PROFILE_VERIFICATION_REQUIRED", message: "현재 비밀번호를 다시 확인해 주세요." });
+}
+
 // 비밀번호 확인
 async function verifyPassword(req, res) {
-  const { password } = req.body;
-  const userId = req.user.userId;
+  const { password } = req.body ?? {};
+  res.set("Cache-Control", "no-store");
   try {
-    const user = await userModel.getUserInfo(userId);
-    const isPasswordValid = await bcrypt.compare(password, user[0].password);
+    const account = await userModel.getProfileIdentity(req.user.id);
+    const isPasswordValid = typeof password === "string" && password.length > 0 &&
+      Buffer.byteLength(password) <= 72 && account?.password && !account.social &&
+      await bcrypt.compare(password, account.password);
 
     if (!isPasswordValid) {
       return res.status(401).json({
@@ -245,7 +270,10 @@ async function verifyPassword(req, res) {
         message: "비밀번호를 확인해주세요.",
       });
     }
-    return res.status(200).json({ message: "비밀번호 검증이 완료되었습니다." });
+    const verification = jwt.sign({}, profileKey(account.password), {
+      audience: "profile-edit", subject: String(req.user.id), expiresIn: REFRESH_TOKEN_EXPIRATION,
+    });
+    return res.json({ verification });
   } catch (error) {
     console.error("비밀번호 검증 오류:", error);
     return res
@@ -311,6 +339,7 @@ module.exports = {
   signup,
   refreshToken,
   verifyPassword,
+  requireProfileVerification,
   deleteAccount,
   updateProfile,
   updateNickname,

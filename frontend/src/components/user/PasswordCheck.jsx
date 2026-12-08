@@ -1,6 +1,5 @@
 import BusyButton from "../common/BusyButton";
 import { useContext, useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { verifyPassword } from "../../api/user";
 import { useModal } from "../../context/ModalContext";
 import { UserContext } from "../../context/UserContext";
@@ -13,7 +12,6 @@ export function PasswordCheck({ onVerified }) {
   const checking = useRef(null);
   const { openModal } = useModal();
   const handleError = useErrorHandler();
-  const navigate = useNavigate();
   useEffect(() => () => checking.current?.abort(), []);
 
   const handlePasswordCheck = async (event) => {
@@ -27,10 +25,9 @@ export function PasswordCheck({ onVerified }) {
     checking.current = controller;
     setIsChecking(true);
     try {
-      await verifyPassword(password, controller.signal);
+      const { verification } = await verifyPassword(password, controller.signal);
       controller.signal.throwIfAborted();
-      onVerified();
-      navigate("/user/profile/edit");
+      onVerified(verification);
     } catch (error) {
       handleError(error);
     } finally {
