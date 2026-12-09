@@ -124,6 +124,10 @@
     margin-inline-start: auto;
     color: var(--mapl-ink);
   }
+
+  .record-time-parts .mapl-dropdown select option::checkmark {
+    display: none;
+  }
 }
 
 @keyframes mapl-picker-in { from { opacity: .55; } }
