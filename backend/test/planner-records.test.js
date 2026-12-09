@@ -356,3 +356,26 @@ test("카테고리를 삭제해도 거래는 같은 유형의 기본 카테고�
   assert.equal(await balance(), before);
   assert.deepEqual((await query("SELECT id FROM account_book_category WHERE id = 1")).rows, []);
 });
+
+test("삭제된 카테고리의 수정·삭제·정렬을 거절하고 남은 순서를 유지한다", async () => {
+  const removed = await categories.addAccountBookCategory(1, "삭제할 분류", "expense", 5);
+  const kept = await categories.addAccountBookCategory(1, "남길 분류", "expense", 5);
+  await categories.deleteAccountBookCategory(1, "expense", removed.id);
+  await assert.rejects(categories.updateAccountBookCategory(removed.id, "수정", 5, 1), { status: 409 });
+  await assert.rejects(categories.deleteAccountBookCategory(1, "expense", removed.id), { status: 409 });
+  await assert.rejects(categories.deleteAccountBookCategory(1, "expense", 4), { status: 409 });
+  const before = await categories.getCategoriesByUser(1);
+  await assert.rejects(categories.reorderAccountBookCategory([
+    { id: kept.id, sortOrder: 1 },
+    { id: removed.id, sortOrder: 2 },
+    { id: 4, sortOrder: 3 },
+  ], 1), { status: 409 });
+  assert.deepEqual(await categories.getCategoriesByUser(1), before);
+
+  await categories.reorderAccountBookCategory([
+    { id: kept.id, sortOrder: 1 },
+    { id: 4, sortOrder: 2 },
+  ], 1);
+  const { expense } = await categories.getCategoriesByUser(1);
+  assert.deepEqual(expense.map(({ id }) => id), [kept.id, 4]);
+});

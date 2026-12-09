@@ -56,10 +56,19 @@ export default function AccountBookCategoryModal({
       closeModal();
       void refresh("카테고리를 저장했어요. 목록을 갱신하지 못했어요.", onSuccess);
     } catch (error) {
-      const message = getActionError(error, "카테고리를 저장하지 못했어요. 다시 시도해 주세요.");
-      if (message) notify(message, "error");
+      handleMutationError(error, "카테고리를 저장하지 못했어요. 다시 시도해 주세요.");
     } finally {
       setIsLoading(false);
+    }
+  }
+
+  // 삭제된 항목의 편집을 닫고 목록과 집계를 다시 가져온다.
+  function handleMutationError(error, fallback) {
+    const message = getActionError(error, fallback);
+    if (message) notify(message, "error");
+    if (error.status === 409 && isEdit) {
+      closeModal();
+      void refresh("최신 카테고리 목록을 불러오지 못했어요.", onSuccess);
     }
   }
 
@@ -110,10 +119,7 @@ export default function AccountBookCategoryModal({
             yes: "삭제",
             pending: true,
             danger: true,
-            onError: (error) => {
-              const message = getActionError(error, "카테고리를 삭제하지 못했어요. 다시 시도해 주세요.");
-              if (message) notify(message, "error");
-            },
+            onError: (error) => handleMutationError(error, "카테고리를 삭제하지 못했어요. 다시 시도해 주세요."),
           });
       } : undefined}
       onClose={closeModal}

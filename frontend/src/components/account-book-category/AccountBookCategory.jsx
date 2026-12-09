@@ -143,6 +143,7 @@ export default function AccountBookCategory() {
       setCategoryItems((items) => items === newItems ? previousItems : items);
       const message = getActionError(error, "카테고리 순서를 저장하지 못했어요. 다시 시도해 주세요.");
       if (message) notify(message, "error");
+      if (error.status === 409) await reload().catch(() => {});
     } finally {
       reorderPending.current = false;
       setReordering(false);

@@ -1,5 +1,10 @@
 const db = require("../db");
 
+// 화면에 보이던 카테고리가 사라졌거나 변경할 수 없는 경우를 알린다.
+function categoryConflict() {
+  return Object.assign(new Error("카테고리 목록이 바뀌었어요. 최신 목록을 확인해 주세요."), { status: 409 });
+}
+
 function mapCategoryRow(row) {
   return {
     id: row.id,
@@ -28,7 +33,7 @@ async function getCategoriesByUser(userId) {
     FROM account_book_category abc
     LEFT JOIN color c ON abc.color_id = c.id
     WHERE abc.user_id = $1
-    ORDER BY sort_order;
+    ORDER BY sort_order, abc.id;
   `;
 
   const result = await db.query(query, [userId]);
@@ -75,7 +80,7 @@ async function updateAccountBookCategory(id, name, colorId, userId) {
   `;
 
   const result = await db.query(query, [name, colorId, id, userId]);
-  return result.rows[0];
+  if (result.rowCount === 0) throw categoryConflict();
 }
 
 // 가계부 카테고리 삭제
@@ -83,11 +88,18 @@ async function deleteAccountBookCategory(userId, type, categoryId) {
   const client = await db.connect();
   try {
     await client.query("BEGIN");
+    await client.query("SELECT id FROM users WHERE id = $1 FOR UPDATE", [userId]);
 
+    const target = await client.query(
+      "SELECT id FROM account_book_category WHERE id = $1 AND user_id = $2 AND type = $3 AND NOT is_default",
+      [categoryId, userId, type]
+    );
+    if (target.rowCount === 0) throw categoryConflict();
     await moveItemsToDefaultCategoryOnDelete(client, userId, type, categoryId);
 
     const deleteQuery = `DELETE FROM account_book_category WHERE id = $1 AND user_id = $2 AND type = $3 AND NOT is_default`;
-    await client.query(deleteQuery, [categoryId, userId, type]);
+    const deleted = await client.query(deleteQuery, [categoryId, userId, type]);
+    if (deleted.rowCount === 0) throw categoryConflict();
 
     await client.query("COMMIT");
   } catch (error) {
@@ -130,9 +142,28 @@ async function moveItemsToDefaultCategoryOnDelete(
 
 // 가계부 카테고리 재정렬
 async function reorderAccountBookCategory(reorderList, userId) {
+  if (!Array.isArray(reorderList) || reorderList.length === 0 ||
+      !reorderList.every((item, index) => Number.isSafeInteger(item?.id) && item.sortOrder === index + 1)) {
+    throw Object.assign(new Error("카테고리 순서가 올바르지 않아요."), { status: 400 });
+  }
+  const ids = new Set(reorderList.map(({ id }) => id));
+  if (ids.size !== reorderList.length) {
+    throw Object.assign(new Error("카테고리 순서가 올바르지 않아요."), { status: 400 });
+  }
   const client = await db.connect();
   try {
     await client.query("BEGIN");
+    // 추가·삭제와 같은 잠금을 사용해 현재 목록 전체를 비교한다.
+    await client.query("SELECT id FROM users WHERE id = $1 FOR UPDATE", [userId]);
+    const { rows } = await client.query(
+      "SELECT id, type FROM account_book_category WHERE user_id = $1",
+      [userId]
+    );
+    const type = rows.find(({ id }) => ids.has(id))?.type;
+    const current = rows.filter((row) => row.type === type);
+    if (current.length !== ids.size || current.some(({ id }) => !ids.has(id))) {
+      throw categoryConflict();
+    }
     const query = `
       UPDATE account_book_category
       SET sort_order = $1
@@ -144,7 +175,7 @@ async function reorderAccountBookCategory(reorderList, userId) {
     await client.query("COMMIT");
   } catch (error) {
     await client.query("ROLLBACK");
-    throw new Error("카테고리 정렬 실패: " + error.message);
+    throw error;
   } finally {
     client.release();
   }

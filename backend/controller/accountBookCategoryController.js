@@ -44,6 +44,7 @@ async function updateAccountBookCategory(req, res) {
       .status(200)
       .json({ message: "가계부 카테고리가 수정되었습니다." });
   } catch (error) {
+    if (error.status === 409) return res.status(409).json({ message: error.message });
     console.error("가계부 카테고리 수정 오류:", error);
     return res
       .status(500)
@@ -61,6 +62,7 @@ async function deleteAccountBookCategory(req, res) {
       .status(200)
       .json({ message: "가계부 카테고리가 삭제되었습니다." });
   } catch (error) {
+    if (error.status === 409) return res.status(409).json({ message: error.message });
     console.error("가계부 카테고리 삭제 오류", error);
     return res.status(500).json({
       message: "가계부 카테고리 삭제 중 서버에서 문제가 발생하였습니다.",
@@ -77,6 +79,7 @@ async function reorderAccountBookCategory(req, res) {
       .status(200)
       .json({ message: "가계부 카테고리가 재정렬되었습니다." });
   } catch (error) {
+    if ([400, 409].includes(error.status)) return res.status(error.status).json({ message: error.message });
     console.error("가계부 카테고리 재정렬 오류:", error);
     return res
       .status(500)
