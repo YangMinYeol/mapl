@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { useMatch } from "react-router-dom";
 import AccountBookCategory from "../components/account-book-category/AccountBookCategory";
 import Header from "../components/layout/Header";
 import UserSidebar from "../components/user/UserSidebar";
 import { PlannerDataContext } from "../context/PlannerDataContext";
+import { UserContext } from "../context/UserContext";
 import MainPage from "../pages/MainPage";
 import { ACCOUNT_TYPE } from "../util/accountBookUtil";
 import { getSelectedItemByPath } from "../util/userUtil";
@@ -12,7 +13,8 @@ import { getActiveDemoProfile, publicDemoProfiles } from "./publicDemoProfiles";
 import "./demo.css";
 
 export default function DemoPage() {
-  const profile = getActiveDemoProfile();
+  const { user } = useContext(UserContext);
+  const profile = user ? null : getActiveDemoProfile();
   return <PlannerDemo key={profile ?? "guest"} profile={profile} />;
 }
 
