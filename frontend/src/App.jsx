@@ -13,6 +13,7 @@ import { UserContext } from "./context/UserContext";
 import { demoColors } from "./demo/plannerDemo";
 import LandingPage from "./pages/LandingPage";
 import LoginPage from "./pages/LoginPage";
+import NotFoundPage from "./pages/NotFoundPage";
 import SignupPage from "./pages/SignupPage";
 import useAssetStore from "./stores/useAssetStore";
 import useCategoryStore from "./stores/useCategoryStore";
@@ -87,6 +88,7 @@ function AppContent({ expired }) {
             <Route path="/demo" element={<DemoPage />} />
             <Route path="/demo/categories" element={<DemoPage />} />
             <Route path="/user/*" element={<UserPage />} />
+            <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </Suspense>
         </RetryBoundary>

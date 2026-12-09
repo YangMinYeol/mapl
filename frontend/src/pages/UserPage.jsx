@@ -7,6 +7,7 @@ import UserSidebar from "../components/user/UserSidebar";
 import { getSelectedItemByPath } from "../util/userUtil";
 import { ProfileEdit } from "../components/user/ProfileEdit";
 import { authReturnState } from "../util/authDestination";
+import NotFoundPage from "./NotFoundPage";
 
 import "../styles/account-profile.css";
 
@@ -53,6 +54,7 @@ export default function UserPage() {
           <Route path="accountbook/category" element={<AccountBookCategory />} />
           <Route path="profile" element={<ProfileVisit key={location.key} user={user} />} />
           <Route path="profile/edit" element={<Navigate to="/user/profile" replace />} />
+          <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </div>
     </div>
