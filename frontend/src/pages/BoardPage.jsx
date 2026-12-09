@@ -198,12 +198,13 @@ export default function BoardPage() {
         return includes(updated) ? [updated] : [];
       });
       const posts = update(entry.posts);
-      const removed = entry.posts.length - posts.length;
+      const popular = update(entry.popular ?? []);
+      const removed = entry.posts.length - posts.length + (entry.popular?.length ?? 0) - popular.length;
       if (activeBoard === BOARD_TYPE.NOTICE && changes && Object.hasOwn(changes, "pinned")) {
         posts.sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)) ||
           (a.pinned || parsed.searchParams.get("sort") !== "old" ? -1 : 1) * (Date.parse(a.createdAt) - Date.parse(b.createdAt)));
       }
-      cache.current.set(url, { ...entry, posts, popular: update(entry.popular), totalCount: Math.max(0, entry.totalCount - removed) });
+      cache.current.set(url, { ...entry, posts, popular, totalCount: Math.max(0, entry.totalCount - removed) });
     }
     renderCache((count) => count + 1);
   }
