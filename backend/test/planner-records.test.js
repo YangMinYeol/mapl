@@ -91,6 +91,13 @@ test("Week 메모를 Day로 연결한 직후 해제해도 두 기록의 내용�
   const group = await memos.getLinkedMemos(parent.id, 1);
   assert.deepEqual(group.map(({ periodName }) => periodName).sort(), ["Day", "Week"]);
   const before = await memos.getMemos(1, day);
+  for (const list of [before, group, await memos.getCalendarMemos(1, day)]) {
+    assert.equal(list.length, 2);
+    for (const item of list) {
+      assert.equal(item.startDate, day);
+      assert.equal(item.endDate, day);
+    }
+  }
   assert.deepEqual(await memos.unlinkMemo(child.id, parent.id, 1), {
     status: "unlinked", detachedIds: [parent.id, child.id],
   });

@@ -1,20 +1,16 @@
 import { formatDateYYYYMMDD } from "../../util/dateUtil";
 import { formatTimeTo12Hour } from "../../util/timeUtil";
-import { isSameDay } from "date-fns";
 import { faLink } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { TAG_TYPE } from "../../constants/tag";
 import Tooltip from "../common/Tooltip";
 
-function getMemoTagClass(tag, date) {
+function getMemoTagClass(tag, isStart, isEnd) {
   if (!tag) return "";
 
   if (tag.type === TAG_TYPE.HOLIDAY) {
     return "mx-1 text-mapl-on-ink rounded";
   }
-
-  const isStart = tag.startDate && isSameDay(date, new Date(tag.startDate));
-  const isEnd = tag.endDate && isSameDay(date, new Date(tag.endDate));
 
   return [
     "text-mapl-on-ink",
@@ -26,10 +22,13 @@ function getMemoTagClass(tag, date) {
 }
 
 export default function MemoTag({ tag, date, onClick }) {
+  const day = formatDateYYYYMMDD(date);
+  const isStart = tag.startDate && day === formatDateYYYYMMDD(tag.startDate);
+  const isEnd = tag.endDate && day === formatDateYYYYMMDD(tag.endDate);
   const shouldShow =
     tag?.content &&
     (tag.type === TAG_TYPE.HOLIDAY ||
-      isSameDay(date, new Date(tag.startDate)) ||
+      isStart ||
       date.getDay() === 0);
 
   const handleClick = (e) => {
@@ -46,7 +45,7 @@ export default function MemoTag({ tag, date, onClick }) {
       type={editable ? "button" : undefined}
       aria-label={editable ? (tag.isLinked ? `연결된 메모: ${tag.content}` : tag.content) : undefined}
       data-palette-color={tag?.colorId != null || undefined}
-      className={`block w-auto max-w-full text-left px-1 h-5 truncate ${getMemoTagClass(tag, date)} ${
+      className={`block w-auto max-w-full text-left px-1 h-5 truncate ${getMemoTagClass(tag, isStart, isEnd)} ${
         tag && "hover:cursor-pointer hover:font-bold"
       }`}
       style={tag ? { backgroundColor: tag.colorHex, "--tag-ink": tag.colorHex } : {}}

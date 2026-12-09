@@ -1,4 +1,4 @@
-import { format, isSameDay, isToday } from "date-fns";
+import { format, isToday } from "date-fns";
 import { useLayoutEffect, useRef } from "react";
 import { TAG_TYPE } from "../../constants/tag";
 import { getDateKey, getDateTextColor } from "../../util/calendarUtil";
@@ -61,14 +61,15 @@ export default function CalendarDate({
         <div key={weekIndex} className="grid grid-cols-7">
           {week.map((date, dateIndex) => {
             const key = getDateKey(date);
+            const selected = key === selectedDate;
             const tags = tagMap[key] ?? new Array(tagMaxCount).fill(null);
 
             return (
               <div
                 key={dateIndex}
-                data-selected={isSameDay(date, selectedDate) || undefined}
+                data-selected={selected || undefined}
                 className={`date-cell flex flex-col h-full ${
-                  isSameDay(date, selectedDate)
+                  selected
                     ? "bg-mapl-selected"
                     : "hover:bg-mapl-hover bg-mapl-surface"
                 }`}
@@ -76,7 +77,7 @@ export default function CalendarDate({
               >
                 <button type="button"
                   aria-label={format(date, "yyyy년 M월 d일")}
-                  aria-pressed={isSameDay(date, selectedDate)}
+                  aria-pressed={selected}
                   aria-current={isToday(date) ? "date" : undefined}
                   className={`flex items-center justify-center rounded-full w-[24px] h-[24px] date-label hover:cursor-default ${getDateTextColor(
                     date,

@@ -8,14 +8,19 @@ const {
   parseISO,
 } = require("date-fns");
 
+// PostgreSQL의 DATE를 시각으로 변환하면 서버와 브라우저의 시간대에 따라 날짜가 달라진다.
+const memoColumns = `memo.*,
+  to_char(memo.start_date, 'YYYY-MM-DD') AS start_day,
+  to_char(memo.end_date, 'YYYY-MM-DD') AS end_day`;
+
 // DB memo row → 프론트용 메모 객체로 매핑
 function mapMemoRow(row) {
   return {
     id: Number(row.id),
     userId: row.user_id,
     content: row.content,
-    startDate: row.start_date,
-    endDate: row.end_date,
+    startDate: row.start_day,
+    endDate: row.end_day,
     startTime: row.start_time,
     endTime: row.end_time,
     allday: row.allday,
@@ -33,7 +38,7 @@ function mapMemoRow(row) {
 // 메모 목록 조회
 async function getMemos(userId, selectedDate) {
   const query = `
-    SELECT memo.* ,
+    SELECT ${memoColumns},
       color.hex AS color_hex
     FROM memo 
     JOIN color ON memo.color_id = color.id
@@ -55,7 +60,7 @@ async function getCalendarMemos(userId, currentDate) {
 
   const query = `
     SELECT 
-      memo.*,
+      ${memoColumns},
       color.hex AS color_hex
     FROM memo
     JOIN color ON memo.color_id = color.id
@@ -255,7 +260,7 @@ async function postponeMemo(memoId, startDate, endDate, userId) {
 // 링크 연결되어있는 메모 목록 불러오기
 async function getLinkedMemos(linkId, userId) {
   const query = `
-    SELECT memo.*,
+    SELECT ${memoColumns},
       color.hex AS color_hex,
       period_type.name AS period_name
     FROM memo 

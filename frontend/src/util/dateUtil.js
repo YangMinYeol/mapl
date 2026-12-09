@@ -1,16 +1,22 @@
 import {
+  addDays,
+  addMonths,
+  addWeeks,
+  addYears,
   differenceInCalendarWeeks,
   endOfMonth,
   endOfWeek,
   endOfYear,
   format,
   getDay,
+  getDaysInMonth,
   getMonth,
   getYear,
   isAfter,
   isBefore,
   isEqual,
   parseISO,
+  setDate,
   startOfMonth,
   startOfWeek,
   startOfYear,
@@ -19,11 +25,30 @@ import { ko } from "date-fns/locale";
 
 const PLANNING_WEEK = { weekStartsOn: 1 };
 
+// 날짜만 담긴 문자열은 사용자 시간대의 달력 날짜로 읽는다.
+export function toCalendarDate(value) {
+  if (value instanceof Date) return value;
+  return typeof value === "string" ? parseISO(value) : new Date(value);
+}
+
+// API와 달력에서 공유하는 날짜 키를 만든다.
 export function formatDateYYYYMMDD(date) {
-  if (!(date instanceof Date)) {
-    date = typeof date === "string" ? parseISO(date) : new Date(date);
-  }
-  return format(date, "yyyy-MM-dd"); // YYYY-MM-DD 형식으로 변환
+  return format(toCalendarDate(date), "yyyy-MM-dd");
+}
+
+// 이동할 달에 같은 일자가 없으면 그달의 마지막 날을 선택한다.
+export function selectDayInMonth(month, selectedDate) {
+  const day = Math.min(toCalendarDate(selectedDate).getDate(), getDaysInMonth(month));
+  return setDate(month, day);
+}
+
+// 달력에서 함께 조회하는 앞뒤 한 달의 경계를 구한다.
+export function getCalendarRange(month) {
+  const date = toCalendarDate(month);
+  return {
+    start: formatDateYYYYMMDD(startOfMonth(addMonths(date, -1))),
+    end: formatDateYYYYMMDD(endOfMonth(addMonths(date, 1))),
+  };
 }
 
 // 선택된 기한에 따라 start, end 를 설정
@@ -33,22 +58,23 @@ export function setDateByPeriod(period, selectedDate) {
   if (period.name === "Other") {
     return { startDate, endDate };
   }
+  const date = toCalendarDate(selectedDate);
   switch (period.name) {
     case "Day":
-      startDate = selectedDate;
-      endDate = selectedDate;
+      startDate = date;
+      endDate = date;
       break;
     case "Week":
-      startDate = startOfWeek(selectedDate, PLANNING_WEEK);
-      endDate = endOfWeek(selectedDate, PLANNING_WEEK);
+      startDate = startOfWeek(date, PLANNING_WEEK);
+      endDate = endOfWeek(date, PLANNING_WEEK);
       break;
     case "Month":
-      startDate = startOfMonth(selectedDate);
-      endDate = endOfMonth(selectedDate);
+      startDate = startOfMonth(date);
+      endDate = endOfMonth(date);
       break;
     case "Year":
-      startDate = startOfYear(selectedDate);
-      endDate = endOfYear(selectedDate);
+      startDate = startOfYear(date);
+      endDate = endOfYear(date);
       break;
   }
   return {
@@ -59,7 +85,7 @@ export function setDateByPeriod(period, selectedDate) {
 
 // 미루기 위한 startDate와 endDate를 설정
 export function postponeDates(period, startDate) {
-  let newStart = new Date(startDate);
+  let newStart = toCalendarDate(startDate);
   let newEnd = null;
 
   switch (period.name) {
@@ -87,32 +113,6 @@ export function postponeDates(period, startDate) {
   };
 }
 
-// 날짜에 지정된 일수를 더하는 함수
-function addDays(date, days) {
-  const result = new Date(date);
-  result.setDate(result.getDate() + days);
-  return result;
-}
-
-// 날짜에 지정된 주수를 더하는 함수
-function addWeeks(date, weeks) {
-  return addDays(date, weeks * 7);
-}
-
-// 날짜에 지정된 월수를 더하는 함수
-function addMonths(date, months) {
-  const result = new Date(date);
-  result.setMonth(result.getMonth() + months);
-  return result;
-}
-
-// 날짜에 지정된 연수를 더하는 함수
-function addYears(date, years) {
-  const result = new Date(date);
-  result.setFullYear(result.getFullYear() + years);
-  return result;
-}
-
 // 두 날짜 사이에 포함되는지 확인
 export function isBetween(date, start, end) {
   return (
@@ -131,21 +131,21 @@ export function formatHolidayDate(locdate) {
 }
 
 // 기한에 따른 날짜 포멧팅
-export function formatDateByPeriod(date, periodName, isAccountBook) {
+export function formatDateByPeriod(selectedDate, periodName, isAccountBook) {
+  if (periodName === "Other") return isAccountBook ? "전체" : "버킷 리스트";
+  const date = toCalendarDate(selectedDate);
   switch (periodName) {
     case "Day":
       return format(date, "yyyy년 MM월 dd일");
     case "Week": {
       const { startDate, endDate } = setDateByPeriod({ name: "Week" }, date);
       const pattern = startDate.slice(0, 4) === endDate.slice(0, 4) ? "MM.dd(EEE)" : "yyyy.MM.dd(EEE)";
-      return `${format(startDate, pattern, { locale: ko })} ~ ${format(endDate, pattern, { locale: ko })}`;
+      return `${format(toCalendarDate(startDate), pattern, { locale: ko })} ~ ${format(toCalendarDate(endDate), pattern, { locale: ko })}`;
     }
     case "Month":
       return format(date, "yyyy년 MM월");
     case "Year":
       return format(date, "yyyy년");
-    case "Other":
-      return isAccountBook ? "전체" : "버킷 리스트";
     default:
       return format(date, "yyyy년 MM월 dd일");
   }

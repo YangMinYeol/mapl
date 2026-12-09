@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 import MiniCalendar from "../calendar/mini/MiniCalendar";
 import Dropdown from "../common/Dropdown";
 import { formatTimeTo12Hour } from "../../util/timeUtil";
+import { toCalendarDate } from "../../util/dateUtil";
 
 const padTime = (value) => String(value).padStart(2, "0");
 const hours = Array.from({ length: 12 }, (_, index) => index + 1);
@@ -22,10 +23,11 @@ export default function DateTimeInput({
   const [dialog, setDialog] = useState(null);
   const [timeOpen, setTimeOpen] = useState(false);
   const canSelectDate = !selectedPeriod || selectedPeriod.name === "Day";
+  const calendarDate = date && toCalendarDate(date);
   const dateDisplay = (
     <>
       <FontAwesomeIcon icon={faCalendar} />
-      {date && format(date, "yyyy.MM.dd")}
+      {calendarDate && format(calendarDate, "yyyy.MM.dd")}
     </>
   );
 
@@ -71,7 +73,7 @@ export default function DateTimeInput({
           }}
           onDismiss={setShowDateSelect}
         >
-          <MiniCalendar date={date} setDate={(nextDate) => {
+          <MiniCalendar date={calendarDate} setDate={(nextDate) => {
             setDate(nextDate);
             setShowDateSelect(false);
             trigger.current?.focus({ preventScroll: true });

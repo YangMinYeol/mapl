@@ -1,5 +1,4 @@
 import { TAG_TYPE } from "../constants/tag";
-import { getDateKey } from "./calendarUtil";
 import { formatDateYYYYMMDD } from "./dateUtil";
 
 export function canPostponeMemo(memo, periodName) {
@@ -21,12 +20,9 @@ export function separateDailyAndRangeMemos(memos) {
   for (const memo of memos) {
     if (memo.periodId !== 1) continue;
 
-    const start = new Date(memo.startDate);
-    const end = new Date(memo.endDate);
-    const key = getDateKey(start);
-    const isDaily = start.toDateString() === end.toDateString();
+    const key = formatDateYYYYMMDD(memo.startDate);
 
-    if (isDaily) {
+    if (key === formatDateYYYYMMDD(memo.endDate)) {
       if (!dailyMemos[key]) dailyMemos[key] = [];
       dailyMemos[key].push(memo);
     } else {

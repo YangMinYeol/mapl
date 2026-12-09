@@ -1,5 +1,5 @@
 import { addMonths, endOfMonth, format, startOfMonth } from "date-fns";
-import { formatDateYYYYMMDD, setDateByPeriod } from "../util/dateUtil";
+import { formatDateYYYYMMDD, getCalendarRange, setDateByPeriod } from "../util/dateUtil";
 import { DEFAULT_COLOR_ID } from "../util/util";
 import { publicDemoProfiles } from "./publicDemoProfiles";
 
@@ -185,10 +185,6 @@ export function loadPlannerDemo(raw, profile = null) {
   return seed;
 }
 
-function getDemoMonthRange(date) {
-  return [formatDateYYYYMMDD(startOfMonth(date)), formatDateYYYYMMDD(endOfMonth(date))];
-}
-
 function filterDemoTransactions(records, start, end) {
   return records.filter(({ occurredAt }) => {
     const day = occurredAt.slice(0, 10);
@@ -235,8 +231,7 @@ export function createPlannerDemo(initial, onChange, profile = null) {
       return data.memos.filter(({ startDate, endDate, periodId }) => periodId === 5 || (startDate <= day && endDate >= day));
     },
     async fetchCalendarMemos(_userId, month) {
-      const [start] = getDemoMonthRange(addMonths(month, -1));
-      const [, end] = getDemoMonthRange(addMonths(month, 1));
+      const { start, end } = getCalendarRange(month);
       return data.memos.filter(({ startDate, endDate }) => startDate && endDate >= start && startDate <= end);
     },
     async addMemo(inputs) {
@@ -261,8 +256,7 @@ export function createPlannerDemo(initial, onChange, profile = null) {
       return filterDemoTransactions(data.transactions, start, end);
     },
     async fetchCalendarAccountBooks(_userId, month) {
-      const [start] = getDemoMonthRange(addMonths(month, -1));
-      const [, end] = getDemoMonthRange(addMonths(month, 1));
+      const { start, end } = getCalendarRange(month);
       return filterDemoTransactions(data.transactions, start, end);
     },
     async addAccountBookItem(input) {
