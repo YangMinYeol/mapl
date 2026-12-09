@@ -1,4 +1,5 @@
 import { addMonths, endOfMonth, format, startOfMonth } from "date-fns";
+import { getAccountBookSnapshot } from "../util/accountBookUtil";
 import { formatDateYYYYMMDD, getCalendarRange, setDateByPeriod } from "../util/dateUtil";
 import { DEFAULT_COLOR_ID } from "../util/util";
 import { publicDemoProfiles } from "./publicDemoProfiles";
@@ -268,7 +269,13 @@ export function createPlannerDemo(initial, onChange, profile = null) {
       save({ ...data, nextId: data.nextId + 1, transactions: [...data.transactions, record] });
     },
     async editAccountBookItem(input) {
-      changeRecord("transactions", input.itemId, (record) => ledgerRecord({ ...record, ...input }, record.id, record.source, data.categories));
+      const { expected, ...change } = input;
+      const record = data.transactions.find(({ id }) => id === change.itemId);
+      const snapshot = record && getAccountBookSnapshot(record);
+      if (!snapshot || Object.keys(snapshot).some((key) => snapshot[key] !== expected[key])) {
+        throw Object.assign(new Error("다른 화면에서 거래가 바뀌었어요. 최신 내역을 확인해 주세요."), { status: 409 });
+      }
+      changeRecord("transactions", change.itemId, (record) => ledgerRecord({ ...record, ...change }, record.id, record.source, data.categories));
     },
     async deleteAccountBookItem(id) { removeRecord("transactions", id); },
   };

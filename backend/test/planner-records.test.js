@@ -284,7 +284,9 @@ test("기존 자정 거래와 시간 미지정 거래를 서울의 같은 날짜
   assert.deepEqual(await ledger.getCalendarAccountBooks(2, day, "Asia/Seoul"), []);
 
   const balance = async () => (await query("SELECT balance FROM asset WHERE id = 1")).rows[0].balance;
-  await ledger.updateAccountBookItem(untimed.id, "expense", day, 1, "수정", 2100, false, 1);
+  await ledger.updateAccountBookItem(untimed.id, "expense", day, 1, "수정", 2100, false, 1, {
+    ...untimed, occurredAt: untimed.occurredDate,
+  });
   assert.equal(await balance(), 97900);
   await ledger.deleteAccountBookItem(untimed.id, 1);
   assert.equal(await balance(), 100000);
@@ -318,7 +320,12 @@ test("수입을 지출로 바꾸고 삭제하면 잔액과 두 조회 목록에 
   assert.equal((await readCalendar())[0].id, transaction.id);
   assert.equal(await balance(), initialBalance + 5000);
 
-  await ledger.updateAccountBookItem(transaction.id, "expense", tradeDate, 1, "지출", 1200, false, 1);
+  const expected = { ...transaction, occurredAt: transaction.occurredDate };
+  await ledger.updateAccountBookItem(transaction.id, "expense", tradeDate, 1, "지출", 1200, false, 1, expected);
+  await assert.rejects(
+    ledger.updateAccountBookItem(transaction.id, "income", tradeDate, 3, "오래된 수정", 5000, false, 1, expected),
+    { status: 409 }
+  );
   for (const [item] of await Promise.all([readDashboard(), readCalendar()])) {
     assert.equal(item.id, transaction.id);
     assert.equal(item.type, "expense");

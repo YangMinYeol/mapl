@@ -8,6 +8,7 @@ import {
   ACCOUNTBOOK_MODAL_MODE,
   ACCOUNT_TYPE,
   ACCOUNT_TYPE_FILTER,
+  getAccountBookSnapshot,
 } from "../../util/accountBookUtil";
 import { combineDateAndTime, formatDateYYYYMMDD } from "../../util/dateUtil";
 import RecordActions from "../common/modal/RecordActions";
@@ -58,9 +59,11 @@ export default function AccountBookModal({
   const refresh = useRefreshAfterChange();
   const mutationPending = useRef(false);
   const [pendingAction, setPendingAction] = useState(null);
+  const [editConflict, setEditConflict] = useState(false);
   const isEdit = mode === ACCOUNTBOOK_MODAL_MODE.EDIT;
   const isExpense = type === ACCOUNT_TYPE.EXPENSE;
   const canSave = Boolean(category && (!hasTime || time) && (isEdit ? item?.id : asset?.id));
+  const saveDisabled = !canSave || editConflict;
   const [attemptedSave, setAttemptedSave] = useState(false);
   const amountInput = useRef(null);
   const contentInput = useRef(null);
@@ -70,7 +73,10 @@ export default function AccountBookModal({
   const contentError = attemptedSave && !content.trim();
 
   useEffect(() => {
-    if (!isOpen) setAttemptedSave(false);
+    if (!isOpen) {
+      setAttemptedSave(false);
+      setEditConflict(false);
+    }
   }, [isOpen]);
 
   // 저장된 거래와 자산을 함께 갱신한다.
@@ -93,7 +99,7 @@ export default function AccountBookModal({
   };
 
   function saveAccountBook() {
-    if (!canSave) return;
+    if (saveDisabled) return;
     setAttemptedSave(true);
     if (amount < 1 || isAmountError || !content.trim()) {
       (amount < 1 || isAmountError ? amountInput : contentInput).current?.focus();
@@ -108,7 +114,7 @@ export default function AccountBookModal({
       amount,
     };
     return updateRecord(() => isEdit
-      ? editAccountBookItem({ ...data, itemId: item.id })
+      ? editAccountBookItem({ ...data, itemId: item.id, expected: getAccountBookSnapshot(item) })
       : addAccountBookItem({ ...data, userId: user.id, assetId: asset.id }));
   }
 
@@ -122,6 +128,10 @@ export default function AccountBookModal({
       await reloadAndClose();
     } catch (error) {
       if (action === "delete") throw error;
+      if (isEdit && error.status === 409) {
+        setEditConflict(true);
+        void refresh("최신 거래 내역을 불러오지 못했어요.", () => updateAsset(user.id), loadDashboardDatas, loadCalendarDatas);
+      }
       showFailure(error, "거래를 저장하지 못했어요. 다시 시도해 주세요.");
     } finally {
       mutationPending.current = false;
@@ -221,7 +231,7 @@ export default function AccountBookModal({
       footer={
         <RecordActions onDelete={isEdit ? () => updateRecord(() => deleteAccountBookItem(item.id), "delete") : undefined} deletePrompt="가계부 내역을 삭제할까요?" onClose={onClose}
           onDeleteError={(error) => showFailure(error, "거래를 삭제하지 못했어요. 다시 시도해 주세요.")}
-          onSave={saveAccountBook} disabled={!canSave} pending={pendingAction} />
+          onSave={saveAccountBook} disabled={saveDisabled} pending={pendingAction} />
       }
     />
   );

@@ -131,7 +131,8 @@ async function updateAccountBookItem(
   newContent,
   newAmount,
   hasTime,
-  userId
+  userId,
+  expected
 ) {
   const client = await db.connect();
 
@@ -140,7 +141,9 @@ async function updateAccountBookItem(
 
     // 1. 기존 항목 정보 조회
     const selectQuery = `
-      SELECT user_id, asset_id, type AS old_type, amount AS old_amount
+      SELECT asset_id, type AS old_type, amount AS old_amount, content, category_id,
+        occurred_at, has_time,
+        CASE WHEN NOT has_time THEN to_char(occurred_at, 'YYYY-MM-DD') END AS occurred_date
       FROM account_book
       WHERE id = $1 AND user_id = $2
       FOR UPDATE
@@ -149,10 +152,19 @@ async function updateAccountBookItem(
     const existing = rows[0];
 
     if (!existing) {
-      throw new Error("수정할 항목을 찾을 수 없습니다.");
+      throw Object.assign(new Error("거래가 삭제됐어요. 최신 내역을 확인해 주세요."), { status: 409 });
     }
 
-    const { user_id, asset_id, old_type, old_amount } = existing;
+    const { asset_id, old_type, old_amount } = existing;
+    const occurredAt = existing.occurred_date ?? existing.occurred_at.toISOString();
+    // 잠금을 얻은 뒤 편집창을 열었을 때의 값과 비교한다.
+    if (
+      old_type !== expected.type || Number(old_amount) !== expected.amount ||
+      existing.content !== expected.content || existing.category_id !== expected.categoryId ||
+      existing.has_time !== expected.hasTime || occurredAt !== expected.occurredAt
+    ) {
+      throw Object.assign(new Error("다른 화면에서 거래가 바뀌었어요. 최신 내역을 확인해 주세요."), { status: 409 });
+    }
 
     // 2. 자산 balance 되돌리기 (기존 항목 삭제하는 것처럼)
     const reverseOperator = old_type === "income" ? "-" : "+";
@@ -163,7 +175,7 @@ async function updateAccountBookItem(
           updated_at = NOW()
       WHERE id = $2 AND user_id = $3
       `,
-      [old_amount, asset_id, user_id]
+      [old_amount, asset_id, userId]
     );
 
     // 3. 자산 balance 재적용 (새 항목 추가하는 것처럼)
@@ -175,7 +187,7 @@ async function updateAccountBookItem(
           updated_at = NOW()
       WHERE id = $2 AND user_id = $3
       `,
-      [newAmount, asset_id, user_id]
+      [newAmount, asset_id, userId]
     );
 
     // 4. 가계부 항목 수정

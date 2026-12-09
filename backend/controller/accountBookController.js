@@ -78,9 +78,12 @@ async function addAccountBookItem(req, res) {
 
 // 가계부 항목 수정
 async function updateAccountBookItem(req, res) {
-  const { itemId, type, occurredAt, categoryId, content, amount, hasTime = true } = req.body;
+  const { itemId, type, occurredAt, categoryId, content, amount, hasTime = true, expected } = req.body;
   const validationError = validateRecord(content, amount);
   if (validationError) return res.status(400).json({ message: validationError });
+  if (!expected || typeof expected !== "object" || Array.isArray(expected)) {
+    return res.status(400).json({ message: "페이지를 새로고침한 뒤 거래를 다시 수정해 주세요." });
+  }
   try {
     await accountBookModel.updateAccountBookItem(
       itemId,
@@ -90,11 +93,13 @@ async function updateAccountBookItem(req, res) {
       content.trim(),
       amount,
       hasTime,
-      req.user.id
+      req.user.id,
+      expected
     );
 
     return res.status(200).json({ message: "가계부 항목이 수정되었습니다." });
   } catch (error) {
+    if (error.status === 409) return res.status(409).json({ message: error.message });
     console.error("가계부 수정 변경 오류:", error);
     return res
       .status(500)
