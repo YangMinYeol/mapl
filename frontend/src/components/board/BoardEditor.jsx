@@ -2,8 +2,14 @@ import { createContext, useContext, useRef } from "react";
 import { faImage } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
-  BoldItalicUnderlineToggles, imagePlugin,
-  insertImage$, ListsToggle, listsPlugin, MDXEditor, toolbarPlugin, usePublisher,
+  BoldItalicUnderlineToggles,
+  imagePlugin,
+  insertImage$,
+  ListsToggle,
+  listsPlugin,
+  MDXEditor,
+  toolbarPlugin,
+  usePublisher,
 } from "@mdxeditor/editor";
 import "@mdxeditor/editor/style.css";
 
@@ -15,18 +21,30 @@ function AttachButton() {
   const inputRef = useRef(null);
   return (
     <>
-      <button type="button" className="board-editor-attach" title="이미지 첨부" aria-label="이미지 첨부"
-        onClick={() => inputRef.current?.click()} disabled={attachmentDisabled}>
+      <button
+        type="button"
+        className="board-editor-attach"
+        title="이미지 첨부"
+        aria-label="이미지 첨부"
+        onClick={() => inputRef.current?.click()}
+        disabled={attachmentDisabled}
+      >
         <FontAwesomeIcon icon={faImage} aria-hidden="true" />
       </button>
-      <input ref={inputRef} type="file" accept=".jpg,.jpeg,.png,.gif,.webp,.bmp" hidden onChange={(event) => {
-        const file = event.target.files[0];
-        if (file && !attachmentDisabled) {
-          const image = prepareImage(file);
-          if (image) insertImage(image);
-        }
-        event.target.value = "";
-      }} />
+      <input
+        ref={inputRef}
+        type="file"
+        accept=".jpg,.jpeg,.png,.gif,.webp,.bmp"
+        hidden
+        onChange={(event) => {
+          const file = event.target.files[0];
+          if (file && !attachmentDisabled) {
+            const image = prepareImage(file);
+            if (image) insertImage(image);
+          }
+          event.target.value = "";
+        }}
+      />
     </>
   );
 }
@@ -53,13 +71,32 @@ const labels = {
   "toolbar.numberedList": "번호 목록",
 };
 
-export default function BoardEditor({ initialMarkdown, onChange, prepareImage, previewImage, attachmentDisabled }) {
+export default function BoardEditor({
+  initialMarkdown,
+  onChange,
+  prepareImage,
+  previewImage,
+  attachmentDisabled,
+}) {
   return (
     <AttachmentAction.Provider value={{ prepareImage, attachmentDisabled }}>
-      <MDXEditor className="board-editor" contentEditableClassName="board-editor-body"
-        markdown={initialMarkdown} onChange={(value, initialNormalize) => { if (!initialNormalize) onChange(value); }}
+      <MDXEditor
+        className="board-editor"
+        contentEditableClassName="board-editor-body"
+        markdown={initialMarkdown}
+        onChange={(value, initialNormalize) => {
+          if (!initialNormalize) onChange(value);
+        }}
         translation={(key, fallback) => labels[key] ?? fallback}
-        plugins={[...plugins, imagePlugin({ imagePreviewHandler: previewImage, disableImageResize: true, disableImageSettingsButton: true })]} />
+        plugins={[
+          ...plugins,
+          imagePlugin({
+            imagePreviewHandler: previewImage,
+            disableImageResize: true,
+            disableImageSettingsButton: true,
+          }),
+        ]}
+      />
     </AttachmentAction.Provider>
   );
 }

@@ -1,45 +1,100 @@
 import { useState } from "react";
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
-import { ACCOUNT_TYPE, ACCOUNT_TYPE_FILTER } from "../../../util/accountBookUtil";
+import {
+  ACCOUNT_TYPE,
+  ACCOUNT_TYPE_FILTER,
+} from "../../../util/accountBookUtil";
 
-const chartFilters = ACCOUNT_TYPE_FILTER.filter(({ value }) => value !== ACCOUNT_TYPE.ALL);
+const chartFilters = ACCOUNT_TYPE_FILTER.filter(
+  ({ value }) => value !== ACCOUNT_TYPE.ALL,
+);
 
 export function AccountBookPieChart({ dashboardDatas }) {
-  const [{ type, animate }, setSelection] = useState({ type: ACCOUNT_TYPE.INCOME, animate: false });
+  const [{ type, animate }, setSelection] = useState({
+    type: ACCOUNT_TYPE.INCOME,
+    animate: false,
+  });
   const title = type === ACCOUNT_TYPE.INCOME ? "수입" : "지출";
-  const data = groupByCategory(dashboardDatas.filter((item) => item.type === type));
+  const data = groupByCategory(
+    dashboardDatas.filter((item) => item.type === type),
+  );
   const totalValue = data.reduce((sum, item) => sum + item.value, 0);
 
   function selectType(value) {
     if (type === value) return;
-    setSelection({ type: value, animate: !window.matchMedia("(prefers-reduced-motion: reduce)").matches });
+    setSelection({
+      type: value,
+      animate: !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+    });
   }
 
   return (
     <>
       <div className="ledger-chart-toolbar">
         <p className="ledger-chart-scope">선택한 기간 전체 기준</p>
-        <div className="ledger-filters" role="group" aria-label="차트 거래 유형">
+        <div
+          className="ledger-filters"
+          role="group"
+          aria-label="차트 거래 유형"
+        >
           {chartFilters.map(({ label, value }) => (
-            <button key={value} type="button" aria-pressed={type === value} onClick={() => selectType(value)}>
+            <button
+              key={value}
+              type="button"
+              aria-pressed={type === value}
+              onClick={() => selectType(value)}
+            >
               {label}
             </button>
           ))}
         </div>
       </div>
       <div className="ledger-charts">
-        <div className="ledger-chart-slot planner-chart-skeleton" aria-hidden="true"><span className="mapl-placeholder planner-chart-ring" /></div>
-        <div className="ledger-chart-slot planner-chart-skeleton planner-chart-lines" aria-hidden="true">
-          {[0, 1, 2].map((row) => <span className="mapl-placeholder" key={row} />)}
+        <div
+          className="ledger-chart-slot planner-chart-skeleton"
+          aria-hidden="true"
+        >
+          <span className="mapl-placeholder planner-chart-ring" />
         </div>
-        <PieChartSection type={type} title={title} data={data} totalValue={totalValue} animate={animate} />
-        <div key={type} className="ledger-chart-slot ledger-chart-categories" role="region" aria-label={`${title} 카테고리별 금액과 비중`} tabIndex={0}>
-          {data.length === 0 ? <p className="ledger-chart-empty">표시할 카테고리가 없어요.</p> : (
+        <div
+          className="ledger-chart-slot planner-chart-skeleton planner-chart-lines"
+          aria-hidden="true"
+        >
+          {[0, 1, 2].map((row) => (
+            <span className="mapl-placeholder" key={row} />
+          ))}
+        </div>
+        <PieChartSection
+          type={type}
+          title={title}
+          data={data}
+          totalValue={totalValue}
+          animate={animate}
+        />
+        <div
+          key={type}
+          className="ledger-chart-slot ledger-chart-categories"
+          role="region"
+          aria-label={`${title} 카테고리별 금액과 비중`}
+          tabIndex={0}
+        >
+          {data.length === 0 ? (
+            <p className="ledger-chart-empty">표시할 카테고리가 없어요.</p>
+          ) : (
             <ul>
               {data.map(({ id, name, value, colorHex }) => (
                 <li key={id}>
-                  <span><i style={{ backgroundColor: colorHex }} aria-hidden="true" />{name}</span>
-                  <span>{value.toLocaleString("ko-KR")}원 · {formatShare(value, totalValue)}%</span>
+                  <span>
+                    <i
+                      style={{ backgroundColor: colorHex }}
+                      aria-hidden="true"
+                    />
+                    {name}
+                  </span>
+                  <span>
+                    {value.toLocaleString("ko-KR")}원 ·{" "}
+                    {formatShare(value, totalValue)}%
+                  </span>
                 </li>
               ))}
             </ul>
@@ -52,7 +107,11 @@ export function AccountBookPieChart({ dashboardDatas }) {
 
 function PieChartSection({ type, title, data, totalValue, animate }) {
   if (totalValue === 0) {
-    return <p className="ledger-chart-slot ledger-chart-empty">{data.length === 0 ? `${title} 내역이 없어요.` : "집계 금액이 없어요."}</p>;
+    return (
+      <p className="ledger-chart-slot ledger-chart-empty">
+        {data.length === 0 ? `${title} 내역이 없어요.` : "집계 금액이 없어요."}
+      </p>
+    );
   }
   return (
     <div className="ledger-chart-slot relative">
@@ -81,9 +140,12 @@ function PieChartSection({ type, title, data, totalValue, animate }) {
               <Cell key={item.id} fill={item.colorHex} />
             ))}
           </Pie>
-          <Tooltip isAnimationActive={false} content={(props) => (
-            <PieTooltip {...props} totalValue={totalValue} />
-          )} />
+          <Tooltip
+            isAnimationActive={false}
+            content={(props) => (
+              <PieTooltip {...props} totalValue={totalValue} />
+            )}
+          />
         </PieChart>
       </ResponsiveContainer>
     </div>
@@ -95,7 +157,10 @@ function PieTooltip({ active, payload, totalValue }) {
   const { name, value, colorHex } = payload[0].payload;
   return (
     <div className="planner-tooltip">
-      <strong><i style={{ backgroundColor: colorHex }} />{name}</strong>
+      <strong>
+        <i style={{ backgroundColor: colorHex }} />
+        {name}
+      </strong>
       <div>금액 · {value.toLocaleString()}원</div>
       <div>비중 · {formatShare(value, totalValue)}%</div>
     </div>
@@ -103,7 +168,11 @@ function PieTooltip({ active, payload, totalValue }) {
 }
 
 function formatShare(value, total) {
-  return total ? (value / total * 100).toLocaleString("ko-KR", { maximumFractionDigits: 2 }) : "0";
+  return total
+    ? ((value / total) * 100).toLocaleString("ko-KR", {
+        maximumFractionDigits: 2,
+      })
+    : "0";
 }
 
 // 카테고리 그룹화
@@ -112,7 +181,12 @@ function groupByCategory(items) {
 
   for (const { categoryId, categoryName, amount, colorHex } of items) {
     if (!map.has(categoryId)) {
-      map.set(categoryId, { id: categoryId, name: categoryName, value: amount, colorHex: colorHex || "var(--mapl-chart-fallback)" });
+      map.set(categoryId, {
+        id: categoryId,
+        name: categoryName,
+        value: amount,
+        colorHex: colorHex || "var(--mapl-chart-fallback)",
+      });
     } else {
       map.get(categoryId).value += amount;
     }

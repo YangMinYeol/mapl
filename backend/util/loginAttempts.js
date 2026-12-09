@@ -6,7 +6,8 @@ const failures = new Map();
 function retryAfter(key, now = Date.now()) {
   const entry = failures.get(key);
   if (!entry?.blockedUntil) return 0;
-  if (entry.blockedUntil > now) return Math.ceil((entry.blockedUntil - now) / 1000);
+  if (entry.blockedUntil > now)
+    return Math.ceil((entry.blockedUntil - now) / 1000);
   failures.delete(key);
   return 0;
 }
@@ -15,10 +16,16 @@ function retryAfter(key, now = Date.now()) {
 function recordFailure(key, now = Date.now()) {
   const remaining = retryAfter(key, now);
   if (remaining) return remaining;
-  const times = (failures.get(key)?.times ?? []).filter(time => time > now - windowMs);
+  const times = (failures.get(key)?.times ?? []).filter(
+    (time) => time > now - windowMs,
+  );
   times.push(now);
-  if (!failures.has(key) && failures.size >= 10_000) failures.delete(failures.keys().next().value);
-  failures.set(key, { times, blockedUntil: times.length >= 5 ? now + minute : 0 });
+  if (!failures.has(key) && failures.size >= 10_000)
+    failures.delete(failures.keys().next().value);
+  failures.set(key, {
+    times,
+    blockedUntil: times.length >= 5 ? now + minute : 0,
+  });
   return retryAfter(key, now);
 }
 

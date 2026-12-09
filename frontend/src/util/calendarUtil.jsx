@@ -89,8 +89,11 @@ export function handleDateClick(
   date,
   setSelectedDate,
   setSelectedPeriod,
-  periods
+  periods,
 ) {
   setSelectedDate(date);
-  if (periods.length) setSelectedPeriod(periods.find((period) => period.name === "Day") ?? periods[0]);
+  if (periods.length)
+    setSelectedPeriod(
+      periods.find((period) => period.name === "Day") ?? periods[0],
+    );
 }

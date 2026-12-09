@@ -1,13 +1,17 @@
 import { TAG_TYPE } from "../constants/tag";
 import { getDateKey } from "./calendarUtil";
-import { formatDateYYYYMMDD, formatHolidayDate, getAccountBookDate } from "./dateUtil";
+import {
+  formatDateYYYYMMDD,
+  formatHolidayDate,
+  getAccountBookDate,
+} from "./dateUtil";
 
 // 달력 구조에 맞게 날짜별 태그 map 생성
 export function generateAccountBookTagMap(
   weeks,
   calendarDatas,
   holidays,
-  tagMaxCount
+  tagMaxCount,
 ) {
   const tagMap = initEmptyTagMapByWeeks(weeks);
   insertHolidayTagsToMap(tagMap, holidays);

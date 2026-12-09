@@ -13,7 +13,10 @@ export default function AccountBookDashboardItem({ item, onEdit, onDelete }) {
   return (
     <div className="ledger-row planner-edit-row group">
       <div>
-        <span className="ledger-category" style={{ backgroundColor: item.colorHex }}>
+        <span
+          className="ledger-category"
+          style={{ backgroundColor: item.colorHex }}
+        >
           {item.categoryName}
         </span>
       </div>
@@ -27,8 +30,12 @@ export default function AccountBookDashboardItem({ item, onEdit, onDelete }) {
           {item.content}
         </button>
         <div className="ledger-date">
-          <time dateTime={format(date, "yyyy-MM-dd")}>{format(date, "yyyy.MM.dd")}</time>
-          {item.hasTime !== false && <span>{formatTimeTo12Hour(format(date, "HH:mm"))}</span>}
+          <time dateTime={format(date, "yyyy-MM-dd")}>
+            {format(date, "yyyy.MM.dd")}
+          </time>
+          {item.hasTime !== false && (
+            <span>{formatTimeTo12Hour(format(date, "HH:mm"))}</span>
+          )}
         </div>
       </div>
       <div className={`ledger-amount ${amountColor}`}>

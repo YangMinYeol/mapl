@@ -1,6 +1,29 @@
-import { lazy, startTransition, Suspense, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { createBrowserRouter, matchPath, Route, RouterProvider, Routes, useLocation, useNavigate } from "react-router-dom";
-import { bindAuthOwner, clearRefreshCookie, resetAuthRequests, SESSION_EXPIRED_EVENT } from "./api/auth";
+import {
+  lazy,
+  startTransition,
+  Suspense,
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import {
+  createBrowserRouter,
+  matchPath,
+  Route,
+  RouterProvider,
+  Routes,
+  useLocation,
+  useNavigate,
+} from "react-router-dom";
+import {
+  bindAuthOwner,
+  clearRefreshCookie,
+  resetAuthRequests,
+  SESSION_EXPIRED_EVENT,
+} from "./api/auth";
 import AlertModal from "./components/common/AlertModal";
 import Loading from "./components/common/Loading";
 import { DelayedFallback } from "./components/common/LoadFeedback";
@@ -19,7 +42,12 @@ import useAssetStore from "./stores/useAssetStore";
 import useCategoryStore from "./stores/useCategoryStore";
 import { authReturnState } from "./util/authDestination";
 
-const authPagePaths = ["/login", "/signup", "/social-login", "/account-recovery/*"];
+const authPagePaths = [
+  "/login",
+  "/signup",
+  "/social-login",
+  "/account-recovery/*",
+];
 const AccountRecoveryPage = lazy(() => import("./pages/AccountRecoveryPage"));
 const BoardPage = lazy(() => import("./pages/BoardPage"));
 const DemoPage = lazy(() => import("./demo/DemoPage"));
@@ -30,8 +58,13 @@ const UserPage = lazy(() => import("./pages/UserPage"));
 // 체험 달력·카테고리·게시판 경로를 구분한다.
 function getDemoRoutes({ pathname, search }) {
   return {
-    demoPage: Boolean(matchPath("/demo", pathname) || matchPath("/demo/categories", pathname)),
-    demoBoard: Boolean(matchPath("/board", pathname) && new URLSearchParams(search).get("from") === "demo"),
+    demoPage: Boolean(
+      matchPath("/demo", pathname) || matchPath("/demo/categories", pathname),
+    ),
+    demoBoard: Boolean(
+      matchPath("/board", pathname) &&
+      new URLSearchParams(search).get("from") === "demo",
+    ),
   };
 }
 
@@ -59,38 +92,71 @@ function AppContent({ expired }) {
       resetCategories();
       resetAsset();
     }
-  }, [userId, isDemo, fetchCategories, resetCategories, updateAsset, resetAsset]);
+  }, [
+    userId,
+    isDemo,
+    fetchCategories,
+    resetCategories,
+    updateAsset,
+    resetAsset,
+  ]);
 
   const showLanding = !user && Boolean(matchPath("/", pathname));
   const showDemoPlanner = Boolean(matchPath("/demo", pathname));
-  const showPlanner = showDemoPlanner || Boolean(user && matchPath("/", pathname));
+  const showPlanner =
+    showDemoPlanner || Boolean(user && matchPath("/", pathname));
   const showBoard = Boolean(matchPath("/board", pathname));
-  const showWorkspace = showBoard || Boolean(user && matchPath("/user/accountbook/category", pathname));
+  const showWorkspace =
+    showBoard ||
+    Boolean(user && matchPath("/user/accountbook/category", pathname));
   const isAuthPage = authPagePaths.some((path) => matchPath(path, pathname));
 
   return (
-    <div className="flex flex-col app-container" data-planner-route={showPlanner || undefined}
-      data-workspace-route={showWorkspace || undefined} data-board-route={showBoard || undefined}
-      inert={expired ? "" : undefined}>
-      {!isAuthPage && (!demoPage || showDemoPlanner) && <Header isLanding={showLanding} isDemo={demoBoard || showDemoPlanner} />}
+    <div
+      className="flex flex-col app-container"
+      data-planner-route={showPlanner || undefined}
+      data-workspace-route={showWorkspace || undefined}
+      data-board-route={showBoard || undefined}
+      inert={expired ? "" : undefined}
+    >
+      {!isAuthPage && (!demoPage || showDemoPlanner) && (
+        <Header isLanding={showLanding} isDemo={demoBoard || showDemoPlanner} />
+      )}
       <div className="flex-1 content">
         <RetryBoundary key={pathname} message="화면을 불러오지 못했어요.">
-        <Suspense fallback={<DelayedFallback className={isAuthPage ? "auth-route-wait" : "route-wait"}><Loading placement="inline" showLabel={false} /></DelayedFallback>}>
-          <Routes>
-            <Route path="/" element={user ? <MainPage /> : <LandingPage />} />
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="/signup" element={<SignupPage />} />
-            <Route path="/social-login" element={<SocialLoginPage />} />
-            <Route path="/account-recovery/id" element={<AccountRecoveryPage key="id" mode="id" />} />
-            <Route path="/account-recovery/password" element={<AccountRecoveryPage key="password" mode="password" />} />
-            <Route path="/account-recovery/reset" element={<AccountRecoveryPage key="reset" mode="reset" />} />
-            <Route path="/board" element={<BoardPage />} />
-            <Route path="/demo" element={<DemoPage />} />
-            <Route path="/demo/categories" element={<DemoPage />} />
-            <Route path="/user/*" element={<UserPage />} />
-            <Route path="*" element={<NotFoundPage />} />
-          </Routes>
-        </Suspense>
+          <Suspense
+            fallback={
+              <DelayedFallback
+                className={isAuthPage ? "auth-route-wait" : "route-wait"}
+              >
+                <Loading placement="inline" showLabel={false} />
+              </DelayedFallback>
+            }
+          >
+            <Routes>
+              <Route path="/" element={user ? <MainPage /> : <LandingPage />} />
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/signup" element={<SignupPage />} />
+              <Route path="/social-login" element={<SocialLoginPage />} />
+              <Route
+                path="/account-recovery/id"
+                element={<AccountRecoveryPage key="id" mode="id" />}
+              />
+              <Route
+                path="/account-recovery/password"
+                element={<AccountRecoveryPage key="password" mode="password" />}
+              />
+              <Route
+                path="/account-recovery/reset"
+                element={<AccountRecoveryPage key="reset" mode="reset" />}
+              />
+              <Route path="/board" element={<BoardPage />} />
+              <Route path="/demo" element={<DemoPage />} />
+              <Route path="/demo/categories" element={<DemoPage />} />
+              <Route path="/user/*" element={<UserPage />} />
+              <Route path="*" element={<NotFoundPage />} />
+            </Routes>
+          </Suspense>
         </RetryBoundary>
       </div>
       {!isAuthPage && !showLanding && <Footer />}
@@ -120,15 +186,20 @@ function SessionContent() {
       localStorage.removeItem("user");
       localStorage.removeItem("accessToken");
       setExpired(true);
-      openSessionNotice("로그인이 만료됐어요.", () => {
-        startTransition(() => {
-          navigate("/login", { replace: true, state: returnState });
-          logout();
-        });
-      }, "계속 이용하려면 다시 로그인해 주세요.");
+      openSessionNotice(
+        "로그인이 만료됐어요.",
+        () => {
+          startTransition(() => {
+            navigate("/login", { replace: true, state: returnState });
+            logout();
+          });
+        },
+        "계속 이용하려면 다시 로그인해 주세요.",
+      );
     }
     window.addEventListener(SESSION_EXPIRED_EVENT, onSessionExpired);
-    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onSessionExpired);
+    return () =>
+      window.removeEventListener(SESSION_EXPIRED_EVENT, onSessionExpired);
   }, [user, expired, logout, navigate, openSessionNotice, location]);
 
   return (
@@ -142,7 +213,11 @@ function SessionContent() {
 // 계정이 바뀌면 이전 계정의 모달 상태를 비운다.
 function SessionRoot() {
   const { user } = useContext(UserContext);
-  return <ModalProvider key={user?.id ?? "guest"}><SessionContent /></ModalProvider>;
+  return (
+    <ModalProvider key={user?.id ?? "guest"}>
+      <SessionContent />
+    </ModalProvider>
+  );
 }
 
 const router = createBrowserRouter([{ path: "*", Component: SessionRoot }]);
@@ -163,9 +238,17 @@ export default function App() {
 
     // 다른 탭에서 계정이 바뀌면 이전 요청과 캐시를 정리한다.
     function syncAccount(event) {
-      if (event.storageArea !== localStorage || (event.key !== null && event.key !== "user")) return;
+      if (
+        event.storageArea !== localStorage ||
+        (event.key !== null && event.key !== "user")
+      )
+        return;
       let next;
-      try { next = JSON.parse(localStorage.getItem("user")); } catch { next = null; }
+      try {
+        next = JSON.parse(localStorage.getItem("user"));
+      } catch {
+        next = null;
+      }
       if ((next?.id ?? null) === (user?.id ?? null)) return;
       resetAuthRequests();
       useCategoryStore.getState().resetCategories();
@@ -181,9 +264,14 @@ export default function App() {
     try {
       const stored = JSON.parse(localStorage.getItem("user"));
       if (stored?.id === user.id && stored.nickname !== user.nickname) {
-        localStorage.setItem("user", JSON.stringify({ ...stored, nickname: user.nickname }));
+        localStorage.setItem(
+          "user",
+          JSON.stringify({ ...stored, nickname: user.nickname }),
+        );
       }
-    } catch { return; }
+    } catch {
+      return;
+    }
   }, [user]);
 
   // 현재 계정의 요청과 저장된 인증 정보를 정리한다.

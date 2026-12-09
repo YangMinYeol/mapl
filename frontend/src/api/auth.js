@@ -7,13 +7,20 @@ let session = new AbortController();
 let screenOwner;
 
 // 현재 화면의 계정을 인증 요청의 기준으로 삼는다.
-export function bindAuthOwner(id) { screenOwner = id ?? null; }
+export function bindAuthOwner(id) {
+  screenOwner = id ?? null;
+}
 
 // 다른 탭에서 계정이 바뀌면 이전 화면의 요청을 중단한다.
 function assertAuthOwner() {
   let stored;
-  try { stored = JSON.parse(localStorage.getItem("user")); } catch { stored = null; }
-  if ((stored?.id ?? null) !== screenOwner) throw new DOMException("계정이 변경됐어요.", "AbortError");
+  try {
+    stored = JSON.parse(localStorage.getItem("user"));
+  } catch {
+    stored = null;
+  }
+  if ((stored?.id ?? null) !== screenOwner)
+    throw new DOMException("계정이 변경됐어요.", "AbortError");
 }
 
 // 요청에 사용할 토큰이 현재 화면의 계정과 일치하는지 확인한다.
@@ -21,11 +28,14 @@ function assertTokenOwner(token) {
   if (!token) return;
   let claims;
   try {
-    claims = JSON.parse(atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
+    claims = JSON.parse(
+      atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")),
+    );
   } catch {
     return;
   }
-  if (claims?.id !== screenOwner) throw new DOMException("계정이 변경됐어요.", "AbortError");
+  if (claims?.id !== screenOwner)
+    throw new DOMException("계정이 변경됐어요.", "AbortError");
 }
 
 let pendingRefresh;
@@ -40,8 +50,10 @@ export function resetAuthRequests() {
 
 // 서버에 갱신 쿠키 삭제를 요청한다.
 export function clearRefreshCookie() {
-  pendingLogout = fetch(`${API_URL}/api/user/logout`, { method: "POST", credentials: "include" })
-    .catch((error) => console.warn("로그아웃 요청 실패", error));
+  pendingLogout = fetch(`${API_URL}/api/user/logout`, {
+    method: "POST",
+    credentials: "include",
+  }).catch((error) => console.warn("로그아웃 요청 실패", error));
 }
 
 // 이전 로그아웃 응답이 새 로그인 쿠키를 지우지 않도록 기다린다.
@@ -53,7 +65,9 @@ export async function waitForLogout() {
 export async function fetchWithAuth(url, options = {}) {
   assertAuthOwner();
   const sessionSignal = session.signal;
-  const signal = options.signal ? AbortSignal.any([options.signal, sessionSignal]) : sessionSignal;
+  const signal = options.signal
+    ? AbortSignal.any([options.signal, sessionSignal])
+    : sessionSignal;
   const accessToken = localStorage.getItem("accessToken");
   let response = await fetchWithToken(url, { ...options, signal }, accessToken);
 
@@ -83,7 +97,10 @@ export async function fetchWithAuth(url, options = {}) {
   assertAuthOwner();
   response = await fetchWithToken(url, { ...options, signal }, newAccessToken);
   assertAuthOwner();
-  if (response.status === 401 && isRetryableError(response, await parseJsonSafely(response))) {
+  if (
+    response.status === 401 &&
+    isRetryableError(response, await parseJsonSafely(response))
+  ) {
     sessionSignal.throwIfAborted();
     expireSession();
     throw new LoginExpiredError();
@@ -133,8 +150,10 @@ async function refreshAccessToken(signal) {
     signal,
   });
 
-  if (response.status === 401 || response.status === 403) throw new LoginExpiredError();
-  if (!response.ok) throw new Error("로그인 상태를 확인하지 못했어요. 다시 시도해 주세요.");
+  if (response.status === 401 || response.status === 403)
+    throw new LoginExpiredError();
+  if (!response.ok)
+    throw new Error("로그인 상태를 확인하지 못했어요. 다시 시도해 주세요.");
 
   const { accessToken } = await response.json();
   signal.throwIfAborted();

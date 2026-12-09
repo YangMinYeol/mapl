@@ -1,6 +1,12 @@
 const db = require("../db");
 const getBoardList = require("./boardList");
-const { withBoardTransaction, readBoardImages, insertBoardImages, syncBoardImages, cleanBoardImageFiles } = require("../util/boardImageStorage");
+const {
+  withBoardTransaction,
+  readBoardImages,
+  insertBoardImages,
+  syncBoardImages,
+  cleanBoardImageFiles,
+} = require("../util/boardImageStorage");
 
 function mapReportRow(row) {
   return {
@@ -23,9 +29,15 @@ async function getReportBoardList(query) {
 }
 
 // 오류 보고 게시글 등록
-async function addReportWithImages({ userId, type, title, content, contentFormat = "plain", images }) {
+async function addReportWithImages({
+  userId,
+  type,
+  title,
+  content,
+  contentFormat = "plain",
+  images,
+}) {
   return withBoardTransaction(async (client) => {
-
     const insertReportQuery = `
       INSERT INTO report (user_id, type, title, content, content_format)
       VALUES ($1, $2, $3, $4, $5)
@@ -57,7 +69,10 @@ async function updateReportWithImages({
   newImages,
 }) {
   const removed = await withBoardTransaction(async (client) => {
-    const post = await client.query("SELECT id FROM report WHERE id = $1 FOR UPDATE", [reportId]);
+    const post = await client.query(
+      "SELECT id FROM report WHERE id = $1 FOR UPDATE",
+      [reportId],
+    );
     if (!post.rows.length) return null;
 
     // 게시글 수정
@@ -83,7 +98,9 @@ async function updateReportWithImages({
 
 async function deleteReport(reportId) {
   const imageUrls = await withBoardTransaction(async (client) => {
-    await client.query("SELECT id FROM report WHERE id = $1 FOR UPDATE", [reportId]);
+    await client.query("SELECT id FROM report WHERE id = $1 FOR UPDATE", [
+      reportId,
+    ]);
 
     const urls = await readBoardImages(client, "report", reportId);
 

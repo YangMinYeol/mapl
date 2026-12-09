@@ -114,7 +114,8 @@ function truncateMemoMap(memoMap, tagMaxCount) {
     const hiddenCount = allMemos.slice(tagMaxCount).filter(Boolean).length;
 
     if (hiddenCount > 0) {
-      const overflowCount = hiddenCount + Number(Boolean(truncatedMemos[tagMaxCount - 1]));
+      const overflowCount =
+        hiddenCount + Number(Boolean(truncatedMemos[tagMaxCount - 1]));
       truncatedMemos[tagMaxCount - 1] = {
         id: `more-${dateKey}`,
         content: `+${overflowCount}개`,

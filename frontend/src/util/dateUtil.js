@@ -38,7 +38,10 @@ export function formatDateYYYYMMDD(date) {
 
 // 이동할 달에 같은 일자가 없으면 그달의 마지막 날을 선택한다.
 export function selectDayInMonth(month, selectedDate) {
-  const day = Math.min(toCalendarDate(selectedDate).getDate(), getDaysInMonth(month));
+  const day = Math.min(
+    toCalendarDate(selectedDate).getDate(),
+    getDaysInMonth(month),
+  );
   return setDate(month, day);
 }
 
@@ -139,7 +142,10 @@ export function formatDateByPeriod(selectedDate, periodName, isAccountBook) {
       return format(date, "yyyy년 MM월 dd일");
     case "Week": {
       const { startDate, endDate } = setDateByPeriod({ name: "Week" }, date);
-      const pattern = startDate.slice(0, 4) === endDate.slice(0, 4) ? "MM.dd(EEE)" : "yyyy.MM.dd(EEE)";
+      const pattern =
+        startDate.slice(0, 4) === endDate.slice(0, 4)
+          ? "MM.dd(EEE)"
+          : "yyyy.MM.dd(EEE)";
       return `${format(toCalendarDate(startDate), pattern, { locale: ko })} ~ ${format(toCalendarDate(endDate), pattern, { locale: ko })}`;
     }
     case "Month":

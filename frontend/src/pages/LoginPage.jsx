@@ -6,7 +6,10 @@ import BusyButton from "../components/common/BusyButton";
 import FloatingLabelInput from "../components/common/FloatingLabelInput";
 import Logo from "../components/common/Logo";
 import { discardPlannerDemo } from "../demo/plannerDemo";
-import { publicDemoProfiles, setActiveDemoProfile } from "../demo/publicDemoProfiles";
+import {
+  publicDemoProfiles,
+  setActiveDemoProfile,
+} from "../demo/publicDemoProfiles";
 import { getAuthDestination } from "../util/authDestination";
 import { useModal } from "../context/ModalContext";
 import { UserContext } from "../context/UserContext";
@@ -14,7 +17,10 @@ import { useErrorHandler } from "../hooks/useErrorHandler";
 import "./login.css";
 
 const API_URL = import.meta.env.VITE_API_URL;
-const monthFormatter = new Intl.DateTimeFormat("en", { month: "long", year: "numeric" });
+const monthFormatter = new Intl.DateTimeFormat("en", {
+  month: "long",
+  year: "numeric",
+});
 
 function MonthlyIndex() {
   const today = new Date();
@@ -27,11 +33,24 @@ function MonthlyIndex() {
     <div className="login-index" aria-hidden="true">
       <div className="login-index-month">{monthFormatter.format(today)}</div>
       <div className="login-index-days">
-        {Array.from("일월화수목금토", day => <span key={day}>{day}</span>)}
-        {Array.from({ length: offset }, (_, index) => <span key={`blank-${index}`} />)}
+        {Array.from("일월화수목금토", (day) => (
+          <span key={day}>{day}</span>
+        ))}
+        {Array.from({ length: offset }, (_, index) => (
+          <span key={`blank-${index}`} />
+        ))}
         {Array.from({ length: days }, (_, index) => {
           const day = index + 1;
-          return <span key={day} className={day === today.getDate() ? "login-index-today" : undefined}>{day}</span>;
+          return (
+            <span
+              key={day}
+              className={
+                day === today.getDate() ? "login-index-today" : undefined
+              }
+            >
+              {day}
+            </span>
+          );
         })}
       </div>
     </div>
@@ -52,10 +71,13 @@ export default function LoginPage() {
   const shownNotice = useRef(null);
   const { user, setUser } = useContext(UserContext);
   const handleError = useErrorHandler();
-  const { state: returnState, ...destination } = getAuthDestination(location.state?.returnTo);
+  const { state: returnState, ...destination } = getAuthDestination(
+    location.state?.returnTo,
+  );
   const isSignedIn = Boolean(user && localStorage.getItem("accessToken"));
   useEffect(() => {
-    const notice = location.state?.socialNotice ?? location.state?.recoveryNotice;
+    const notice =
+      location.state?.socialNotice ?? location.state?.recoveryNotice;
     if (isSignedIn || !notice || shownNotice.current === location.key) return;
     shownNotice.current = location.key;
     openModal(notice);
@@ -148,52 +170,104 @@ export default function LoginPage() {
       </div>
       <section className="login-sheet" aria-labelledby="login-title">
         <h1 id="login-title">로그인</h1>
-        <form aria-busy={isSubmitting} onSubmit={(event) => { event.preventDefault(); handleLogin(); }}>
-        <FloatingLabelInput
-          id="userId"
-          type="text"
-          text="아이디"
-          value={userId}
-          onChange={(e) => setUserId(e.target.value)}
-          width="w-full"
-        />
-        <FloatingLabelInput
-          id="password"
-          type="password"
-          text="비밀번호"
-          value={password}
-          isPassword={true}
-          onChange={(e) => setPassword(e.target.value)}
-          width="w-full"
-        />
+        <form
+          aria-busy={isSubmitting}
+          onSubmit={(event) => {
+            event.preventDefault();
+            handleLogin();
+          }}
+        >
+          <FloatingLabelInput
+            id="userId"
+            type="text"
+            text="아이디"
+            value={userId}
+            onChange={(e) => setUserId(e.target.value)}
+            width="w-full"
+          />
+          <FloatingLabelInput
+            id="password"
+            type="password"
+            text="비밀번호"
+            value={password}
+            isPassword={true}
+            onChange={(e) => setPassword(e.target.value)}
+            width="w-full"
+          />
           <div className="login-recovery" role="group" aria-label="계정 찾기">
             <Link to="/account-recovery/id">아이디 찾기</Link>
             <span aria-hidden="true">|</span>
             <Link to="/account-recovery/password">비밀번호 찾기</Link>
           </div>
-          <BusyButton className="mapl-button login-submit" type="submit" busy={isSubmitting} disabled={isStartingSocial}>로그인</BusyButton>
+          <BusyButton
+            className="mapl-button login-submit"
+            type="submit"
+            busy={isSubmitting}
+            disabled={isStartingSocial}
+          >
+            로그인
+          </BusyButton>
           {isSubmitting || isStartingSocial ? (
-            <button className="mapl-button mapl-button-outline login-join" type="button" disabled>회원가입</button>
+            <button
+              className="mapl-button mapl-button-outline login-join"
+              type="button"
+              disabled
+            >
+              회원가입
+            </button>
           ) : (
-            <Link className="mapl-button mapl-button-outline login-join" to="/signup" replace state={{ returnTo: { ...destination, state: returnState } }}>회원가입</Link>
+            <Link
+              className="mapl-button mapl-button-outline login-join"
+              to="/signup"
+              replace
+              state={{ returnTo: { ...destination, state: returnState } }}
+            >
+              회원가입
+            </Link>
           )}
         </form>
         <div className="login-social" role="group" aria-label="소셜 로그인">
-          <BusyButton className="login-kakao" busy={socialProvider === "kakao"} disabled={isSubmitting || isStartingSocial} onClick={() => handleSocialLogin("kakao")}>
-            <span className="login-kakao-icon" aria-hidden="true" />카카오 로그인
+          <BusyButton
+            className="login-kakao"
+            busy={socialProvider === "kakao"}
+            disabled={isSubmitting || isStartingSocial}
+            onClick={() => handleSocialLogin("kakao")}
+          >
+            <span className="login-kakao-icon" aria-hidden="true" />
+            카카오 로그인
           </BusyButton>
-          <BusyButton className="login-google" busy={socialProvider === "google"} disabled={isSubmitting || isStartingSocial} onClick={() => handleSocialLogin("google")}>
-            <img src="https://www.gstatic.com/images/branding/product/1x/gsa_48dp.png" width="18" height="18" alt="" />
+          <BusyButton
+            className="login-google"
+            busy={socialProvider === "google"}
+            disabled={isSubmitting || isStartingSocial}
+            onClick={() => handleSocialLogin("google")}
+          >
+            <img
+              src="https://www.gstatic.com/images/branding/product/1x/gsa_48dp.png"
+              width="18"
+              height="18"
+              alt=""
+            />
             Google로 계속하기
           </BusyButton>
         </div>
         {import.meta.env.VITE_PUBLIC_DEMO_ACCOUNTS === "true" && (
           <details className="login-demo-accounts">
             <summary>공개 시연 계정</summary>
-            <p>아이디와 비밀번호는 같아요. 계정을 선택하면 로그인 칸을 채워요.</p>
+            <p>
+              아이디와 비밀번호는 같아요. 계정을 선택하면 로그인 칸을 채워요.
+            </p>
             {Object.entries(publicDemoProfiles).map(([id, { nickname }]) => (
-              <button key={id} type="button" className="mapl-button mapl-button-outline"
-                disabled={isSubmitting || isStartingSocial} onClick={() => { setUserId(id); setPassword(id); }}>
+              <button
+                key={id}
+                type="button"
+                className="mapl-button mapl-button-outline"
+                disabled={isSubmitting || isStartingSocial}
+                onClick={() => {
+                  setUserId(id);
+                  setPassword(id);
+                }}
+              >
                 {nickname} <code>{id}</code>
               </button>
             ))}

@@ -10,15 +10,23 @@ export function useAccountBookCategory(tab) {
   const accountCategories = useCategoryStore((state) =>
     tab === ACCOUNT_TYPE.EXPENSE
       ? state.expenseCategories
-      : state.incomeCategories
+      : state.incomeCategories,
   );
   const limit = 20;
-  const accountLoaded = useCategoryStore(state => state.loaded && state.ownerId === user?.id);
-  const accountStatus = useCategoryStore(state => state.ownerId === user?.id ? state.status : "idle");
+  const accountLoaded = useCategoryStore(
+    (state) => state.loaded && state.ownerId === user?.id,
+  );
+  const accountStatus = useCategoryStore((state) =>
+    state.ownerId === user?.id ? state.status : "idle",
+  );
   const { demoCategories } = usePlannerData();
-  const categories = useMemo(() => demoCategories
-    ? demoCategories.filter((category) => category.type === tab)
-    : accountCategories, [demoCategories, accountCategories, tab]);
+  const categories = useMemo(
+    () =>
+      demoCategories
+        ? demoCategories.filter((category) => category.type === tab)
+        : accountCategories,
+    [demoCategories, accountCategories, tab],
+  );
   const loaded = Boolean(demoCategories) || accountLoaded;
   const status = demoCategories ? "ready" : accountStatus;
   const disabled = !loaded || categories.length >= limit;

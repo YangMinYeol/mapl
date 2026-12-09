@@ -27,11 +27,15 @@ export default function CalendarDate({
   useLayoutEffect(() => {
     const monthChanged = monthIndex !== previousMonth.current;
     previousMonth.current = monthIndex;
-    if (!monthChanged || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (
+      !monthChanged ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    )
+      return;
 
     const animation = gridRef.current.animate(
       [{ opacity: 0.86 }, { opacity: 1 }],
-      { duration: 180, easing: "ease-out" }
+      { duration: 180, easing: "ease-out" },
     );
     return () => animation.cancel();
   }, [monthIndex]);
@@ -43,7 +47,9 @@ export default function CalendarDate({
       const row = parseFloat(styles.getPropertyValue("--calendar-tag-height"));
       const gap = parseFloat(styles.getPropertyValue("--calendar-tag-gap"));
       const height = area.getBoundingClientRect().height;
-      onTagCapacityChange(Math.max(1, Math.floor((height + gap) / (row + gap))));
+      onTagCapacityChange(
+        Math.max(1, Math.floor((height + gap) / (row + gap))),
+      );
     }
 
     measureCapacity();
@@ -75,20 +81,28 @@ export default function CalendarDate({
                 }`}
                 onClick={() => onDateClick(date)}
               >
-                <button type="button"
+                <button
+                  type="button"
                   aria-label={format(date, "yyyy년 M월 d일")}
                   aria-pressed={selected}
                   aria-current={isToday(date) ? "date" : undefined}
                   className={`flex items-center justify-center rounded-full w-[24px] h-[24px] date-label hover:cursor-default ${getDateTextColor(
                     date,
                     currentDate,
-                    holidays
+                    holidays,
                   )}`}
                 >
                   {format(date, "d")}
                 </button>
 
-                <div className="calendar-tag-area" ref={weekIndex === 0 && dateIndex === 0 ? firstTagArea : undefined}>
+                <div
+                  className="calendar-tag-area"
+                  ref={
+                    weekIndex === 0 && dateIndex === 0
+                      ? firstTagArea
+                      : undefined
+                  }
+                >
                   <div className="calendar-tag-slots">
                     {tags.map((tag, i) =>
                       tag?.type === TAG_TYPE.MORE ? (
@@ -101,8 +115,13 @@ export default function CalendarDate({
                           onClick={(event) => {
                             event.stopPropagation();
                             onDateClick(date);
-                            if (window.matchMedia("(max-width: 1023.98px)").matches) {
-                              document.getElementById("planner-dashboard")?.focus();
+                            if (
+                              window.matchMedia("(max-width: 1023.98px)")
+                                .matches
+                            ) {
+                              document
+                                .getElementById("planner-dashboard")
+                                ?.focus();
                             }
                           }}
                         >
@@ -116,8 +135,11 @@ export default function CalendarDate({
                           onClick={() => onTagClick(tag)}
                         />
                       ) : (
-                        <div key={`placeholder-${i}`} className="h-5 px-1 mx-1" />
-                      )
+                        <div
+                          key={`placeholder-${i}`}
+                          className="h-5 px-1 mx-1"
+                        />
+                      ),
                     )}
                   </div>
                 </div>
@@ -127,11 +149,13 @@ export default function CalendarDate({
         </div>
       ))}
 
-      {isModalOpen && <ModalComponent
-        isOpen={isModalOpen}
-        onClose={closeModal}
-        {...modalProps}
-      />}
+      {isModalOpen && (
+        <ModalComponent
+          isOpen={isModalOpen}
+          onClose={closeModal}
+          {...modalProps}
+        />
+      )}
     </div>
   );
 }

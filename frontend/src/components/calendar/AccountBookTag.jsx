@@ -24,7 +24,9 @@ export default function AccountBookTag({ tag, onClick }) {
       className={`${tag && "hover:cursor-pointer hover:font-bold"} ${
         !isHoliday && "text-right"
       } text-mapl-on-ink rounded mx-1 px-1 h-5 truncate`}
-      style={tag ? { backgroundColor: tag.colorHex, "--tag-ink": tag.colorHex } : {}}
+      style={
+        tag ? { backgroundColor: tag.colorHex, "--tag-ink": tag.colorHex } : {}
+      }
       onClick={handleClick}
     >
       {isHoliday
@@ -36,9 +38,21 @@ export default function AccountBookTag({ tag, onClick }) {
   if (!editable) return accountTag;
   const { date, time } = extractDateAndTime(getAccountBookDate(tag));
   return (
-    <Tooltip content={<>
-      <strong>{tag.categoryName}{tag.content && ` · ${tag.content}`}</strong>
-      <div>일시 · {date}{tag.hasTime === false ? "" : ` ${time}`}</div>
-    </>}>{accountTag}</Tooltip>
+    <Tooltip
+      content={
+        <>
+          <strong>
+            {tag.categoryName}
+            {tag.content && ` · ${tag.content}`}
+          </strong>
+          <div>
+            일시 · {date}
+            {tag.hasTime === false ? "" : ` ${time}`}
+          </div>
+        </>
+      }
+    >
+      {accountTag}
+    </Tooltip>
   );
 }

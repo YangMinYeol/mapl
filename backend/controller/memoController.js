@@ -1,7 +1,8 @@
 const memoModel = require("../model/memoModel");
 
 function memoFailure(res, error, fallback) {
-  if ([400, 404, 409].includes(error.status)) return res.status(error.status).json({ message: error.message });
+  if ([400, 404, 409].includes(error.status))
+    return res.status(error.status).json({ message: error.message });
   console.error(fallback, error);
   return res.status(500).json({ message: fallback });
 }
@@ -90,7 +91,9 @@ async function deleteLinkedMemos(req, res) {
 async function setMemoCompletion(req, res) {
   const { memoId, completed } = req.body ?? {};
   if (memoId != null && completed === undefined) {
-    return res.status(400).json({ message: "페이지를 새로고침한 뒤 메모 완료 상태를 다시 변경해 주세요." });
+    return res.status(400).json({
+      message: "페이지를 새로고침한 뒤 메모 완료 상태를 다시 변경해 주세요.",
+    });
   }
   try {
     await memoModel.setMemoCompletion(memoId, completed, req.user.id);
@@ -104,26 +107,53 @@ async function setMemoCompletion(req, res) {
 async function setLinkedMemosCompletion(req, res) {
   const { linkId, memoId, completed } = req.body ?? {};
   try {
-    await memoModel.setLinkedMemosCompletion(linkId, memoId, completed, req.user.id);
+    await memoModel.setLinkedMemosCompletion(
+      linkId,
+      memoId,
+      completed,
+      req.user.id,
+    );
     return res.status(200).json({ message: "메모 상태가 변경되었습니다." });
   } catch (error) {
-    return memoFailure(res, error, "연결된 메모의 완료 상태를 바꾸지 못했어요.");
+    return memoFailure(
+      res,
+      error,
+      "연결된 메모의 완료 상태를 바꾸지 못했어요.",
+    );
   }
 }
 
 // 메모 미루기
 async function postponeMemo(req, res) {
-  const { memoId, startDate, endDate, expectedStartDate, expectedEndDate } = req.body ?? {};
-  if (memoId != null && expectedStartDate === undefined && expectedEndDate === undefined) {
-    return res.status(400).json({ message: "페이지를 새로고침한 뒤 메모를 다시 미뤄 주세요." });
+  const { memoId, startDate, endDate, expectedStartDate, expectedEndDate } =
+    req.body ?? {};
+  if (
+    memoId != null &&
+    expectedStartDate === undefined &&
+    expectedEndDate === undefined
+  ) {
+    return res
+      .status(400)
+      .json({ message: "페이지를 새로고침한 뒤 메모를 다시 미뤄 주세요." });
   }
   try {
-    await memoModel.postponeMemo({
-      memoId, startDate, endDate, expectedStartDate, expectedEndDate,
-    }, req.user.id);
+    await memoModel.postponeMemo(
+      {
+        memoId,
+        startDate,
+        endDate,
+        expectedStartDate,
+        expectedEndDate,
+      },
+      req.user.id,
+    );
     return res.status(200).json({ message: "메모가 미루어졌습니다." });
   } catch (error) {
-    return memoFailure(res, error, "메모를 미루지 못했어요. 다시 시도해 주세요.");
+    return memoFailure(
+      res,
+      error,
+      "메모를 미루지 못했어요. 다시 시도해 주세요.",
+    );
   }
 }
 

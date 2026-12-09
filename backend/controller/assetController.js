@@ -1,7 +1,6 @@
 const assetModel = require("../model/assetModel");
 
 async function getAsset(req, res) {
-
   try {
     const result = await assetModel.getAsset(req.user.id);
 

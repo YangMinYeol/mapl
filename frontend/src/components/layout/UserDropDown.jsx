@@ -27,12 +27,18 @@ export default function UserDropDown({ user, handleLogout, isDemo = false }) {
 
   const menuItems = [
     ...(!isDemo ? [{ label: "회원정보", to: "/user/profile" }] : []),
-    { label: "가계부 카테고리", to: isDemo ? "/demo/categories" : "/user/accountbook/category" },
+    {
+      label: "가계부 카테고리",
+      to: isDemo ? "/demo/categories" : "/user/accountbook/category",
+    },
     { label: "로그아웃", to: "/", onClick: handleLogout },
   ];
 
   return (
-    <nav aria-label="주 메뉴" className="flex min-w-0 items-center gap-2 whitespace-nowrap">
+    <nav
+      aria-label="주 메뉴"
+      className="flex min-w-0 items-center gap-2 whitespace-nowrap"
+    >
       <div
         ref={container}
         className="relative min-w-0"
@@ -55,10 +61,17 @@ export default function UserDropDown({ user, handleLogout, isDemo = false }) {
             {user.role === "admin" && <AdminBadge />}
             <span className="truncate">{user.nickname ?? "마플 회원"} 님</span>
           </span>
-          <FontAwesomeIcon icon={faCaretDown} className="shrink-0" aria-hidden="true" />
+          <FontAwesomeIcon
+            icon={faCaretDown}
+            className="shrink-0"
+            aria-hidden="true"
+          />
         </button>
         {open && (
-          <div id={menuId} className="mapl-user-menu absolute right-0 top-full z-50 mt-1 w-32 rounded-[var(--mapl-menu-radius)] border border-mapl-slate bg-mapl-surface p-1 text-sm text-deep-green">
+          <div
+            id={menuId}
+            className="mapl-user-menu absolute right-0 top-full z-50 mt-1 w-32 rounded-[var(--mapl-menu-radius)] border border-mapl-slate bg-mapl-surface p-1 text-sm text-deep-green"
+          >
             <div className="flex flex-col gap-[4px]">
               {menuItems.map((item) => (
                 <Link
@@ -84,7 +97,15 @@ export default function UserDropDown({ user, handleLogout, isDemo = false }) {
         )}
       </div>
       <Link
-        to={isBoardPage ? (isDemo ? "/demo" : "/") : (isDemo ? "/board?from=demo" : "/board")}
+        to={
+          isBoardPage
+            ? isDemo
+              ? "/demo"
+              : "/"
+            : isDemo
+              ? "/board?from=demo"
+              : "/board"
+        }
         className="shrink-0 rounded-md px-2 py-1 hover:bg-mapl-on-ink/10 focus-visible:outline-2 focus-visible:outline-offset-2"
       >
         {isBoardPage ? "달력" : "게시판"}

@@ -2,10 +2,7 @@ import { useState } from "react";
 import { LINKED_MEMO } from "../../constants/messages";
 import { TAG_TYPE } from "../../constants/tag";
 import { useModal } from "../../context/ModalContext";
-import {
-  getWeekDates,
-  handleDateClick,
-} from "../../util/calendarUtil";
+import { getWeekDates, handleDateClick } from "../../util/calendarUtil";
 import { buildMemoLevelMap } from "../../util/memoTagUtil";
 import { MEMO_MODAL_MODE } from "../../util/memoUtil";
 import MemoModal from "../memo/MemoModal";

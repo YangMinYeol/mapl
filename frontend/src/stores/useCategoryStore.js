@@ -15,18 +15,35 @@ const useCategoryStore = create((set, get) => ({
     if (!refresh && sameOwner && pending) return pending;
     if (!refresh && sameOwner && get().status === "ready") return;
     const request = ++requestId;
-    set(sameOwner ? { status: "loading" } : {
-      ownerId: userId, status: "loading", loaded: false, incomeCategories: [], expenseCategories: [],
-    });
-    pending = fetchAccountBookCategories(userId).then(({ income, expense }) => {
-      if (request === requestId) set({ incomeCategories: income, expenseCategories: expense, loaded: true, status: "ready" });
-    }).catch(error => {
-      if (request !== requestId) return;
-      set({ status: "error" });
-      throw error;
-    }).finally(() => {
-      if (request === requestId) pending = null;
-    });
+    set(
+      sameOwner
+        ? { status: "loading" }
+        : {
+            ownerId: userId,
+            status: "loading",
+            loaded: false,
+            incomeCategories: [],
+            expenseCategories: [],
+          },
+    );
+    pending = fetchAccountBookCategories(userId)
+      .then(({ income, expense }) => {
+        if (request === requestId)
+          set({
+            incomeCategories: income,
+            expenseCategories: expense,
+            loaded: true,
+            status: "ready",
+          });
+      })
+      .catch((error) => {
+        if (request !== requestId) return;
+        set({ status: "error" });
+        throw error;
+      })
+      .finally(() => {
+        if (request === requestId) pending = null;
+      });
     return pending;
   },
 

@@ -11,10 +11,15 @@ const pg = new PGlite();
 const dbPath = require.resolve("../db");
 const query = async (sql, params) => {
   const result = await pg.query(sql, params);
-  return { rows: result.rows, rowCount: result.affectedRows || result.rows.length };
+  return {
+    rows: result.rows,
+    rowCount: result.affectedRows || result.rows.length,
+  };
 };
 require.cache[dbPath] = {
-  id: dbPath, filename: dbPath, loaded: true,
+  id: dbPath,
+  filename: dbPath,
+  loaded: true,
   exports: { query, connect: async () => ({ query, release() {} }) },
 };
 
@@ -52,10 +57,16 @@ before(async () => {
     INSERT INTO notice (id, user_id) VALUES (31, 3);
     ALTER TABLE users DROP COLUMN name;
   `);
-  const migration = fs.readFileSync(path.join(__dirname, "../migrations/006_free_comments.sql"), "utf8");
+  const migration = fs.readFileSync(
+    path.join(__dirname, "../migrations/006_free_comments.sql"),
+    "utf8",
+  );
   await pg.exec(migration);
   await pg.exec(migration);
-  const privateMigration = fs.readFileSync(path.join(__dirname, "../migrations/007_board_private_comments.sql"), "utf8");
+  const privateMigration = fs.readFileSync(
+    path.join(__dirname, "../migrations/007_board_private_comments.sql"),
+    "utf8",
+  );
   await pg.exec(privateMigration);
   await pg.exec(privateMigration);
 
@@ -65,21 +76,31 @@ before(async () => {
 });
 
 after(async () => {
-  if (server?.listening) await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
+  if (server?.listening)
+    await new Promise((resolve, reject) =>
+      server.close((error) => (error ? reject(error) : resolve())),
+    );
   await pg.close();
 });
 
 function request(route, { method = "GET", user, body, board = "free" } = {}) {
   const headers = {};
-  if (user) headers.Authorization = `Bearer ${jwt.sign({ id: user }, process.env.ACCESS_TOKEN_SECRET)}`;
+  if (user)
+    headers.Authorization = `Bearer ${jwt.sign({ id: user }, process.env.ACCESS_TOKEN_SECRET)}`;
   if (body !== undefined) headers["Content-Type"] = "application/json";
   return fetch(`${baseUrl.replace(/free$/, board)}${route}`, {
-    method, headers, body: body === undefined ? undefined : JSON.stringify(body),
+    method,
+    headers,
+    body: body === undefined ? undefined : JSON.stringify(body),
   });
 }
 
 async function createComment(postId, user, content = "댓글 내용") {
-  const response = await request(`/${postId}/comments`, { method: "POST", user, body: { content } });
+  const response = await request(`/${postId}/comments`, {
+    method: "POST",
+    user,
+    body: { content },
+  });
   assert.equal(response.status, 201, await response.clone().text());
   return response.json();
 }
@@ -90,14 +111,44 @@ test("비로그인 조회, 로그인 등록, 내용 검증과 작성자 확인",
   assert.deepEqual(await empty.json(), []);
   assert.equal((await request("/999/comments")).status, 404);
   assert.equal((await request("/0/comments")).status, 400);
-  assert.equal((await request("/11/comments", { method: "POST", body: { content: "댓글" } })).status, 401);
+  assert.equal(
+    (
+      await request("/11/comments", {
+        method: "POST",
+        body: { content: "댓글" },
+      })
+    ).status,
+    401,
+  );
 
   for (const content of [" \n ", "x".repeat(501), "안녕\0", {}]) {
-    assert.equal((await request("/11/comments", { method: "POST", user: 1, body: { content } })).status, 400);
+    assert.equal(
+      (
+        await request("/11/comments", {
+          method: "POST",
+          user: 1,
+          body: { content },
+        })
+      ).status,
+      400,
+    );
   }
-  assert.equal((await request("/999/comments", { method: "POST", user: 1, body: { content: "댓글" } })).status, 404);
+  assert.equal(
+    (
+      await request("/999/comments", {
+        method: "POST",
+        user: 1,
+        body: { content: "댓글" },
+      })
+    ).status,
+    404,
+  );
 
-  const posted = await request("/11/comments", { method: "POST", user: 1, body: { content: "  <b>첫 줄</b>\n둘째 줄  ", userId: 2 } });
+  const posted = await request("/11/comments", {
+    method: "POST",
+    user: 1,
+    body: { content: "  <b>첫 줄</b>\n둘째 줄  ", userId: 2 },
+  });
   assert.equal(posted.status, 201);
   const comment = await posted.json();
   assert.equal(comment.userId, 1);
@@ -107,14 +158,21 @@ test("비로그인 조회, 로그인 등록, 내용 검증과 작성자 확인",
   const mostRecent = await createComment(11, 2);
   await query("UPDATE users SET nickname = '새닉네임' WHERE id = 1");
   const listed = await (await request("/11/comments")).json();
-  assert.deepEqual(listed.map(({ id }) => id), [comment.id, mostRecent.id]);
+  assert.deepEqual(
+    listed.map(({ id }) => id),
+    [comment.id, mostRecent.id],
+  );
   assert.equal(listed[0].name, "새닉네임");
   const posts = await (await request("/")).json();
   assert.equal(posts.posts.find(({ id }) => id === 11).name, "새닉네임");
 });
 
 test("자유게시판 비밀 댓글은 댓글 작성자, 글 작성자, 관리자에게만 보인다", async () => {
-  const options = { method: "POST", user: 2, body: { content: "비밀 내용", isPrivate: true } };
+  const options = {
+    method: "POST",
+    user: 2,
+    body: { content: "비밀 내용", isPrivate: true },
+  };
   const created = await request("/11/comments", options);
   assert.equal(created.status, 201);
   const secret = await created.json();
@@ -122,25 +180,49 @@ test("자유게시판 비밀 댓글은 댓글 작성자, 글 작성자, 관리�
     const response = await request("/11/comments", { user });
     assert.match(response.headers.get("cache-control"), /no-store/);
     const listed = await response.json();
-    assert.equal(listed.some(({ id }) => id === secret.id), [1, 2, 3].includes(user));
-    assert.equal(listed.filter((comment) => comment.hidden).length, [1, 2, 3].includes(user) ? 0 : 1);
-    if (![1, 2, 3].includes(user)) assert.deepEqual(listed.at(-1), { hidden: true });
+    assert.equal(
+      listed.some(({ id }) => id === secret.id),
+      [1, 2, 3].includes(user),
+    );
+    assert.equal(
+      listed.filter((comment) => comment.hidden).length,
+      [1, 2, 3].includes(user) ? 0 : 1,
+    );
+    if (![1, 2, 3].includes(user))
+      assert.deepEqual(listed.at(-1), { hidden: true });
   }
-  assert.equal((await request(`/11/comments/${secret.id}`, {
-    method: "PATCH", user: 4, body: { content: "수정 시도" },
-  })).status, 404);
+  assert.equal(
+    (
+      await request(`/11/comments/${secret.id}`, {
+        method: "PATCH",
+        user: 4,
+        body: { content: "수정 시도" },
+      })
+    ).status,
+    404,
+  );
   const changed = await request(`/11/comments/${secret.id}`, {
-    method: "PATCH", user: 2, body: { content: secret.content, isPrivate: false },
+    method: "PATCH",
+    user: 2,
+    body: { content: secret.content, isPrivate: false },
   });
   assert.equal((await changed.json()).isPrivate, false);
-  assert.ok((await (await request("/11/comments")).json()).some(({ id }) => id === secret.id));
+  assert.ok(
+    (await (await request("/11/comments")).json()).some(
+      ({ id }) => id === secret.id,
+    ),
+  );
 });
 
 test("오류 보고 댓글은 제보 작성자와 관리자만 작성하고 비밀 댓글을 읽는다", async () => {
   const board = "report";
-  const post = (user, isPrivate) => request("/11/comments", {
-    board, method: "POST", user, body: { content: isPrivate ? "비밀 답변" : "공개 답변", isPrivate },
-  });
+  const post = (user, isPrivate) =>
+    request("/11/comments", {
+      board,
+      method: "POST",
+      user,
+      body: { content: isPrivate ? "비밀 답변" : "공개 답변", isPrivate },
+    });
   assert.equal((await post(2, false)).status, 403);
   assert.equal((await post(1, "true")).status, 400);
   assert.equal((await post(1, false)).status, 201);
@@ -149,18 +231,38 @@ test("오류 보고 댓글은 제보 작성자와 관리자만 작성하고 비�
   const secret = await created.json();
   assert.equal(secret.isAdmin, true);
   for (const user of [undefined, 2, 1, 3]) {
-    const listed = await (await request("/11/comments", { board, user })).json();
+    const listed = await (
+      await request("/11/comments", { board, user })
+    ).json();
     assert.equal(listed.length, 2);
     assert.equal(listed[0].isAdmin, false);
-    if (![1, 3].includes(user)) assert.deepEqual(listed.at(-1), { hidden: true });
+    if (![1, 3].includes(user))
+      assert.deepEqual(listed.at(-1), { hidden: true });
     else assert.equal(listed.at(-1).isAdmin, true);
   }
-  assert.equal((await request(`/11/comments/${secret.id}`, {
-    board, method: "PATCH", user: 1, body: { content: "다른 사람의 답변" },
-  })).status, 403);
-  assert.equal((await request("/11", { board, method: "DELETE", user: 2 })).status, 403);
-  assert.equal((await request("/11", { board, method: "DELETE", user: 1 })).status, 200);
-  assert.deepEqual((await query("SELECT id FROM report_comment WHERE report_id = 11")).rows, []);
+  assert.equal(
+    (
+      await request(`/11/comments/${secret.id}`, {
+        board,
+        method: "PATCH",
+        user: 1,
+        body: { content: "다른 사람의 답변" },
+      })
+    ).status,
+    403,
+  );
+  assert.equal(
+    (await request("/11", { board, method: "DELETE", user: 2 })).status,
+    403,
+  );
+  assert.equal(
+    (await request("/11", { board, method: "DELETE", user: 1 })).status,
+    200,
+  );
+  assert.deepEqual(
+    (await query("SELECT id FROM report_comment WHERE report_id = 11")).rows,
+    [],
+  );
 });
 
 test("작성자만 수정하고 작성자와 관리자만 삭제한다", async () => {
@@ -168,9 +270,24 @@ test("작성자만 수정하고 작성자와 관리자만 삭제한다", async (
   const route = `/12/comments/${comment.id}`;
   const body = { content: "댓글 수정" };
   assert.equal((await request(route, { method: "PATCH", body })).status, 401);
-  assert.equal((await request(route, { method: "PATCH", user: 2, body })).status, 403);
-  assert.equal((await request(route, { method: "PATCH", user: 3, body })).status, 403);
-  assert.equal((await request(`/11/comments/${comment.id}`, { method: "PATCH", user: 1, body })).status, 404);
+  assert.equal(
+    (await request(route, { method: "PATCH", user: 2, body })).status,
+    403,
+  );
+  assert.equal(
+    (await request(route, { method: "PATCH", user: 3, body })).status,
+    403,
+  );
+  assert.equal(
+    (
+      await request(`/11/comments/${comment.id}`, {
+        method: "PATCH",
+        user: 1,
+        body,
+      })
+    ).status,
+    404,
+  );
   const edited = await request(route, { method: "PATCH", user: 1, body });
   assert.equal(edited.status, 200);
   const updated = await edited.json();
@@ -178,12 +295,26 @@ test("작성자만 수정하고 작성자와 관리자만 삭제한다", async (
   assert.ok(updated.updatedAt);
 
   assert.equal((await request(route, { method: "DELETE" })).status, 401);
-  assert.equal((await request(route, { method: "DELETE", user: 2 })).status, 403);
-  assert.equal((await request(`/11/comments/${comment.id}`, { method: "DELETE", user: 3 })).status, 404);
-  assert.equal((await request(route, { method: "DELETE", user: 3 })).status, 204);
+  assert.equal(
+    (await request(route, { method: "DELETE", user: 2 })).status,
+    403,
+  );
+  assert.equal(
+    (await request(`/11/comments/${comment.id}`, { method: "DELETE", user: 3 }))
+      .status,
+    404,
+  );
+  assert.equal(
+    (await request(route, { method: "DELETE", user: 3 })).status,
+    204,
+  );
 
   const own = await createComment(12, 2);
-  assert.equal((await request(`/12/comments/${own.id}`, { method: "DELETE", user: 2 })).status, 204);
+  assert.equal(
+    (await request(`/12/comments/${own.id}`, { method: "DELETE", user: 2 }))
+      .status,
+    204,
+  );
   assert.deepEqual(await (await request("/12/comments")).json(), []);
 });
 
@@ -191,27 +322,70 @@ test("게시글 삭제 권한을 확인하고 허용된 삭제에만 댓글이 �
   await createComment(13, 1);
   await createComment(13, 2);
   const otherPost = await createComment(12, 1);
-  assert.equal((await request("/13", { method: "PUT", user: 1, body: { userId: 1, title: "제목", content: "본문" } })).status, 403);
-  assert.equal((await request("/13", { method: "DELETE", user: 1 })).status, 403);
+  assert.equal(
+    (
+      await request("/13", {
+        method: "PUT",
+        user: 1,
+        body: { userId: 1, title: "제목", content: "본문" },
+      })
+    ).status,
+    403,
+  );
+  assert.equal(
+    (await request("/13", { method: "DELETE", user: 1 })).status,
+    403,
+  );
   assert.equal((await (await request("/13/comments")).json()).length, 2);
-  assert.equal((await request("/13", { method: "DELETE", user: 3 })).status, 200);
+  assert.equal(
+    (await request("/13", { method: "DELETE", user: 3 })).status,
+    200,
+  );
   assert.equal((await request("/13/comments")).status, 404);
-  assert.deepEqual((await query("SELECT id FROM free_comment WHERE free_id = 13")).rows, []);
-  assert.deepEqual((await query("SELECT id FROM free_comment WHERE free_id = 12")).rows, [{ id: otherPost.id }]);
+  assert.deepEqual(
+    (await query("SELECT id FROM free_comment WHERE free_id = 13")).rows,
+    [],
+  );
+  assert.deepEqual(
+    (await query("SELECT id FROM free_comment WHERE free_id = 12")).rows,
+    [{ id: otherPost.id }],
+  );
 
-  assert.equal((await request("/12", { method: "DELETE", user: 2 })).status, 200);
-  assert.deepEqual((await query("SELECT id FROM free_comment WHERE free_id = 12")).rows, []);
+  assert.equal(
+    (await request("/12", { method: "DELETE", user: 2 })).status,
+    200,
+  );
+  assert.deepEqual(
+    (await query("SELECT id FROM free_comment WHERE free_id = 12")).rows,
+    [],
+  );
 });
 
 test("공지 편집과 고정은 글 작성 여부와 관계없이 현재 관리자에게만 허용한다", async () => {
   await query("INSERT INTO notice (id, user_id) VALUES (32, 1)");
   try {
-    for (const [user, expected] of [[undefined, 401], [1, 403], [3, 200]]) {
-      const edit = await request("/32", { board: "notice", method: "PUT", user, body: { title: "새 공지", content: "본문" } });
+    for (const [user, expected] of [
+      [undefined, 401],
+      [1, 403],
+      [3, 200],
+    ]) {
+      const edit = await request("/32", {
+        board: "notice",
+        method: "PUT",
+        user,
+        body: { title: "새 공지", content: "본문" },
+      });
       assert.equal(edit.status, expected);
-      const pin = await request("/32/pin", { board: "notice", method: "PATCH", user, body: { pinned: true } });
+      const pin = await request("/32/pin", {
+        board: "notice",
+        method: "PATCH",
+        user,
+        body: { pinned: true },
+      });
       assert.equal(pin.status, user === 3 ? 204 : expected);
-      const { rows: [post] } = await query("SELECT title, is_pinned FROM notice WHERE id = 32");
+      const {
+        rows: [post],
+      } = await query("SELECT title, is_pinned FROM notice WHERE id = 32");
       assert.equal(post.title, user === 3 ? "새 공지" : "공지");
       assert.equal(post.is_pinned, user === 3);
     }
@@ -223,23 +397,34 @@ test("공지 편집과 고정은 글 작성 여부와 관계없이 현재 관리
 test("공지 삭제와 오류 보고 상태 변경은 관리자만 할 수 있다", async () => {
   const notices = await (await request("/", { board: "notice" })).json();
   assert.equal(notices.posts.find(({ id }) => id === 31).isAdmin, true);
-  const removeNotice = (user) => request("/31", { board: "notice", method: "DELETE", user });
+  const removeNotice = (user) =>
+    request("/31", { board: "notice", method: "DELETE", user });
   assert.equal((await removeNotice()).status, 401);
   assert.equal((await removeNotice(1)).status, 403);
   assert.deepEqual((await query("SELECT id FROM notice")).rows, [{ id: 31 }]);
   assert.equal((await removeNotice(3)).status, 200);
   assert.deepEqual((await query("SELECT id FROM notice")).rows, []);
 
-  const changeStatus = (user, status, id = 21) => request(`/${id}/status`, {
-    board: "report", method: "PATCH", user, body: { status },
-  });
+  const changeStatus = (user, status, id = 21) =>
+    request(`/${id}/status`, {
+      board: "report",
+      method: "PATCH",
+      user,
+      body: { status },
+    });
   assert.equal((await changeStatus(undefined, "closed")).status, 401);
   assert.equal((await changeStatus(1, "closed")).status, 403);
   assert.equal((await changeStatus(3, "invalid")).status, 400);
   assert.equal((await changeStatus(3, "closed", 999)).status, 404);
-  assert.deepEqual((await query("SELECT status FROM report WHERE id = 21")).rows, [{ status: "open" }]);
+  assert.deepEqual(
+    (await query("SELECT status FROM report WHERE id = 21")).rows,
+    [{ status: "open" }],
+  );
   assert.equal((await changeStatus(3, "closed")).status, 200);
-  assert.deepEqual((await query("SELECT status FROM report WHERE id = 21")).rows, [{ status: "closed" }]);
+  assert.deepEqual(
+    (await query("SELECT status FROM report WHERE id = 21")).rows,
+    [{ status: "closed" }],
+  );
 });
 
 test("이미지 저장 실패 시 기존 파일을 보존하고 새 파일만 정리한다", async (t) => {
@@ -247,43 +432,99 @@ test("이미지 저장 실패 시 기존 파일을 보존하고 새 파일만 �
   const { updateFree } = require("../controller/freeController");
   t.mock.method(cloudinary, "config", () => ({ cloud_name: "mapl-test" }));
   const destroyed = [];
-  t.mock.method(cloudinary.uploader, "destroy", async (id) => { destroyed.push(id); });
+  t.mock.method(cloudinary.uploader, "destroy", async (id) => {
+    destroyed.push(id);
+  });
   t.mock.method(console, "error", () => {});
   const base = "https://res.cloudinary.com/mapl-test/image/upload/v1/uploads/";
   const old = base + "original.png";
   const token = "attachment:00000000-0000-4000-8000-000000000001";
   await query("INSERT INTO free_image (free_id, url) VALUES (11, $1)", [old]);
 
-  async function save(filename, content = `![새 이미지](<${token}>)`, serverImages = []) {
+  async function save(
+    filename,
+    content = `![새 이미지](<${token}>)`,
+    serverImages = [],
+  ) {
     const res = {
       statusCode: 200,
-      status(code) { this.statusCode = code; return this; },
-      json(payload) { this.payload = payload; return this; },
+      status(code) {
+        this.statusCode = code;
+        return this;
+      },
+      json(payload) {
+        this.payload = payload;
+        return this;
+      },
     };
-    await updateFree({
-      user: { id: 1 }, params: { id: 11 },
-      body: { title: "수정 글", content, contentFormat: "markdown", inlineImageIds: token, serverImages },
-      files: [{ path: base + filename + ".png", filename: "uploads/" + filename }],
-    }, res);
+    await updateFree(
+      {
+        user: { id: 1 },
+        params: { id: 11 },
+        body: {
+          title: "수정 글",
+          content,
+          contentFormat: "markdown",
+          inlineImageIds: token,
+          serverImages,
+        },
+        files: [
+          { path: base + filename + ".png", filename: "uploads/" + filename },
+        ],
+      },
+      res,
+    );
     return res;
   }
 
-  assert.equal((await save("unreferenced", "이미지 없는 본문")).statusCode, 400);
+  assert.equal(
+    (await save("unreferenced", "이미지 없는 본문")).statusCode,
+    400,
+  );
   assert.equal((await save("reject")).statusCode, 500);
-  assert.deepEqual((await query("SELECT url FROM free_image WHERE free_id = 11")).rows, [{ url: old }]);
-  assert.deepEqual((await query("SELECT title FROM free WHERE id = 11")).rows, [{ title: "첫 글" }]);
+  assert.deepEqual(
+    (await query("SELECT url FROM free_image WHERE free_id = 11")).rows,
+    [{ url: old }],
+  );
+  assert.deepEqual((await query("SELECT title FROM free WHERE id = 11")).rows, [
+    { title: "첫 글" },
+  ]);
   assert.deepEqual(destroyed, ["uploads/unreferenced", "uploads/reject"]);
 
-  const kept = [old, ...Array.from({ length: 5 }, (_, index) => `https://example.com/${index}.jpg`)];
-  for (const url of kept.slice(1)) await query("INSERT INTO free_image (free_id, url) VALUES (11, $1)", [url]);
-  assert.equal((await save("too-many", `![새 이미지](${token})`, kept)).statusCode, 400);
-  assert.equal((await query("SELECT url FROM free_image WHERE free_id = 11")).rows.length, 6);
+  const kept = [
+    old,
+    ...Array.from(
+      { length: 5 },
+      (_, index) => `https://example.com/${index}.jpg`,
+    ),
+  ];
+  for (const url of kept.slice(1))
+    await query("INSERT INTO free_image (free_id, url) VALUES (11, $1)", [url]);
+  assert.equal(
+    (await save("too-many", `![새 이미지](${token})`, kept)).statusCode,
+    400,
+  );
+  assert.equal(
+    (await query("SELECT url FROM free_image WHERE free_id = 11")).rows.length,
+    6,
+  );
 
   await query("INSERT INTO notice (id, user_id) VALUES (32, 3)");
   await query("INSERT INTO notice_image VALUES (32, $1)", [old]);
   assert.equal((await save("replacement")).statusCode, 200);
-  assert.deepEqual((await query("SELECT url FROM free_image WHERE free_id = 11")).rows, [{ url: base + "replacement.png" }]);
-  assert.deepEqual(destroyed, ["uploads/unreferenced", "uploads/reject", "uploads/too-many"]);
-  assert.equal((await request("/32", { board: "notice", method: "DELETE", user: 3 })).status, 200);
+  assert.deepEqual(
+    (await query("SELECT url FROM free_image WHERE free_id = 11")).rows,
+    [{ url: base + "replacement.png" }],
+  );
+  assert.deepEqual(destroyed, [
+    "uploads/unreferenced",
+    "uploads/reject",
+    "uploads/too-many",
+  ]);
+  assert.equal(
+    (await request("/32", { board: "notice", method: "DELETE", user: 3 }))
+      .status,
+    200,
+  );
   assert.equal(destroyed.at(-1), "uploads/original");
 });

@@ -32,7 +32,8 @@ async function changeProfile(path, method, body, verification) {
     body: JSON.stringify(body),
   });
   const data = await response.json();
-  if (!response.ok) throw Object.assign(new Error(data.message), { type: data.type });
+  if (!response.ok)
+    throw Object.assign(new Error(data.message), { type: data.type });
   return data;
 }
 
@@ -42,14 +43,18 @@ export function deleteAccount(verification) {
 }
 
 export async function getSignupOptions(signal) {
-  const response = await fetch(`${API_URL}/api/user/signup/options`, { signal });
+  const response = await fetch(`${API_URL}/api/user/signup/options`, {
+    signal,
+  });
   if (response.status === 404) return { nicknameRequired: false };
   if (!response.ok) throw new Error("회원가입 설정을 불러오지 못했어요.");
   return response.json();
 }
 
 export async function getNickname(signal) {
-  const response = await fetchWithAuth(`${API_URL}/api/user/me/nickname`, { signal });
+  const response = await fetchWithAuth(`${API_URL}/api/user/me/nickname`, {
+    signal,
+  });
   if (response.status === 404) return { nickname: null };
   if (!response.ok) throw new Error("닉네임을 불러오지 못했어요.");
   return response.json();

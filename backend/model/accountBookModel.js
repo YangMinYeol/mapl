@@ -38,7 +38,8 @@ async function getDashboardAccountBooks(userId, startDate, endDate, timeZone) {
     let day = "ab.occurred_at::date";
     if (timeZone) {
       params.push(Intl.DateTimeFormat().resolvedOptions().timeZone, timeZone);
-      day = "(CASE WHEN ab.has_time THEN (ab.occurred_at AT TIME ZONE $2) AT TIME ZONE $3 ELSE ab.occurred_at END)::date";
+      day =
+        "(CASE WHEN ab.has_time THEN (ab.occurred_at AT TIME ZONE $2) AT TIME ZONE $3 ELSE ab.occurred_at END)::date";
     }
     if (startDate) {
       params.push(startDate);
@@ -50,7 +51,8 @@ async function getDashboardAccountBooks(userId, startDate, endDate, timeZone) {
     }
   }
 
-  const result = await db.query(`
+  const result = await db.query(
+    `
     SELECT ab.*, abc.name, abc.color_id, c.hex,
       CASE WHEN NOT ab.has_time THEN to_char(ab.occurred_at, 'YYYY-MM-DD') END AS occurred_date
     FROM account_book ab
@@ -58,7 +60,9 @@ async function getDashboardAccountBooks(userId, startDate, endDate, timeZone) {
     LEFT JOIN color c ON abc.color_id = c.id
     WHERE ${conditions.join(" AND ")}
     ORDER BY ab.occurred_at DESC, ab.id DESC
-  `, params);
+  `,
+    params,
+  );
   return result.rows.map(mapAccountBookRow);
 }
 
@@ -68,7 +72,7 @@ function getCalendarAccountBooks(userId, currentDate, timeZone) {
     userId,
     format(startOfMonth(subMonths(month, 1)), "yyyy-MM-dd"),
     format(endOfMonth(addMonths(month, 1)), "yyyy-MM-dd"),
-    timeZone
+    timeZone,
   );
 }
 
@@ -81,14 +85,16 @@ async function addAccountBookItem(
   categoryId,
   content,
   amount,
-  hasTime = true
+  hasTime = true,
 ) {
   const client = await db.connect();
 
   try {
     await client.query("BEGIN");
     // 카테고리 삭제가 기존 거래를 옮기는 동안 같은 계정에 거래를 추가하지 않는다.
-    await client.query("SELECT id FROM users WHERE id = $1 FOR UPDATE", [userId]);
+    await client.query("SELECT id FROM users WHERE id = $1 FOR UPDATE", [
+      userId,
+    ]);
 
     const date = hasTime ? new Date(occurredAt) : `${occurredAt} 00:00:00`;
 
@@ -100,10 +106,11 @@ async function addAccountBookItem(
       FROM account_book_category c, asset a
       WHERE c.id = $4 AND c.user_id = $1 AND c.type = $2::text AND a.id = $5 AND a.user_id = $1
       `,
-      [userId, type, date, categoryId, assetId, content, amount, hasTime]
+      [userId, type, date, categoryId, assetId, content, amount, hasTime],
     );
 
-    if (!inserted.rowCount) throw new Error("자산 또는 카테고리를 찾을 수 없습니다.");
+    if (!inserted.rowCount)
+      throw new Error("자산 또는 카테고리를 찾을 수 없습니다.");
 
     // 2. 자산 balance 업데이트
     const assetUpdateQuery = `
@@ -134,14 +141,16 @@ async function updateAccountBookItem(
   newAmount,
   hasTime,
   userId,
-  expected
+  expected,
 ) {
   const client = await db.connect();
 
   try {
     await client.query("BEGIN");
     // 삭제 중인 카테고리로 거래를 옮기지 않도록 거래 행보다 계정을 먼저 잠근다.
-    await client.query("SELECT id FROM users WHERE id = $1 FOR UPDATE", [userId]);
+    await client.query("SELECT id FROM users WHERE id = $1 FOR UPDATE", [
+      userId,
+    ]);
 
     // 1. 기존 항목 정보 조회
     const selectQuery = `
@@ -156,18 +165,30 @@ async function updateAccountBookItem(
     const existing = rows[0];
 
     if (!existing) {
-      throw Object.assign(new Error("거래가 삭제됐어요. 최신 내역을 확인해 주세요."), { status: 409 });
+      throw Object.assign(
+        new Error("거래가 삭제됐어요. 최신 내역을 확인해 주세요."),
+        { status: 409 },
+      );
     }
 
     const { asset_id, old_type, old_amount } = existing;
-    const occurredAt = existing.occurred_date ?? existing.occurred_at.toISOString();
+    const occurredAt =
+      existing.occurred_date ?? existing.occurred_at.toISOString();
     // 잠금을 얻은 뒤 편집창을 열었을 때의 값과 비교한다.
     if (
-      old_type !== expected.type || Number(old_amount) !== expected.amount ||
-      existing.content !== expected.content || existing.category_id !== expected.categoryId ||
-      existing.has_time !== expected.hasTime || occurredAt !== expected.occurredAt
+      old_type !== expected.type ||
+      Number(old_amount) !== expected.amount ||
+      existing.content !== expected.content ||
+      existing.category_id !== expected.categoryId ||
+      existing.has_time !== expected.hasTime ||
+      occurredAt !== expected.occurredAt
     ) {
-      throw Object.assign(new Error("다른 화면에서 거래가 바뀌었어요. 최신 내역을 확인해 주세요."), { status: 409 });
+      throw Object.assign(
+        new Error(
+          "다른 화면에서 거래가 바뀌었어요. 최신 내역을 확인해 주세요.",
+        ),
+        { status: 409 },
+      );
     }
 
     // 2. 자산 balance 되돌리기 (기존 항목 삭제하는 것처럼)
@@ -179,7 +200,7 @@ async function updateAccountBookItem(
           updated_at = NOW()
       WHERE id = $2 AND user_id = $3
       `,
-      [old_amount, asset_id, userId]
+      [old_amount, asset_id, userId],
     );
 
     // 3. 자산 balance 재적용 (새 항목 추가하는 것처럼)
@@ -191,7 +212,7 @@ async function updateAccountBookItem(
           updated_at = NOW()
       WHERE id = $2 AND user_id = $3
       `,
-      [newAmount, asset_id, userId]
+      [newAmount, asset_id, userId],
     );
 
     // 4. 가계부 항목 수정
@@ -216,7 +237,7 @@ async function updateAccountBookItem(
         itemId,
         hasTime,
         userId,
-      ]
+      ],
     );
     if (!updated.rowCount) throw new Error("카테고리를 찾을 수 없습니다.");
 

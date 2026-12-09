@@ -21,14 +21,22 @@ const API_URL = import.meta.env.VITE_API_URL;
 const fieldLabels = {
   nickname: { label: "닉네임", autoComplete: "nickname" },
   userId: { label: "아이디", autoComplete: "username" },
-  password: { label: "비밀번호", autoComplete: "new-password", type: "password" },
-  passwordConfirm: { label: "비밀번호 확인", autoComplete: "new-password", type: "password" },
+  password: {
+    label: "비밀번호",
+    autoComplete: "new-password",
+    type: "password",
+  },
+  passwordConfirm: {
+    label: "비밀번호 확인",
+    autoComplete: "new-password",
+    type: "password",
+  },
   email: { label: "이메일", autoComplete: "email" },
 };
 
 const initialState = Object.keys(fieldLabels).reduce(
   (acc, key) => ({ ...acc, [key]: "" }),
-  { errors: {} }
+  { errors: {} },
 );
 
 const errorMessages = {
@@ -47,13 +55,22 @@ const requiredMessages = {
   email: "이메일을 입력해 주세요.",
 };
 
-const formats = { nickname: NICKNAME_REGEX, userId: USERID_REGEX, password: PASSWORD_REGEX, email: EMAIL_REGEX };
+const formats = {
+  nickname: NICKNAME_REGEX,
+  userId: USERID_REGEX,
+  password: PASSWORD_REGEX,
+  email: EMAIL_REGEX,
+};
 
 function getFieldError(field, state, checkRequired = false) {
   const value = field === "nickname" ? state[field].trim() : state[field];
-  if (!value.trim()) return checkRequired ? requiredMessages[field] ?? "" : "";
-  if (field === "passwordConfirm") return value === state.password ? "" : errorMessages[field];
-  return formats[field] && !formats[field].test(value) ? errorMessages[field] : "";
+  if (!value.trim())
+    return checkRequired ? (requiredMessages[field] ?? "") : "";
+  if (field === "passwordConfirm")
+    return value === state.password ? "" : errorMessages[field];
+  return formats[field] && !formats[field].test(value)
+    ? errorMessages[field]
+    : "";
 }
 
 function reducer(state, action) {
@@ -87,7 +104,9 @@ export default function SignupPage() {
   const [nicknameRequired, setNicknameRequired] = useState(null);
   const [optionsError, setOptionsError] = useState(false);
   const [optionsAttempt, setOptionsAttempt] = useState(0);
-  const showOptionsLoading = useDelayedBusy(nicknameRequired === null && !optionsError);
+  const showOptionsLoading = useDelayedBusy(
+    nicknameRequired === null && !optionsError,
+  );
   const submitting = useRef(null);
   const { openModal } = useModal();
   const inputRefs = useRef({});
@@ -118,7 +137,7 @@ export default function SignupPage() {
 
   function showFieldErrors(errors) {
     dispatch({ type: "SET_ERRORS", errors });
-    const firstError = Object.keys(fieldLabels).find(field => errors[field]);
+    const firstError = Object.keys(fieldLabels).find((field) => errors[field]);
     inputRefs.current[firstError]?.focus();
   }
 
@@ -130,8 +149,8 @@ export default function SignupPage() {
 
     const errors = Object.fromEntries(
       Object.keys(fieldLabels)
-        .filter(field => field !== "nickname" || nicknameRequired)
-        .map(field => [field, getFieldError(field, state, true)])
+        .filter((field) => field !== "nickname" || nicknameRequired)
+        .map((field) => [field, getFieldError(field, state, true)]),
     );
     if (Object.values(errors).some(Boolean)) {
       showFieldErrors(errors);
@@ -150,8 +169,10 @@ export default function SignupPage() {
       ]);
       if (controller.signal.aborted) return;
       const duplicateErrors = {};
-      if (idCheck.isDuplicate) duplicateErrors.userId = "이미 사용 중인 아이디예요.";
-      if (emailCheck.isDuplicate) duplicateErrors.email = "이미 사용 중인 이메일이에요.";
+      if (idCheck.isDuplicate)
+        duplicateErrors.userId = "이미 사용 중인 아이디예요.";
+      if (emailCheck.isDuplicate)
+        duplicateErrors.email = "이미 사용 중인 이메일이에요.";
       if (Object.keys(duplicateErrors).length) {
         showFieldErrors(duplicateErrors);
         return;
@@ -177,16 +198,20 @@ export default function SignupPage() {
       if (controller.signal.aborted) return;
       if (response.status === 400 || response.status === 409) {
         const data = await response.json();
-        if (!Object.hasOwn(fieldLabels, data.field)) throw new Error("Signup failed");
+        if (!Object.hasOwn(fieldLabels, data.field))
+          throw new Error("Signup failed");
         if (data.field === "nickname") setNicknameRequired(true);
         showFieldErrors({ [data.field]: data.message });
         return;
       }
       if (!response.ok) throw new Error("Signup failed");
       completed = true;
-      openModal("회원가입이 완료되었습니다!", () => navigate("/login", { replace: true, state: loginState }));
+      openModal("회원가입이 완료되었습니다!", () =>
+        navigate("/login", { replace: true, state: loginState }),
+      );
     } catch {
-      if (!controller.signal.aborted) setFormError("회원가입을 완료하지 못했어요. 다시 시도해 주세요.");
+      if (!controller.signal.aborted)
+        setFormError("회원가입을 완료하지 못했어요. 다시 시도해 주세요.");
     } finally {
       if (!completed) {
         submitting.current = null;
@@ -200,12 +225,27 @@ export default function SignupPage() {
       <div className="flex justify-center mb-6">
         <Logo withSubtitle />
       </div>
-      <form className="w-full max-w-[466px] rounded-lg border border-mapl-slate bg-mapl-surface p-5 sm:p-10" aria-label="회원가입" onSubmit={handleSubmit}>
-        {showOptionsLoading && <span className="mapl-placeholder mb-3 !h-12" role="status" aria-label="닉네임 설정 확인 중" />}
-        {optionsError && <LoadError message="회원가입 설정을 불러오지 못했어요." onRetry={() => {
-          setOptionsError(false);
-          setOptionsAttempt((count) => count + 1);
-        }} />}
+      <form
+        className="w-full max-w-[466px] rounded-lg border border-mapl-slate bg-mapl-surface p-5 sm:p-10"
+        aria-label="회원가입"
+        onSubmit={handleSubmit}
+      >
+        {showOptionsLoading && (
+          <span
+            className="mapl-placeholder mb-3 !h-12"
+            role="status"
+            aria-label="닉네임 설정 확인 중"
+          />
+        )}
+        {optionsError && (
+          <LoadError
+            message="회원가입 설정을 불러오지 못했어요."
+            onRetry={() => {
+              setOptionsError(false);
+              setOptionsAttempt((count) => count + 1);
+            }}
+          />
+        )}
         {Object.entries(fieldLabels)
           .filter(([key]) => key !== "nickname" || nicknameRequired)
           .map(([key, { label, autoComplete, type = "text" }]) => (
@@ -226,9 +266,25 @@ export default function SignupPage() {
               isPassword={type === "password"}
             />
           ))}
-        {formError && <p role="alert" className="mapl-field-error mb-3">{formError}</p>}
-        <BusyButton className="mapl-button flex h-12 mb-2 w-full items-center justify-center" type="submit" busy={isSubmitting} disabled={nicknameRequired === null}>회원가입</BusyButton>
-        <Link to="/login" state={loginState} replace className="mapl-button mapl-button-outline flex h-12 w-full items-center justify-center">
+        {formError && (
+          <p role="alert" className="mapl-field-error mb-3">
+            {formError}
+          </p>
+        )}
+        <BusyButton
+          className="mapl-button flex h-12 mb-2 w-full items-center justify-center"
+          type="submit"
+          busy={isSubmitting}
+          disabled={nicknameRequired === null}
+        >
+          회원가입
+        </BusyButton>
+        <Link
+          to="/login"
+          state={loginState}
+          replace
+          className="mapl-button mapl-button-outline flex h-12 w-full items-center justify-center"
+        >
           로그인으로 돌아가기
         </Link>
       </form>

@@ -7,7 +7,11 @@ import { UserContext } from "../context/UserContext";
 import { EMAIL_REGEX, PASSWORD_REGEX } from "../util/userUtil";
 import "./login.css";
 
-const titles = { id: "아이디 찾기", password: "비밀번호 찾기", reset: "새 비밀번호 설정" };
+const titles = {
+  id: "아이디 찾기",
+  password: "비밀번호 찾기",
+  reset: "새 비밀번호 설정",
+};
 const api = import.meta.env.VITE_API_URL;
 
 export default function AccountRecoveryPage({ mode }) {
@@ -30,30 +34,54 @@ export default function AccountRecoveryPage({ mode }) {
     event.preventDefault();
     if (busy.current || (isReset && !validLink)) return;
     setError("");
-    if (isReset && (!PASSWORD_REGEX.test(password) || password !== confirmation)) {
-      setError(password !== confirmation ? "비밀번호가 일치하지 않아요." : "영문, 숫자, 특수문자를 포함해 8~15자로 입력해 주세요.");
+    if (
+      isReset &&
+      (!PASSWORD_REGEX.test(password) || password !== confirmation)
+    ) {
+      setError(
+        password !== confirmation
+          ? "비밀번호가 일치하지 않아요."
+          : "영문, 숫자, 특수문자를 포함해 8~15자로 입력해 주세요.",
+      );
       return;
     }
-    if (!isReset && (!EMAIL_REGEX.test(email.trim()) || (mode === "password" && !userId.trim()))) {
+    if (
+      !isReset &&
+      (!EMAIL_REGEX.test(email.trim()) ||
+        (mode === "password" && !userId.trim()))
+    ) {
       setError("입력한 아이디와 이메일을 확인해 주세요.");
       return;
     }
     busy.current = true;
     setPending(true);
     try {
-      const response = await fetch(`${api}/api/user/recovery/${isReset ? "reset" : "request"}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(isReset ? { token, password } : { mode, email: email.trim(), userId: userId.trim() }),
-      });
+      const response = await fetch(
+        `${api}/api/user/recovery/${isReset ? "reset" : "request"}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(
+            isReset
+              ? { token, password }
+              : { mode, email: email.trim(), userId: userId.trim() },
+          ),
+        },
+      );
       const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.message ?? "요청을 완료하지 못했어요. 다시 시도해 주세요.");
+      if (!response.ok)
+        throw new Error(
+          data.message ?? "요청을 완료하지 못했어요. 다시 시도해 주세요.",
+        );
       if (mode === "id") {
         setFoundId(data.userId);
         return;
       }
       if (isReset) logout();
-      navigate("/login", { replace: true, state: { recoveryNotice: data.message } });
+      navigate("/login", {
+        replace: true,
+        state: { recoveryNotice: data.message },
+      });
     } catch (failure) {
       setError(failure.message);
     } finally {
@@ -65,31 +93,107 @@ export default function AccountRecoveryPage({ mode }) {
   return (
     <main className="login-page login-page-single account-recovery-page">
       <Logo />
-      <section className="login-sheet social-login-sheet" aria-labelledby="account-recovery-title">
+      <section
+        className="login-sheet social-login-sheet"
+        aria-labelledby="account-recovery-title"
+      >
         <h1 id="account-recovery-title">{titles[mode]}</h1>
         {!isReset && (
           <p className="social-login-hint account-recovery-hint">
-            일반 회원만 이용할 수 있어요.<br />
+            일반 회원만 이용할 수 있어요.
+            <br />
             구글·카카오 회원은 가입한 방식으로 로그인해 주세요.
           </p>
         )}
         {mode === "id" && foundId ? (
-          <p role="status">찾은 아이디는 <strong>{foundId}</strong>예요.</p>
+          <p role="status">
+            찾은 아이디는 <strong>{foundId}</strong>예요.
+          </p>
         ) : isReset && !validLink ? (
-          <p role="alert" className="mapl-field-error">메일에 있는 비밀번호 재설정 링크를 확인해 주세요.</p>
+          <p role="alert" className="mapl-field-error">
+            메일에 있는 비밀번호 재설정 링크를 확인해 주세요.
+          </p>
         ) : (
           <form onSubmit={submit} aria-busy={pending} noValidate>
-            {mode === "password" && <FloatingLabelInput id="recovery-id" text="아이디" type="text" autoComplete="username" value={userId} onChange={(e) => setUserId(e.target.value)} width="w-full" required readOnly={pending} />}
-            {!isReset && <FloatingLabelInput id="recovery-email" text="등록 이메일" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} width="w-full" required readOnly={pending} />}
-            {isReset && <>
-              <FloatingLabelInput id="reset-password" text="새 비밀번호" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} width="w-full" required readOnly={pending} isPassword />
-              <FloatingLabelInput id="reset-confirm" text="새 비밀번호 확인" type="password" autoComplete="new-password" value={confirmation} onChange={(e) => setConfirmation(e.target.value)} width="w-full" required readOnly={pending} isPassword />
-            </>}
-            {error && <p className="mapl-field-error mb-3" role="alert">{error}</p>}
-            <BusyButton className="mapl-button login-submit" type="submit" busy={pending}>{mode === "id" ? "아이디 찾기" : isReset ? "비밀번호 변경" : "이메일 보내기"}</BusyButton>
+            {mode === "password" && (
+              <FloatingLabelInput
+                id="recovery-id"
+                text="아이디"
+                type="text"
+                autoComplete="username"
+                value={userId}
+                onChange={(e) => setUserId(e.target.value)}
+                width="w-full"
+                required
+                readOnly={pending}
+              />
+            )}
+            {!isReset && (
+              <FloatingLabelInput
+                id="recovery-email"
+                text="등록 이메일"
+                type="email"
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                width="w-full"
+                required
+                readOnly={pending}
+              />
+            )}
+            {isReset && (
+              <>
+                <FloatingLabelInput
+                  id="reset-password"
+                  text="새 비밀번호"
+                  type="password"
+                  autoComplete="new-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  width="w-full"
+                  required
+                  readOnly={pending}
+                  isPassword
+                />
+                <FloatingLabelInput
+                  id="reset-confirm"
+                  text="새 비밀번호 확인"
+                  type="password"
+                  autoComplete="new-password"
+                  value={confirmation}
+                  onChange={(e) => setConfirmation(e.target.value)}
+                  width="w-full"
+                  required
+                  readOnly={pending}
+                  isPassword
+                />
+              </>
+            )}
+            {error && (
+              <p className="mapl-field-error mb-3" role="alert">
+                {error}
+              </p>
+            )}
+            <BusyButton
+              className="mapl-button login-submit"
+              type="submit"
+              busy={pending}
+            >
+              {mode === "id"
+                ? "아이디 찾기"
+                : isReset
+                  ? "비밀번호 변경"
+                  : "이메일 보내기"}
+            </BusyButton>
           </form>
         )}
-        <Link className="mapl-button mapl-button-outline login-join" to="/login" replace>로그인으로 돌아가기</Link>
+        <Link
+          className="mapl-button mapl-button-outline login-join"
+          to="/login"
+          replace
+        >
+          로그인으로 돌아가기
+        </Link>
       </section>
     </main>
   );

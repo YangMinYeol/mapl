@@ -23,10 +23,13 @@ export default function MemoDashboard({
   const [memoPreviews, setMemoPreviews] = useState(new Map());
   const displayedMemos = dashboardDatas.flatMap((memo) => {
     const preview = memoPreviews.get(memo.id);
-    if (!preview || (preview.saved && preview.source !== dashboardDatas)) return [memo];
+    if (!preview || (preview.saved && preview.source !== dashboardDatas))
+      return [memo];
     return preview.patch ? [{ ...memo, ...preview.patch }] : [];
   });
-  const periodMemos = displayedMemos.filter((memo) => memo.periodId === selectedPeriod.id);
+  const periodMemos = displayedMemos.filter(
+    (memo) => memo.periodId === selectedPeriod.id,
+  );
   const totalMemos = periodMemos.length;
   const completedMemos = periodMemos.filter((memo) => memo.completed).length;
 
@@ -34,21 +37,33 @@ export default function MemoDashboard({
   const [isLinkModalOpen, setIsLinkModalOpen] = useState(false);
   const [selectedLinkMemo, setSelectedLinkMemo] = useState(null);
   const [editingMemo, setEditingMemo] = useState(null);
-  const [quoteIndex, setQuoteIndex] = useState(() => Math.floor(Math.random() * bucketQuotes.length));
+  const [quoteIndex, setQuoteIndex] = useState(() =>
+    Math.floor(Math.random() * bucketQuotes.length),
+  );
   const { openConfirm } = useModal();
 
   function previewChange(memo, action) {
-    const affected = displayedMemos.filter((item) => action === "complete" && memo.isLinked ? item.link === memo.link : item.id === memo.id);
+    const affected = displayedMemos.filter((item) =>
+      action === "complete" && memo.isLinked
+        ? item.link === memo.link
+        : item.id === memo.id,
+    );
     function apply(saved, rollback = false) {
       setMemoPreviews((current) => {
-        const next = new Map([...current].filter(([, preview]) => !preview.saved || preview.source === dashboardDatas));
+        const next = new Map(
+          [...current].filter(
+            ([, preview]) =>
+              !preview.saved || preview.source === dashboardDatas,
+          ),
+        );
         for (const item of affected) {
           if (rollback) {
             const previous = memoPreviews.get(item.id);
             if (previous) next.set(item.id, previous);
             else next.delete(item.id);
           } else {
-            const patch = action === "complete" ? { completed: !memo.completed } : null;
+            const patch =
+              action === "complete" ? { completed: !memo.completed } : null;
             next.set(item.id, { patch, saved, source: dashboardDatas });
           }
         }
@@ -61,16 +76,20 @@ export default function MemoDashboard({
 
   function selectPeriod(period) {
     if (period.name === "Other" && bucketQuotes.length > 1) {
-      setQuoteIndex((index) => (
-        (index + 1 + Math.floor(Math.random() * (bucketQuotes.length - 1))) % bucketQuotes.length
-      ));
+      setQuoteIndex(
+        (index) =>
+          (index + 1 + Math.floor(Math.random() * (bucketQuotes.length - 1))) %
+          bucketQuotes.length,
+      );
     }
     setSelectedPeriod(period);
   }
 
   function openEditMemo(memo) {
     if (memo.isLinked) {
-      openConfirm(LINKED_MEMO.TITLE, LINKED_MEMO.EDIT_CONFIRM, () => setEditingMemo(memo));
+      openConfirm(LINKED_MEMO.TITLE, LINKED_MEMO.EDIT_CONFIRM, () =>
+        setEditingMemo(memo),
+      );
     } else {
       setEditingMemo(memo);
     }
@@ -124,7 +143,10 @@ export default function MemoDashboard({
           selectedDate={selectedDate}
           mode={MEMO_MODAL_MODE.EDIT}
           memo={editingMemo}
-          selectedPeriod={periods.find((period) => period.id === editingMemo.periodId) ?? selectedPeriod}
+          selectedPeriod={
+            periods.find((period) => period.id === editingMemo.periodId) ??
+            selectedPeriod
+          }
           loadDashboardDatas={loadDashboardDatas}
           loadCalendarDatas={loadCalendarDatas}
         />

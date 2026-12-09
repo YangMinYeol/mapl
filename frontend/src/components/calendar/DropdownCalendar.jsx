@@ -61,22 +61,36 @@ export default function DropdownCalendar({
       className="planner-month-picker"
     >
       <div className="planner-month-heading">
-          <button type="button" className="mapl-icon-button" aria-label="이전 해" onClick={() => handleChangeYear(-1)}>
-            <FontAwesomeIcon icon={faAngleLeft} />
-          </button>
+        <button
+          type="button"
+          className="mapl-icon-button"
+          aria-label="이전 해"
+          onClick={() => handleChangeYear(-1)}
+        >
+          <FontAwesomeIcon icon={faAngleLeft} />
+        </button>
         <strong aria-live="polite">{dropdownYear}년</strong>
-          <button type="button" className="mapl-icon-button" aria-label="다음 해" onClick={() => handleChangeYear(1)}>
-            <FontAwesomeIcon icon={faAngleRight} />
-          </button>
+        <button
+          type="button"
+          className="mapl-icon-button"
+          aria-label="다음 해"
+          onClick={() => handleChangeYear(1)}
+        >
+          <FontAwesomeIcon icon={faAngleRight} />
+        </button>
       </div>
       <div className="planner-month-grid">
         {Array.from({ length: 12 }, (_, index) => {
           const month = index + 1;
-          const isCurrent = dropdownYear === today.getFullYear() && month === today.getMonth() + 1;
+          const isCurrent =
+            dropdownYear === today.getFullYear() &&
+            month === today.getMonth() + 1;
           return (
             <button
               key={month}
-              aria-pressed={dropdownYear === calendarYear && month === calendarMonth}
+              aria-pressed={
+                dropdownYear === calendarYear && month === calendarMonth
+              }
               aria-current={isCurrent ? "date" : undefined}
               onClick={() => {
                 onSelectYearMonth(dropdownYear, month);
@@ -90,12 +104,18 @@ export default function DropdownCalendar({
         })}
       </div>
       <div className="planner-month-footer">
-        <button onClick={() => {
-          handleTodayClick();
-          dropdownButtonRef.current?.focus();
-        }}>
-          <time>{today.getMonth() + 1}월 {today.getDate()}일</time>
-          <span>오늘로 이동 <FontAwesomeIcon icon={faAngleRight} /></span>
+        <button
+          onClick={() => {
+            handleTodayClick();
+            dropdownButtonRef.current?.focus();
+          }}
+        >
+          <time>
+            {today.getMonth() + 1}월 {today.getDate()}일
+          </time>
+          <span>
+            오늘로 이동 <FontAwesomeIcon icon={faAngleRight} />
+          </span>
         </button>
       </div>
     </div>

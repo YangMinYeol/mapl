@@ -20,7 +20,12 @@ router.post("/check-duplicate", userController.checkUserIdOrEmail);
 router.post("/refresh", userController.refreshToken);
 
 router.post("/logout", (_req, res) => {
-  res.clearCookie("refreshToken", { httpOnly: true, secure: true, sameSite: "None", path: "/" });
+  res.clearCookie("refreshToken", {
+    httpOnly: true,
+    secure: true,
+    sameSite: "None",
+    path: "/",
+  });
   res.sendStatus(204);
 });
 
@@ -28,11 +33,26 @@ router.post("/logout", (_req, res) => {
 router.post("/verify-password", verifyToken, userController.verifyPassword);
 
 // 회원탈퇴
-router.delete("/me", verifyToken, userController.requireProfileVerification, userController.deleteAccount);
+router.delete(
+  "/me",
+  verifyToken,
+  userController.requireProfileVerification,
+  userController.deleteAccount,
+);
 
 // 회원 정보 수정
-router.patch("/me", verifyToken, userController.requireProfileVerification, userController.updateProfile);
+router.patch(
+  "/me",
+  verifyToken,
+  userController.requireProfileVerification,
+  userController.updateProfile,
+);
 router.get("/me/nickname", verifyToken, userController.getNickname);
-router.patch("/me/nickname", verifyToken, userController.requireProfileVerification, userController.updateNickname);
+router.patch(
+  "/me/nickname",
+  verifyToken,
+  userController.requireProfileVerification,
+  userController.updateNickname,
+);
 
 module.exports = router;

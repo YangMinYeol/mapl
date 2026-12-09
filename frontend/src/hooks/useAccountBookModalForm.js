@@ -21,10 +21,14 @@ export function useAccountBookModalForm({ mode, selectedDate, isOpen, item }) {
   const { incomeCategories, expenseCategories } = useCategoryStore();
 
   const { demoCategories } = usePlannerData();
-  const accountCategories = type === ACCOUNT_TYPE.INCOME ? incomeCategories : expenseCategories;
-  const categories = demoCategories ? demoCategories.filter((entry) => entry.type === type) : accountCategories;
+  const accountCategories =
+    type === ACCOUNT_TYPE.INCOME ? incomeCategories : expenseCategories;
+  const categories = demoCategories
+    ? demoCategories.filter((entry) => entry.type === type)
+    : accountCategories;
 
-  const category = categories.find((entry) => entry.id === categoryId) ?? categories[0];
+  const category =
+    categories.find((entry) => entry.id === categoryId) ?? categories[0];
 
   useEffect(() => {
     setShowDateSelect(false);
@@ -40,7 +44,7 @@ export function useAccountBookModalForm({ mode, selectedDate, isOpen, item }) {
       setIsAmountError(false);
     } else if (mode === ACCOUNTBOOK_MODAL_MODE.EDIT && item) {
       const { date: itemDate, time: itemTime } = extractDateAndTime(
-        item.occurredAt
+        item.occurredAt,
       );
       setDate(item.occurredDate ?? itemDate);
       setHasTime(item.hasTime !== false);

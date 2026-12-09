@@ -10,7 +10,7 @@ router.get("/", verifyToken, accountBookController.getDashboardAccountBooks);
 router.get(
   "/calendar",
   verifyToken,
-  accountBookController.getCalendarAccountBooks
+  accountBookController.getCalendarAccountBooks,
 );
 
 // 가계부 항목 추가

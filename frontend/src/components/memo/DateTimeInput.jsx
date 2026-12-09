@@ -13,8 +13,16 @@ const hours = Array.from({ length: 12 }, (_, index) => index + 1);
 const minutes = Array.from({ length: 12 }, (_, index) => index * 5);
 
 export default function DateTimeInput({
-  label, date, setDate, time, setTime, allDay, selectedPeriod,
-  showDateSelect, setShowDateSelect, hideLabel = false,
+  label,
+  date,
+  setDate,
+  time,
+  setTime,
+  allDay,
+  selectedPeriod,
+  showDateSelect,
+  setShowDateSelect,
+  hideLabel = false,
 }) {
   const trigger = useRef(null);
   const timeTrigger = useRef(null);
@@ -36,16 +44,24 @@ export default function DateTimeInput({
       {!hideLabel && <span className="record-date-label">{label}</span>}
       <div className="record-date-controls">
         {canSelectDate ? (
-          <button type="button" className="record-date-value" aria-label={`${label} 날짜 선택`}
-            ref={trigger} aria-expanded={showDateSelect} aria-haspopup="dialog"
+          <button
+            type="button"
+            className="record-date-value"
+            aria-label={`${label} 날짜 선택`}
+            ref={trigger}
+            aria-expanded={showDateSelect}
+            aria-haspopup="dialog"
             aria-controls={showDateSelect ? popupId : undefined}
             onClick={(event) => {
               setDialog(event.currentTarget.closest(".planner-record-dialog"));
               setShowDateSelect(!showDateSelect);
-            }}>
+            }}
+          >
             {dateDisplay}
           </button>
-        ) : <span className="record-date-value">{dateDisplay}</span>}
+        ) : (
+          <span className="record-date-value">{dateDisplay}</span>
+        )}
         {!allDay && (
           <button
             type="button"
@@ -65,37 +81,56 @@ export default function DateTimeInput({
           </button>
         )}
       </div>
-      {canSelectDate && showDateSelect && dialog && createPortal(
-        <PickerPopup id={popupId} label={`${label} 달력`} trigger={trigger}
-          onClose={() => {
-            setShowDateSelect(false);
-            trigger.current?.focus({ preventScroll: true });
-          }}
-          onDismiss={setShowDateSelect}
-        >
-          <MiniCalendar date={calendarDate} setDate={(nextDate) => {
-            setDate(nextDate);
-            setShowDateSelect(false);
-            trigger.current?.focus({ preventScroll: true });
-          }} />
-        </PickerPopup>,
-        dialog
-      )}
-      {!allDay && timeOpen && dialog && createPortal(
-        <PickerPopup id={timePopupId} label={`${label} 시간`} trigger={timeTrigger}
-          onClose={() => {
-            setTimeOpen(false);
-            timeTrigger.current?.focus({ preventScroll: true });
-          }}
-          onDismiss={setTimeOpen}
-        >
-          <TimeFields time={time} setTime={setTime} onDone={() => {
-            setTimeOpen(false);
-            timeTrigger.current?.focus({ preventScroll: true });
-          }} />
-        </PickerPopup>,
-        dialog
-      )}
+      {canSelectDate &&
+        showDateSelect &&
+        dialog &&
+        createPortal(
+          <PickerPopup
+            id={popupId}
+            label={`${label} 달력`}
+            trigger={trigger}
+            onClose={() => {
+              setShowDateSelect(false);
+              trigger.current?.focus({ preventScroll: true });
+            }}
+            onDismiss={setShowDateSelect}
+          >
+            <MiniCalendar
+              date={calendarDate}
+              setDate={(nextDate) => {
+                setDate(nextDate);
+                setShowDateSelect(false);
+                trigger.current?.focus({ preventScroll: true });
+              }}
+            />
+          </PickerPopup>,
+          dialog,
+        )}
+      {!allDay &&
+        timeOpen &&
+        dialog &&
+        createPortal(
+          <PickerPopup
+            id={timePopupId}
+            label={`${label} 시간`}
+            trigger={timeTrigger}
+            onClose={() => {
+              setTimeOpen(false);
+              timeTrigger.current?.focus({ preventScroll: true });
+            }}
+            onDismiss={setTimeOpen}
+          >
+            <TimeFields
+              time={time}
+              setTime={setTime}
+              onDone={() => {
+                setTimeOpen(false);
+                timeTrigger.current?.focus({ preventScroll: true });
+              }}
+            />
+          </PickerPopup>,
+          dialog,
+        )}
     </div>
   );
 }
@@ -104,30 +139,62 @@ function TimeFields({ time, setTime, onDone }) {
   const [hour24, minute] = (time || "12:00").split(":").map(Number);
   const hour = hour24 % 12 || 12;
   const afternoon = hour24 >= 12;
-  const minuteOptions = minutes.includes(minute) ? minutes : [...minutes, minute].sort((a, b) => a - b);
+  const minuteOptions = minutes.includes(minute)
+    ? minutes
+    : [...minutes, minute].sort((a, b) => a - b);
 
   function update(nextHour, nextMinute, nextAfternoon) {
-    setTime(`${padTime(nextHour % 12 + (nextAfternoon ? 12 : 0))}:${padTime(nextMinute)}`);
+    setTime(
+      `${padTime((nextHour % 12) + (nextAfternoon ? 12 : 0))}:${padTime(nextMinute)}`,
+    );
   }
 
   return (
     <div className="record-time-picker">
       <div className="record-time-parts">
-        <Dropdown className="mapl-dropdown--form" aria-label="오전 또는 오후"
-          value={afternoon ? "pm" : "am"} onChange={(event) => update(hour, minute, event.target.value === "pm")}>
+        <Dropdown
+          className="mapl-dropdown--form"
+          aria-label="오전 또는 오후"
+          value={afternoon ? "pm" : "am"}
+          onChange={(event) =>
+            update(hour, minute, event.target.value === "pm")
+          }
+        >
           <option value="am">오전</option>
           <option value="pm">오후</option>
         </Dropdown>
-        <Dropdown className="mapl-dropdown--form" aria-label="시"
-          value={hour} onChange={(event) => update(Number(event.target.value), minute, afternoon)}>
-          {hours.map((value) => <option key={value} value={value}>{value}시</option>)}
+        <Dropdown
+          className="mapl-dropdown--form"
+          aria-label="시"
+          value={hour}
+          onChange={(event) =>
+            update(Number(event.target.value), minute, afternoon)
+          }
+        >
+          {hours.map((value) => (
+            <option key={value} value={value}>
+              {value}시
+            </option>
+          ))}
         </Dropdown>
-        <Dropdown className="mapl-dropdown--form" aria-label="분"
-          value={minute} onChange={(event) => update(hour, Number(event.target.value), afternoon)}>
-          {minuteOptions.map((value) => <option key={value} value={value}>{padTime(value)}분</option>)}
+        <Dropdown
+          className="mapl-dropdown--form"
+          aria-label="분"
+          value={minute}
+          onChange={(event) =>
+            update(hour, Number(event.target.value), afternoon)
+          }
+        >
+          {minuteOptions.map((value) => (
+            <option key={value} value={value}>
+              {padTime(value)}분
+            </option>
+          ))}
         </Dropdown>
       </div>
-      <button type="button" className="record-time-done" onClick={onDone}>완료</button>
+      <button type="button" className="record-time-done" onClick={onDone}>
+        완료
+      </button>
     </div>
   );
 }
@@ -146,13 +213,18 @@ function PickerPopup({ id, label, trigger, children, onClose, onDismiss }) {
       const margin = 8;
       const below = anchor.bottom + gap;
       const above = anchor.top - height - gap;
-      const top = below + height <= clientHeight - margin || above < margin ? below : above;
+      const top =
+        below + height <= clientHeight - margin || above < margin
+          ? below
+          : above;
       element.style.left = `${Math.max(margin, Math.min(anchor.left, clientWidth - width - margin))}px`;
       element.style.top = `${Math.max(margin, Math.min(top, clientHeight - height - margin))}px`;
     }
 
     position();
-    (element.querySelector('[aria-pressed="true"], select') ?? element).focus({ preventScroll: true });
+    (element.querySelector('[aria-pressed="true"], select') ?? element).focus({
+      preventScroll: true,
+    });
     const observer = new ResizeObserver(position);
     observer.observe(element);
     window.addEventListener("resize", position);
@@ -166,7 +238,10 @@ function PickerPopup({ id, label, trigger, children, onClose, onDismiss }) {
 
   useEffect(() => {
     function dismissOutside(event) {
-      if (!popup.current?.contains(event.target) && !trigger.current?.contains(event.target)) {
+      if (
+        !popup.current?.contains(event.target) &&
+        !trigger.current?.contains(event.target)
+      ) {
         onDismiss(false);
       }
     }
@@ -180,7 +255,12 @@ function PickerPopup({ id, label, trigger, children, onClose, onDismiss }) {
   }, [onDismiss, trigger]);
 
   return (
-    <div id={id} ref={popup} className="record-date-popup" role="dialog" tabIndex={-1}
+    <div
+      id={id}
+      ref={popup}
+      className="record-date-popup"
+      role="dialog"
+      tabIndex={-1}
       aria-label={label}
       onClick={(event) => event.stopPropagation()}
       onKeyDown={(event) => {
@@ -188,7 +268,8 @@ function PickerPopup({ id, label, trigger, children, onClose, onDismiss }) {
           event.stopPropagation();
           onClose();
         }
-      }}>
+      }}
+    >
       {children}
     </div>
   );

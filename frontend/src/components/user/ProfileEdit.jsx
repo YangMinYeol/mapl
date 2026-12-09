@@ -70,7 +70,7 @@ export function ProfileEdit({ verification, onRecheck }) {
       openModal(
         "회원정보를 저장했어요.",
         handleLogout,
-        "다시 로그인해 주세요."
+        "다시 로그인해 주세요.",
       );
     } catch (error) {
       if (error.type === "PROFILE_VERIFICATION_REQUIRED") onRecheck();
@@ -98,23 +98,35 @@ export function ProfileEdit({ verification, onRecheck }) {
         handleLogout();
       },
       undefined,
-      { yes: "탈퇴", pending: true, danger: true }
+      { yes: "탈퇴", pending: true, danger: true },
     );
   };
 
   if (user.socialOnly) {
     return (
       <div className="profile-form profile-register">
-        <section className="profile-section"><NicknameField /></section>
+        <section className="profile-section">
+          <NicknameField />
+        </section>
         <div className="profile-actions">
-          <button className="mapl-button mapl-button-danger" type="button" onClick={handleDeleteAccount}>회원 탈퇴</button>
+          <button
+            className="mapl-button mapl-button-danger"
+            type="button"
+            onClick={handleDeleteAccount}
+          >
+            회원 탈퇴
+          </button>
         </div>
       </div>
     );
   }
 
   return (
-    <form className="profile-form profile-register" onSubmit={handleProfileUpdate} aria-busy={isSaving}>
+    <form
+      className="profile-form profile-register"
+      onSubmit={handleProfileUpdate}
+      aria-busy={isSaving}
+    >
       <section className="profile-section">
         <h2>기본 정보</h2>
         <NicknameField verification={verification} onRecheck={onRecheck} />
@@ -170,11 +182,18 @@ export function ProfileEdit({ verification, onRecheck }) {
       </section>
       <div className="profile-actions">
         {user.role !== "admin" && (
-          <button className="mapl-button mapl-button-danger" type="button" onClick={handleDeleteAccount} disabled={isSaving}>
+          <button
+            className="mapl-button mapl-button-danger"
+            type="button"
+            onClick={handleDeleteAccount}
+            disabled={isSaving}
+          >
             회원 탈퇴
           </button>
         )}
-        <BusyButton className="mapl-button" type="submit" busy={isSaving}>저장</BusyButton>
+        <BusyButton className="mapl-button" type="submit" busy={isSaving}>
+          저장
+        </BusyButton>
       </div>
     </form>
   );

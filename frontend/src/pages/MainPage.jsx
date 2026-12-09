@@ -16,8 +16,14 @@ function DashboardPlaceholder({ visible }) {
   return (
     <div className="planner-panels planner-placeholder-panels" aria-busy="true">
       {[0, 1].map((index) => (
-        <section className={`planner-panel ${index === 0 ? "primary-panel" : "secondary-panel"}`} key={index}>
-          {visible && [0, 1, 2].map((row) => <span className="mapl-placeholder" key={row} />)}
+        <section
+          className={`planner-panel ${index === 0 ? "primary-panel" : "secondary-panel"}`}
+          key={index}
+        >
+          {visible &&
+            [0, 1, 2].map((row) => (
+              <span className="mapl-placeholder" key={row} />
+            ))}
         </section>
       ))}
     </div>
@@ -31,7 +37,9 @@ export default function MainPage() {
   const [periods, setPeriods] = useState(demoPeriods ?? []);
   const [periodError, setPeriodError] = useState(false);
   const [periodAttempt, setPeriodAttempt] = useState(0);
-  const [selectedPeriod, setSelectedPeriod] = useState(demoPeriods?.[0] ?? null);
+  const [selectedPeriod, setSelectedPeriod] = useState(
+    demoPeriods?.[0] ?? null,
+  );
   const [currentDate, setCurrentDate] = useState(today);
   const [selectedDate, setSelectedDate] = useState(formatDateYYYYMMDD(today));
 
@@ -43,7 +51,7 @@ export default function MainPage() {
     user,
     selectedDate,
     currentDate,
-    selectedPeriod
+    selectedPeriod,
   );
 
   const {
@@ -64,8 +72,12 @@ export default function MainPage() {
   useEffect(() => {
     if (calendarState.ready) lastReadyMonth.current = monthKey;
   }, [calendarState.ready, monthKey]);
-  const changingMonth = calendarState.pending && lastReadyMonth.current !== null && lastReadyMonth.current !== monthKey;
-  const hideDateGrid = !calendarState.ready && (changingMonth || showCalendarLoading);
+  const changingMonth =
+    calendarState.pending &&
+    lastReadyMonth.current !== null &&
+    lastReadyMonth.current !== monthKey;
+  const hideDateGrid =
+    !calendarState.ready && (changingMonth || showCalendarLoading);
 
   const handleSetSelectedDate = (date) => {
     setSelectedDate(formatDateYYYYMMDD(date));
@@ -76,12 +88,17 @@ export default function MainPage() {
     const controller = new AbortController();
     async function loadPeriods() {
       try {
-        const response = await fetch(`${API_URL}/api/period`, { signal: controller.signal });
+        const response = await fetch(`${API_URL}/api/period`, {
+          signal: controller.signal,
+        });
         const data = await response.json();
-        if (!response.ok || !Array.isArray(data) || data.length === 0) throw new Error("기간 정보를 불러오지 못했습니다.");
+        if (!response.ok || !Array.isArray(data) || data.length === 0)
+          throw new Error("기간 정보를 불러오지 못했습니다.");
         setPeriods(data);
-        setSelectedPeriod(data.find((period) => period.name === "Day") ?? data[0]);
-      } catch (error) {
+        setSelectedPeriod(
+          data.find((period) => period.name === "Day") ?? data[0],
+        );
+      } catch {
         if (!controller.signal.aborted) setPeriodError(true);
       }
     }
@@ -91,7 +108,11 @@ export default function MainPage() {
 
   return (
     <div className="planner-workspace">
-      <div className="calendar-container planner-calendar-region" data-grid-hidden={hideDateGrid || undefined} aria-busy={calendarState.pending}>
+      <div
+        className="calendar-container planner-calendar-region"
+        data-grid-hidden={hideDateGrid || undefined}
+        aria-busy={calendarState.pending}
+      >
         <Calendar
           calendarDatas={calendarDatas}
           loadDashboardDatas={loadDashboardDatas}
@@ -110,20 +131,36 @@ export default function MainPage() {
             <span className="mapl-loading-spinner" />
           </div>
         )}
-        {calendarState.error && <div className="planner-calendar-feedback">
-          <LoadError message="달력 기록을 불러오지 못했어요." onRetry={() => void loadCalendarDatas().catch(() => {})} />
-        </div>}
+        {calendarState.error && (
+          <div className="planner-calendar-feedback">
+            <LoadError
+              message="달력 기록을 불러오지 못했어요."
+              onRetry={() => void loadCalendarDatas().catch(() => {})}
+            />
+          </div>
+        )}
       </div>
-      <div id="planner-dashboard" className="dashboard-container" tabIndex={-1}
+      <div
+        id="planner-dashboard"
+        className="dashboard-container"
+        tabIndex={-1}
         aria-busy={periodsPending || dashboardState.pending}
-        data-records-pending={showDashboardLoading && !dashboardState.ready || undefined}
-        data-records-unavailable={!dashboardState.ready || undefined}>
+        data-records-pending={
+          (showDashboardLoading && !dashboardState.ready) || undefined
+        }
+        data-records-unavailable={!dashboardState.ready || undefined}
+      >
         {periodError ? (
-          <LoadError message="기간 정보를 불러오지 못했어요." onRetry={() => {
-            setPeriodError(false);
-            setPeriodAttempt((attempt) => attempt + 1);
-          }} />
-        ) : periodsPending ? <DashboardPlaceholder visible={showPeriodsLoading} /> : (
+          <LoadError
+            message="기간 정보를 불러오지 못했어요."
+            onRetry={() => {
+              setPeriodError(false);
+              setPeriodAttempt((attempt) => attempt + 1);
+            }}
+          />
+        ) : periodsPending ? (
+          <DashboardPlaceholder visible={showPeriodsLoading} />
+        ) : (
           <Dashboard
             applyDetachedMemos={memo.applyDetachedMemos}
             activeTab={activeTab}
@@ -134,13 +171,21 @@ export default function MainPage() {
             periods={periods}
             selectedPeriod={selectedPeriod}
             setSelectedPeriod={setSelectedPeriod}
-            feedback={dashboardState.error && <LoadError message="대시보드 기록을 불러오지 못했어요." onRetry={() => void loadDashboardDatas().catch(() => {})} />}
+            feedback={
+              dashboardState.error && (
+                <LoadError
+                  message="대시보드 기록을 불러오지 못했어요."
+                  onRetry={() => void loadDashboardDatas().catch(() => {})}
+                />
+              )
+            }
           />
         )}
       </div>
       <span className="sr-only" role="status">
         {showCalendarLoading && "달력 기록을 불러오고 있어요. "}
-        {(showPeriodsLoading || showDashboardLoading) && "대시보드를 불러오고 있어요."}
+        {(showPeriodsLoading || showDashboardLoading) &&
+          "대시보드를 불러오고 있어요."}
       </span>
     </div>
   );

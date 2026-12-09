@@ -11,7 +11,7 @@ export async function fetchDashboardMemos(userId, selectedDate) {
       headers: {
         "Content-Type": "application/json",
       },
-    }
+    },
   );
 
   const data = await response.json();
@@ -31,7 +31,7 @@ export async function fetchCalendarMemos(userId, currentDate) {
       headers: {
         "Content-Type": "application/json",
       },
-    }
+    },
   );
   const data = await response.json();
   if (!response.ok) throw new Error(data.message);
@@ -45,10 +45,12 @@ export async function addMemo(memoArray) {
     headers: {
       "Content-Type": "application/json",
     },
-    body: JSON.stringify(memoArray.map((memo) => ({
-      colorId: DEFAULT_COLOR_ID,
-      ...memo,
-    }))),
+    body: JSON.stringify(
+      memoArray.map((memo) => ({
+        colorId: DEFAULT_COLOR_ID,
+        ...memo,
+      })),
+    ),
   });
 
   const data = await response.json();

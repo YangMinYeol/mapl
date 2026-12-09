@@ -1,0 +1,18 @@
+{
+  "name": "mapl",
+  "private": true,
+  "scripts": {
+    "format": "prettier --write --ignore-path .gitignore --ignore-path .prettierignore frontend backend eslint.config.mjs package.json .prettierrc.json .vscode",
+    "format:check": "prettier --check --ignore-path .gitignore --ignore-path .prettierignore frontend backend eslint.config.mjs package.json .prettierrc.json .vscode",
+    "lint": "eslint frontend backend eslint.config.mjs",
+    "lint:fix": "npm run lint -- --fix"
+  },
+  "devDependencies": {
+    "@eslint/js": "9.39.1",
+    "eslint": "9.39.1",
+    "eslint-plugin-react": "7.37.5",
+    "eslint-plugin-react-hooks": "5.2.0",
+    "globals": "16.5.0",
+    "prettier": "3.7.4"
+  }
+}

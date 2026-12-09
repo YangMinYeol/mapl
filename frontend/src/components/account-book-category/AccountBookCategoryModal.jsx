@@ -1,5 +1,8 @@
 import { useEffect, useId, useState } from "react";
-import { usePlannerData, usePlannerUser } from "../../context/PlannerDataContext";
+import {
+  usePlannerData,
+  usePlannerUser,
+} from "../../context/PlannerDataContext";
 import { useRefreshAfterChange } from "../../hooks/useRefreshAfterChange";
 import { getActionError } from "../../util/error";
 import { ACCOUNTBOOK_MODAL_MODE } from "../../util/accountBookUtil";
@@ -21,11 +24,19 @@ export default function AccountBookCategoryModal({
 }) {
   const nameId = useId();
   const user = usePlannerUser();
-  const { categoryApi: { addAccountBookCategory, deleteAccountBookCategory, updateAccountBookCategory } } = usePlannerData();
+  const {
+    categoryApi: {
+      addAccountBookCategory,
+      deleteAccountBookCategory,
+      updateAccountBookCategory,
+    },
+  } = usePlannerData();
   const { openConfirm, notify } = useModal();
   const colors = useColors();
   const [selectedColorId, setSelectedColorId] = useState(DEFAULT_COLOR_ID);
-  const selectedColor = colors.find(color => color.id === selectedColorId)?.hex;
+  const selectedColor = colors.find(
+    (color) => color.id === selectedColorId,
+  )?.hex;
   const [categoryName, setCategoryName] = useState("");
   const [isCategoryNameError, setIsCategoryNameError] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -54,9 +65,15 @@ export default function AccountBookCategoryModal({
         await addAccountBookCategory({ userId: user.id, type, ...fields });
       }
       closeModal();
-      void refresh("카테고리를 저장했어요. 목록을 갱신하지 못했어요.", onSuccess);
+      void refresh(
+        "카테고리를 저장했어요. 목록을 갱신하지 못했어요.",
+        onSuccess,
+      );
     } catch (error) {
-      handleMutationError(error, "카테고리를 저장하지 못했어요. 다시 시도해 주세요.");
+      handleMutationError(
+        error,
+        "카테고리를 저장하지 못했어요. 다시 시도해 주세요.",
+      );
     } finally {
       setIsLoading(false);
     }
@@ -95,33 +112,63 @@ export default function AccountBookCategoryModal({
           aria-invalid={isCategoryNameError || undefined}
           aria-describedby={isCategoryNameError ? `${nameId}-error` : undefined}
         />
-        {isCategoryNameError && <p className="record-error" id={`${nameId}-error`} role="alert">카테고리명을 입력해 주세요.</p>}
+        {isCategoryNameError && (
+          <p className="record-error" id={`${nameId}-error`} role="alert">
+            카테고리명을 입력해 주세요.
+          </p>
+        )}
       </div>
       <fieldset className="record-field">
         <legend>표시 색상</legend>
-        <Palette selectedColorId={selectedColorId} setSelectedColorId={setSelectedColorId} />
+        <Palette
+          selectedColorId={selectedColorId}
+          setSelectedColorId={setSelectedColorId}
+        />
       </fieldset>
       <div className="category-tag-preview">
         <small>달력 태그 미리보기</small>
-        <span style={{ backgroundColor: selectedColor }}>{categoryName.trim() || "카테고리"}</span>
+        <span style={{ backgroundColor: selectedColor }}>
+          {categoryName.trim() || "카테고리"}
+        </span>
       </div>
     </div>
   );
 
   const footer = (
     <RecordActions
-      onDelete={isEdit && selectedItem && !selectedItem.isDefault ? () => {
-          openConfirm("카테고리를 삭제할까요?", "이 분류의 거래는 같은 유형의 기본 카테고리로 이동합니다.", async () => {
-            await deleteAccountBookCategory(user.id, type, selectedItem.id);
-            closeModal();
-            void refresh("카테고리를 삭제했어요. 목록을 갱신하지 못했어요.", onSuccess);
-          }, undefined, {
-            yes: "삭제",
-            pending: true,
-            danger: true,
-            onError: (error) => handleMutationError(error, "카테고리를 삭제하지 못했어요. 다시 시도해 주세요."),
-          });
-      } : undefined}
+      onDelete={
+        isEdit && selectedItem && !selectedItem.isDefault
+          ? () => {
+              openConfirm(
+                "카테고리를 삭제할까요?",
+                "이 분류의 거래는 같은 유형의 기본 카테고리로 이동합니다.",
+                async () => {
+                  await deleteAccountBookCategory(
+                    user.id,
+                    type,
+                    selectedItem.id,
+                  );
+                  closeModal();
+                  void refresh(
+                    "카테고리를 삭제했어요. 목록을 갱신하지 못했어요.",
+                    onSuccess,
+                  );
+                },
+                undefined,
+                {
+                  yes: "삭제",
+                  pending: true,
+                  danger: true,
+                  onError: (error) =>
+                    handleMutationError(
+                      error,
+                      "카테고리를 삭제하지 못했어요. 다시 시도해 주세요.",
+                    ),
+                },
+              );
+            }
+          : undefined
+      }
       onClose={closeModal}
       onSave={saveCategory}
       pending={isLoading ? "save" : null}

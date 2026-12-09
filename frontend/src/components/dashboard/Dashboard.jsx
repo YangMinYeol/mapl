@@ -15,7 +15,10 @@ export default function Dashboard({
   applyDetachedMemos,
 }) {
   return (
-    <div className="planner-panels" data-mode={activeTab === TABS.MEMO ? "memo" : "ledger"}>
+    <div
+      className="planner-panels"
+      data-mode={activeTab === TABS.MEMO ? "memo" : "ledger"}
+    >
       {activeTab === TABS.MEMO ? (
         <MemoDashboard
           applyDetachedMemos={applyDetachedMemos}

@@ -10,28 +10,28 @@ router.get("/", verifyToken, accountBookCategoryController.getCategoriesByUser);
 router.post(
   "/",
   verifyToken,
-  accountBookCategoryController.addAccountBookCategory
+  accountBookCategoryController.addAccountBookCategory,
 );
 
 // 가계부 카테고리 수정
 router.patch(
   "/",
   verifyToken,
-  accountBookCategoryController.updateAccountBookCategory
+  accountBookCategoryController.updateAccountBookCategory,
 );
 
 // 가계부 카테고리 삭제
 router.delete(
   "/:categoryId",
   verifyToken,
-  accountBookCategoryController.deleteAccountBookCategory
+  accountBookCategoryController.deleteAccountBookCategory,
 );
 
 // 가계부 카테고리 재정렬
 router.patch(
   "/reorder",
   verifyToken,
-  accountBookCategoryController.reorderAccountBookCategory
+  accountBookCategoryController.reorderAccountBookCategory,
 );
 
 module.exports = router;

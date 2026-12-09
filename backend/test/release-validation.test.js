@@ -8,10 +8,16 @@ const pg = new PGlite();
 const dbPath = require.resolve("../db");
 async function query(sql, args) {
   const result = await pg.query(sql, args);
-  return { rows: result.rows, rowCount: result.affectedRows ?? result.rows.length };
+  return {
+    rows: result.rows,
+    rowCount: result.affectedRows ?? result.rows.length,
+  };
 }
 require.cache[dbPath] = {
-  id: dbPath, filename: dbPath, loaded: true, exports: {
+  id: dbPath,
+  filename: dbPath,
+  loaded: true,
+  exports: {
     query,
     connect: async () => ({ query, release() {} }),
   },
@@ -37,9 +43,17 @@ after(() => pg.close());
 function response() {
   return {
     code: 200,
-    set() { return this; },
-    status(code) { this.code = code; return this; },
-    json(body) { this.body = body; return this; },
+    set() {
+      return this;
+    },
+    status(code) {
+      this.code = code;
+      return this;
+    },
+    json(body) {
+      this.body = body;
+      return this;
+    },
   };
 }
 
@@ -49,7 +63,12 @@ test("마이그레이션 전에는 기존 가입이 가능하고 적용 후에�
   assert.deepEqual(legacyOptions.body, { nicknameRequired: false });
 
   const legacySignup = response();
-  const legacy = { userId: "legacyuser", name: "기존가입", password: "maplTest1!", email: "legacy@example.test" };
+  const legacy = {
+    userId: "legacyuser",
+    name: "기존가입",
+    password: "maplTest1!",
+    email: "legacy@example.test",
+  };
   for (const field of ["userId", "password", "email"]) {
     const invalid = response();
     await users.signup({ body: { ...legacy, [field]: "" } }, invalid);
@@ -62,13 +81,23 @@ test("마이그레이션 전에는 기존 가입이 가능하고 적용 후에�
   await users.getNickname({ user: { id: 1 } }, legacyNickname);
   assert.deepEqual(legacyNickname.body, { nickname: null });
 
-  await pg.exec(fs.readFileSync(path.join(__dirname, "../migrations/008_user_nickname.sql"), "utf8"));
+  await pg.exec(
+    fs.readFileSync(
+      path.join(__dirname, "../migrations/008_user_nickname.sql"),
+      "utf8",
+    ),
+  );
   const currentOptions = response();
   await users.getSignupOptions({}, currentOptions);
   assert.deepEqual(currentOptions.body, { nicknameRequired: true });
   const { rows } = await query("SELECT nickname FROM users ORDER BY id");
-  assert.deepEqual(rows.map(({ nickname }) => nickname), ["기록자", "기록자3", "기록자2", "마플회원2"]);
-  await pg.exec("ALTER TABLE users DROP COLUMN name, DROP COLUMN zipcode, DROP COLUMN address, DROP COLUMN detail_address");
+  assert.deepEqual(
+    rows.map(({ nickname }) => nickname),
+    ["기록자", "기록자3", "기록자2", "마플회원2"],
+  );
+  await pg.exec(
+    "ALTER TABLE users DROP COLUMN name, DROP COLUMN zipcode, DROP COLUMN address, DROP COLUMN detail_address",
+  );
 
   const missing = response();
   await users.signup({ body: {} }, missing);
@@ -81,32 +110,67 @@ test("마이그레이션 전에는 기존 가입이 가능하고 적용 후에�
     await users.updateNickname({ body: { nickname }, user: { id: 3 } }, update);
     assert.equal(update.code, 400);
   }
-  await assert.rejects(query("UPDATE users SET nickname = '기록-자' WHERE id = 3"), { code: "23514" });
+  await assert.rejects(
+    query("UPDATE users SET nickname = '기록-자' WHERE id = 3"),
+    { code: "23514" },
+  );
   const boundary = response();
-  await users.updateNickname({ body: { nickname: "a".repeat(12) }, user: { id: 3 } }, boundary);
+  await users.updateNickname(
+    { body: { nickname: "a".repeat(12) }, user: { id: 3 } },
+    boundary,
+  );
   assert.equal(boundary.code, 200);
 
   const saved = response();
-  await users.updateNickname({ body: { nickname: " Diary " }, user: { id: 3 } }, saved);
+  await users.updateNickname(
+    { body: { nickname: " Diary " }, user: { id: 3 } },
+    saved,
+  );
   assert.equal(saved.code, 200);
   const duplicate = response();
-  await users.updateNickname({ body: { nickname: "diary" }, user: { id: 2 } }, duplicate);
+  await users.updateNickname(
+    { body: { nickname: "diary" }, user: { id: 2 } },
+    duplicate,
+  );
   assert.equal(duplicate.code, 409);
 
-  const newAccount = { userId: "newrecord", name: "새회원", password: "maplTest1!",
-    email: "signup@example.com", zipcode: "12345", address: "테스트 주소", nickname: " 새기록 " };
+  const newAccount = {
+    userId: "newrecord",
+    name: "새회원",
+    password: "maplTest1!",
+    email: "signup@example.com",
+    zipcode: "12345",
+    address: "테스트 주소",
+    nickname: " 새기록 ",
+  };
   const created = response();
   await users.signup({ body: newAccount }, created);
   assert.equal(created.code, 200);
   const duplicateId = response();
-  await users.signup({ body: { ...newAccount, nickname: "다른별명", email: "other@example.test" } }, duplicateId);
+  await users.signup(
+    {
+      body: {
+        ...newAccount,
+        nickname: "다른별명",
+        email: "other@example.test",
+      },
+    },
+    duplicateId,
+  );
   assert.equal(duplicateId.code, 409);
   assert.equal(duplicateId.body.field, "userId");
   const rejected = response();
-  await users.signup({ body: { ...newAccount, userId: "duplicate", nickname: "DIARY" } }, rejected);
+  await users.signup(
+    { body: { ...newAccount, userId: "duplicate", nickname: "DIARY" } },
+    rejected,
+  );
   assert.equal(rejected.code, 409);
-  const accounts = await query("SELECT user_id, nickname FROM users WHERE user_id IN ('newrecord', 'duplicate')");
-  assert.deepEqual(accounts.rows, [{ user_id: "newrecord", nickname: "새기록" }]);
+  const accounts = await query(
+    "SELECT user_id, nickname FROM users WHERE user_id IN ('newrecord', 'duplicate')",
+  );
+  assert.deepEqual(accounts.rows, [
+    { user_id: "newrecord", nickname: "새기록" },
+  ]);
 });
 
 test("로그인 실패 제한은 IP와 아이디별로 적용하고 성공하거나 대기가 끝나면 초기화한다", async (t) => {
@@ -137,9 +201,16 @@ test("로그인 실패 제한은 IP와 아이디별로 적용하고 성공하거
 });
 
 test("거래 등록과 수정에서 빈 내용과 잘못된 금액을 거절한다", async () => {
-  for (const handler of [ledger.addAccountBookItem, ledger.updateAccountBookItem]) {
-    for (const body of [{ content: " ", amount: 1000 }, { content: "교통", amount: 0 },
-      { content: "교통", amount: -1 }, { content: "교통", amount: 100000001 }]) {
+  for (const handler of [
+    ledger.addAccountBookItem,
+    ledger.updateAccountBookItem,
+  ]) {
+    for (const body of [
+      { content: " ", amount: 1000 },
+      { content: "교통", amount: 0 },
+      { content: "교통", amount: -1 },
+      { content: "교통", amount: 100000001 },
+    ]) {
       const res = response();
       await handler({ body, user: { id: 2 } }, res);
       assert.equal(res.code, 400);
@@ -160,16 +231,24 @@ test("관리자 계정은 유지하고 일반 회원 탈퇴의 연쇄 삭제를 
 
 test("지원하지 않는 회원 중복 검사 필드는 거절한다", async () => {
   const res = response();
-  await users.checkUserIdOrEmail({ body: { field: "unsupported", value: "example" } }, res);
+  await users.checkUserIdOrEmail(
+    { body: { field: "unsupported", value: "example" } },
+    res,
+  );
   assert.equal(res.code, 400);
 });
 
 test("회원정보 변경은 일반 계정의 비밀번호 확인을 요구하고 소셜 계정은 구분한다", async (t) => {
   const bcrypt = require("bcrypt");
   const hash = await bcrypt.hash("Profile1!", 4);
-  t.mock.method(require("../model/userModel"), "getProfileIdentity", async (id) => ({
-    password: hash, social: id === 3,
-  }));
+  t.mock.method(
+    require("../model/userModel"),
+    "getProfileIdentity",
+    async (id) => ({
+      password: hash,
+      social: id === 3,
+    }),
+  );
   const previous = process.env.ACCESS_TOKEN_SECRET;
   process.env.ACCESS_TOKEN_SECRET = "profile-test-signing-key";
   t.after(() => {
@@ -180,19 +259,29 @@ test("회원정보 변경은 일반 계정의 비밀번호 확인을 요구하�
   async function check(id, verification) {
     const res = response();
     let allowed = false;
-    await users.requireProfileVerification({ user: { id }, get: () => verification }, res, (error) => {
-      if (error) throw error;
-      allowed = true;
-    });
+    await users.requireProfileVerification(
+      { user: { id }, get: () => verification },
+      res,
+      (error) => {
+        if (error) throw error;
+        allowed = true;
+      },
+    );
     if (!allowed) assert.equal(res.body.type, "PROFILE_VERIFICATION_REQUIRED");
     return allowed;
   }
 
   const rejected = response();
-  await users.verifyPassword({ user: { id: 1 }, body: { password: "incorrect" } }, rejected);
+  await users.verifyPassword(
+    { user: { id: 1 }, body: { password: "incorrect" } },
+    rejected,
+  );
   assert.equal(rejected.code, 401);
   const verified = response();
-  await users.verifyPassword({ user: { id: 1 }, body: { password: "Profile1!" } }, verified);
+  await users.verifyPassword(
+    { user: { id: 1 }, body: { password: "Profile1!" } },
+    verified,
+  );
   const { verification } = verified.body;
   assert.equal(await check(1), false);
   assert.equal(await check(1, verification), true);

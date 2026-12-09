@@ -18,5 +18,9 @@ export function useBoardClock() {
 export default function BoardTime({ value, now, exact = false }) {
   const time = formatBoardTime(value, now, exact);
   if (!time) return <span>—</span>;
-  return <time dateTime={time.iso} title={exact ? undefined : time.full}>{time.label}</time>;
+  return (
+    <time dateTime={time.iso} title={exact ? undefined : time.full}>
+      {time.label}
+    </time>
+  );
 }

@@ -1,6 +1,9 @@
 import { useRef, useState } from "react";
 import { useModal } from "../../context/ModalContext";
-import { usePlannerData, usePlannerUser } from "../../context/PlannerDataContext";
+import {
+  usePlannerData,
+  usePlannerUser,
+} from "../../context/PlannerDataContext";
 import { faLink } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { getActionError } from "../../util/error";
@@ -51,7 +54,9 @@ export default function MemoModal({
   const { notify } = useModal();
   const refresh = useRefreshAfterChange();
   const user = usePlannerUser();
-  const { memoApi: { addMemo, deleteMemo, deleteLinkedMemos, updateMemo } } = usePlannerData();
+  const {
+    memoApi: { addMemo, deleteMemo, deleteLinkedMemos, updateMemo },
+  } = usePlannerData();
   const [pending, setPending] = useState(null);
   const mutationPending = useRef(false);
 
@@ -64,7 +69,10 @@ export default function MemoModal({
       await reloadAndClose();
     } catch (error) {
       if (action === "delete") throw error;
-      const message = getActionError(error, "메모를 저장하지 못했어요. 다시 시도해 주세요.");
+      const message = getActionError(
+        error,
+        "메모를 저장하지 못했어요. 다시 시도해 주세요.",
+      );
       if (message) notify(message, "error");
     } finally {
       mutationPending.current = false;
@@ -143,7 +151,11 @@ export default function MemoModal({
   // 메모 목록 최신화 및 모달 닫기
   async function reloadAndClose() {
     onClose();
-    void refresh("메모에 변경 사항을 반영했어요. 목록을 갱신하지 못했어요.", loadDashboardDatas, loadCalendarDatas);
+    void refresh(
+      "메모에 변경 사항을 반영했어요. 목록을 갱신하지 못했어요.",
+      loadDashboardDatas,
+      loadCalendarDatas,
+    );
   }
 
   // 시작,끝 날짜 시간 유효성 검사
@@ -168,8 +180,18 @@ export default function MemoModal({
 
   return (
     <ModalLayout
-      title={isEdit && memo?.isLinked ? <>메모<span className="sr-only"> (연결된 메모)</span></> : "메모"}
-      headingIcon={isEdit && memo?.isLinked ? <FontAwesomeIcon icon={faLink} /> : undefined}
+      title={
+        isEdit && memo?.isLinked ? (
+          <>
+            메모<span className="sr-only"> (연결된 메모)</span>
+          </>
+        ) : (
+          "메모"
+        )
+      }
+      headingIcon={
+        isEdit && memo?.isLinked ? <FontAwesomeIcon icon={faLink} /> : undefined
+      }
       isOpen={isOpen}
       onClose={onClose}
       isLoading={Boolean(pending)}
@@ -183,7 +205,11 @@ export default function MemoModal({
                 {isDay && (
                   <label className="record-switch">
                     하루 종일
-                    <input type="checkbox" checked={allDay} onChange={(event) => setAllDay(event.target.checked)} />
+                    <input
+                      type="checkbox"
+                      checked={allDay}
+                      onChange={(event) => setAllDay(event.target.checked)}
+                    />
                   </label>
                 )}
               </div>
@@ -211,7 +237,11 @@ export default function MemoModal({
                   selectedPeriod={selectedPeriod}
                 />
               </div>
-              {dateTimeError && <p className="record-error" role="alert">날짜 또는 시간을 다시 확인해 주세요.</p>}
+              {dateTimeError && (
+                <p className="record-error" role="alert">
+                  날짜 또는 시간을 다시 확인해 주세요.
+                </p>
+              )}
             </section>
           )}
           <div className="record-field">
@@ -228,21 +258,31 @@ export default function MemoModal({
               aria-invalid={contentError}
               aria-describedby={contentError ? "memo-content-error" : undefined}
             />
-            {contentError && <p className="record-error" id="memo-content-error" role="alert">메모 내용을 입력해 주세요.</p>}
+            {contentError && (
+              <p className="record-error" id="memo-content-error" role="alert">
+                메모 내용을 입력해 주세요.
+              </p>
+            )}
           </div>
           {isDay && (
             <fieldset className="record-field">
               <legend>달력 표시 색상</legend>
-              <Palette selectedColorId={selectedColorId} setSelectedColorId={setSelectedColorId} />
+              <Palette
+                selectedColorId={selectedColorId}
+                setSelectedColorId={setSelectedColorId}
+              />
             </fieldset>
           )}
-
         </div>
       }
       footer={
         <RecordActions
           onDelete={isEdit ? removeMemo : undefined}
-          deletePrompt={memo?.isLinked ? "연결된 메모를 모두 삭제할까요?" : "메모를 삭제할까요?"}
+          deletePrompt={
+            memo?.isLinked
+              ? "연결된 메모를 모두 삭제할까요?"
+              : "메모를 삭제할까요?"
+          }
           onClose={onClose}
           onSave={isEdit ? editMemo : addDetailMemo}
           pending={pending}

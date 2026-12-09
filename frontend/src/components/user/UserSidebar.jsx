@@ -10,12 +10,18 @@ import "./asset-summary.css";
 
 function AssetSummary({ userId, asset, status, onRetry }) {
   const key = `mapl:asset-hidden:${userId}`;
-  const [hidden, setHidden] = useState(() => localStorage.getItem(key) !== "false");
+  const [hidden, setHidden] = useState(
+    () => localStorage.getItem(key) !== "false",
+  );
   const waiting = useDelayedBusy(!hidden && status === "loading");
   const toggle = (
-    <button type="button" onClick={toggleVisibility} aria-pressed={!hidden}
+    <button
+      type="button"
+      onClick={toggleVisibility}
+      aria-pressed={!hidden}
       aria-label={hidden ? "자산 금액 보기" : "자산 금액 숨기기"}
-      className="asset-visibility">
+      className="asset-visibility"
+    >
       {hidden ? "보기" : "숨기기"}
     </button>
   );
@@ -32,11 +38,34 @@ function AssetSummary({ userId, asset, status, onRetry }) {
         {toggle}
       </div>
       <div className="asset-value min-h-[1lh] text-sm font-medium tracking-tight text-deep-green tabular-nums [overflow-wrap:anywhere]">
-        {hidden ? <span className="font-semibold tracking-[.18em] text-mapl-muted" aria-hidden="true">····</span> : asset ? (
-          <>{Number(asset.balance).toLocaleString("ko-KR")} <span className="text-xs font-medium text-mapl-muted">원</span></>
+        {hidden ? (
+          <span
+            className="font-semibold tracking-[.18em] text-mapl-muted"
+            aria-hidden="true"
+          >
+            ····
+          </span>
+        ) : asset ? (
+          <>
+            {Number(asset.balance).toLocaleString("ko-KR")}{" "}
+            <span className="text-xs font-medium text-mapl-muted">원</span>
+          </>
         ) : status === "error" ? (
-          <BusyButton className="mapl-button mapl-button-outline px-2" onClick={onRetry}>다시 시도</BusyButton>
-        ) : waiting ? <span className="mapl-placeholder w-12" role="status" aria-label="자산 불러오는 중" /> : "—"}
+          <BusyButton
+            className="mapl-button mapl-button-outline px-2"
+            onClick={onRetry}
+          >
+            다시 시도
+          </BusyButton>
+        ) : waiting ? (
+          <span
+            className="mapl-placeholder w-12"
+            role="status"
+            aria-label="자산 불러오는 중"
+          />
+        ) : (
+          "—"
+        )}
       </div>
     </div>
   );
@@ -46,23 +75,40 @@ export default function UserSidebar({ selectedItem, demoAsset, demoIdentity }) {
   const { user } = useContext(UserContext);
   const { asset, status, updateAsset } = usePlannerAsset();
   const navigate = useNavigate();
-  const identity = demoAsset ? demoIdentity ?? { id: "demo", name: "체험 사용자" } : user;
+  const identity = demoAsset
+    ? (demoIdentity ?? { id: "demo", name: "체험 사용자" })
+    : user;
 
   return (
     <aside className="account-surface min-w-0 h-fit">
       <div className="account-identity grid gap-2 rounded-t-xl border-b border-mapl-slate p-3 md:block md:p-5">
-        <div className="min-w-0 text-sm font-medium [overflow-wrap:anywhere] md:mb-3">{identity.nickname ?? identity.name ?? identity.userId}님</div>
-        <AssetSummary key={identity.id} userId={identity.id} asset={demoAsset ?? asset} status={status} onRetry={() => void updateAsset(user.id).catch(() => {})} />
+        <div className="min-w-0 text-sm font-medium [overflow-wrap:anywhere] md:mb-3">
+          {identity.nickname ?? identity.name ?? identity.userId}님
+        </div>
+        <AssetSummary
+          key={identity.id}
+          userId={identity.id}
+          asset={demoAsset ?? asset}
+          status={status}
+          onRetry={() => void updateAsset(user.id).catch(() => {})}
+        />
       </div>
 
-      <nav aria-label="계정 메뉴" className="account-menu grid gap-2 px-3 py-3 md:block md:space-y-6 md:px-5 md:py-4">
+      <nav
+        aria-label="계정 메뉴"
+        className="account-menu grid gap-2 px-3 py-3 md:block md:space-y-6 md:px-5 md:py-4"
+      >
         {menuGroups.map(({ name, items }) => (
           <div key={name} className="account-menu-group min-w-0">
-            <h2 className="mb-1.5 pt-1 text-left text-xs font-medium tracking-wide text-mapl-muted">{name}</h2>
+            <h2 className="mb-1.5 pt-1 text-left text-xs font-medium tracking-wide text-mapl-muted">
+              {name}
+            </h2>
             <div className="min-w-0">
               {items.map((item) => {
                 const isCurrentPage = selectedItem?.key === item.key;
-                const isDemoDisabled = Boolean(demoAsset && item.key === MENU_KEYS.PROFILE);
+                const isDemoDisabled = Boolean(
+                  demoAsset && item.key === MENU_KEYS.PROFILE,
+                );
                 const button = (
                   <button
                     key={item.key}
@@ -74,16 +120,24 @@ export default function UserSidebar({ selectedItem, demoAsset, demoIdentity }) {
                         ? "bg-mapl-selected font-medium text-deep-green"
                         : "text-mapl-muted hover:bg-mapl-hover"
                     }`}
-                    onClick={() => navigate(demoAsset ? "/demo/categories" : item.to)}
+                    onClick={() =>
+                      navigate(demoAsset ? "/demo/categories" : item.to)
+                    }
                   >
                     {item.label}
                   </button>
                 );
                 return isDemoDisabled ? (
-                  <div key={item.key} title="회원정보를 보려면 실제 계정으로 로그인해 주세요." className="[&>button]:pointer-events-none">
+                  <div
+                    key={item.key}
+                    title="회원정보를 보려면 실제 계정으로 로그인해 주세요."
+                    className="[&>button]:pointer-events-none"
+                  >
                     {button}
                   </div>
-                ) : button;
+                ) : (
+                  button
+                );
               })}
             </div>
           </div>

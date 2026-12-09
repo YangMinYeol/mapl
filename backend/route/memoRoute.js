@@ -28,7 +28,7 @@ router.post("/complete", verifyToken, memoController.setMemoCompletion);
 router.post(
   "/complete-linked",
   verifyToken,
-  memoController.setLinkedMemosCompletion
+  memoController.setLinkedMemosCompletion,
 );
 
 // 메모 미루기

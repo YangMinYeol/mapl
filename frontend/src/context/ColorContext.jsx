@@ -15,19 +15,31 @@ export function ColorProvider({ children, providedColors }) {
   useEffect(() => {
     if (providedColors) return;
     let active = true;
-    fetchColor().then((colorData) => {
-      if (active) {
-        setColors(colorData);
-        setStatus("ready");
-      }
-    }).catch(() => {
-      if (active) setStatus("error");
-    });
-    return () => { active = false; };
+    fetchColor()
+      .then((colorData) => {
+        if (active) {
+          setColors(colorData);
+          setStatus("ready");
+        }
+      })
+      .catch(() => {
+        if (active) setStatus("error");
+      });
+    return () => {
+      active = false;
+    };
   }, [providedColors, attempt]);
 
   return (
-    <ColorContext.Provider value={{ colors: providedColors ?? colors, status: providedColors ? "ready" : status, reload }}>{children}</ColorContext.Provider>
+    <ColorContext.Provider
+      value={{
+        colors: providedColors ?? colors,
+        status: providedColors ? "ready" : status,
+        reload,
+      }}
+    >
+      {children}
+    </ColorContext.Provider>
   );
 }
 

@@ -29,12 +29,23 @@ function ProfileVisit({ user }) {
       <header className="category-report-heading">
         <div className="category-heading-copy">
           <h1>회원정보</h1>
-          <p>{user.socialOnly ? "소셜 계정의 닉네임을 관리할 수 있어요." : canEdit ? "닉네임과 계정 정보를 관리할 수 있어요." : "회원정보를 수정하려면 현재 비밀번호를 입력해 주세요."}</p>
+          <p>
+            {user.socialOnly
+              ? "소셜 계정의 닉네임을 관리할 수 있어요."
+              : canEdit
+                ? "닉네임과 계정 정보를 관리할 수 있어요."
+                : "회원정보를 수정하려면 현재 비밀번호를 입력해 주세요."}
+          </p>
         </div>
       </header>
-      {canEdit
-        ? <ProfileEdit verification={verification} onRecheck={() => setVerification(null)} />
-        : <PasswordCheck onVerified={setVerification} />}
+      {canEdit ? (
+        <ProfileEdit
+          verification={verification}
+          onRecheck={() => setVerification(null)}
+        />
+      ) : (
+        <PasswordCheck onVerified={setVerification} />
+      )}
     </div>
   );
 }
@@ -44,16 +55,26 @@ export default function UserPage() {
   const pathName = location.pathname;
   const selectedItem = getSelectedItemByPath(pathName);
   const { user } = useContext(UserContext);
-  if (!user) return <Navigate to="/login" state={authReturnState(location)} replace />;
+  if (!user)
+    return <Navigate to="/login" state={authReturnState(location)} replace />;
 
   return (
     <div className="account-page">
       <UserSidebar selectedItem={selectedItem} />
       <div className="account-content">
         <Routes>
-          <Route path="accountbook/category" element={<AccountBookCategory />} />
-          <Route path="profile" element={<ProfileVisit key={location.key} user={user} />} />
-          <Route path="profile/edit" element={<Navigate to="/user/profile" replace />} />
+          <Route
+            path="accountbook/category"
+            element={<AccountBookCategory />}
+          />
+          <Route
+            path="profile"
+            element={<ProfileVisit key={location.key} user={user} />}
+          />
+          <Route
+            path="profile/edit"
+            element={<Navigate to="/user/profile" replace />}
+          />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </div>

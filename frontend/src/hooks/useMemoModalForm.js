@@ -38,7 +38,7 @@ export function useMemoModalForm({
     if (mode === "create") {
       const { startDate, endDate } = setDateByPeriod(
         selectedPeriod,
-        selectedDate
+        selectedDate,
       );
       setStartDate(startDate);
       setEndDate(endDate);

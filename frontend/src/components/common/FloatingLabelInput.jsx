@@ -20,7 +20,7 @@ const FloatingLabelInput = forwardRef(
       maxLength,
       autoComplete,
     },
-    ref
+    ref,
   ) => {
     const [show, setShow] = useState(false);
 
@@ -48,10 +48,7 @@ const FloatingLabelInput = forwardRef(
             aria-describedby={error ? `${id}-error` : undefined}
             ref={ref}
           />
-          <label
-            htmlFor={id}
-            className="mapl-floating-label"
-          >
+          <label htmlFor={id} className="mapl-floating-label">
             {text}
           </label>
           {isPassword && (
@@ -70,10 +67,14 @@ const FloatingLabelInput = forwardRef(
             </button>
           )}
         </div>
-        {error && <p id={`${id}-error`} className="mapl-field-error">{error}</p>}
+        {error && (
+          <p id={`${id}-error`} className="mapl-field-error">
+            {error}
+          </p>
+        )}
       </div>
     );
-  }
+  },
 );
 
 export default FloatingLabelInput;

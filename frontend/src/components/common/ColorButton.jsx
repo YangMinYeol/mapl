@@ -5,8 +5,8 @@ export default function ColorButton({ text, onClick, color = "default" }) {
     color === "green"
       ? "text-mapl-on-ink bg-deep-green"
       : color === "red"
-      ? "text-mapl-on-ink bg-mapl-danger"
-      : "text-mapl-muted border border-mapl-slate";
+        ? "text-mapl-on-ink bg-mapl-danger"
+        : "text-mapl-muted border border-mapl-slate";
 
   return (
     <button className={`${base} ${colorClass}`} onClick={onClick} type="button">

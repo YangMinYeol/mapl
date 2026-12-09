@@ -3,7 +3,12 @@ const { createHash, randomBytes } = require("node:crypto");
 const bcrypt = require("bcrypt");
 const db = require("../db");
 const { insertUser, mapUserRow } = require("../model/userModel");
-const { issueSession, readNickname, getNicknameError, isNicknameConflict } = require("../controller/userController");
+const {
+  issueSession,
+  readNickname,
+  getNicknameError,
+  isNicknameConflict,
+} = require("../controller/userController");
 
 const providers = {
   google: {
@@ -20,9 +25,11 @@ const providers = {
     identity: (data) => ({ subject: data.id == null ? null : String(data.id) }),
   },
 };
-const digest = (value) => createHash("sha256").update(value).digest("base64url");
+const digest = (value) =>
+  createHash("sha256").update(value).digest("base64url");
 const opaqueToken = () => randomBytes(32).toString("base64url");
-const isToken = (value) => typeof value === "string" && /^[A-Za-z0-9_-]{43}$/.test(value);
+const isToken = (value) =>
+  typeof value === "string" && /^[A-Za-z0-9_-]{43}$/.test(value);
 
 function configuration(name) {
   if (!Object.hasOwn(providers, name)) return null;
@@ -31,7 +38,12 @@ function configuration(name) {
   const secret = process.env[`${prefix}_CLIENT_SECRET`];
   const origin = process.env.SOCIAL_CALLBACK_ORIGIN;
   if (!clientId || !secret || !origin) return null;
-  return { ...providers[name], clientId, secret, callback: new URL(`/api/social/${name}/callback`, origin).toString() };
+  return {
+    ...providers[name],
+    clientId,
+    secret,
+    callback: new URL(`/api/social/${name}/callback`, origin).toString(),
+  };
 }
 
 async function getIdentity(provider, code) {
@@ -39,8 +51,11 @@ async function getIdentity(provider, code) {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({
-      grant_type: "authorization_code", code, redirect_uri: provider.callback,
-      client_id: provider.clientId, client_secret: provider.secret,
+      grant_type: "authorization_code",
+      code,
+      redirect_uri: provider.callback,
+      client_id: provider.clientId,
+      client_secret: provider.secret,
     }),
     signal: AbortSignal.timeout(8000),
   });
@@ -57,7 +72,10 @@ async function getIdentity(provider, code) {
 
 module.exports = function socialRoutes(allowedOrigins) {
   const router = express.Router();
-  const unavailable = (res) => res.status(503).json({ message: "현재 이 소셜 로그인을 이용할 수 없어요." });
+  const unavailable = (res) =>
+    res
+      .status(503)
+      .json({ message: "현재 이 소셜 로그인을 이용할 수 없어요." });
   router.use((_req, res, next) => {
     res.set({ "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" });
     next();
@@ -65,24 +83,40 @@ module.exports = function socialRoutes(allowedOrigins) {
 
   router.get("/:provider/start", async (req, res) => {
     const { origin, challenge } = req.query;
-    if (!allowedOrigins.has(origin) || !isToken(challenge)) return res.sendStatus(400);
-    const failed = new URL("/social-login#error=unavailable", origin).toString();
+    if (!allowedOrigins.has(origin) || !isToken(challenge))
+      return res.sendStatus(400);
+    const failed = new URL(
+      "/social-login#error=unavailable",
+      origin,
+    ).toString();
     try {
       const provider = configuration(req.params.provider);
-      if (!provider) return res.redirect(new URL("/social-login#error=not-configured", origin).toString());
+      if (!provider)
+        return res.redirect(
+          new URL("/social-login#error=not-configured", origin).toString(),
+        );
       const state = opaqueToken();
       await db.query("DELETE FROM social_exchange WHERE expires_at <= now()");
-      await db.query(`INSERT INTO social_exchange(digest, provider, frontend_origin, challenge)
-        VALUES ($1, $2, $3, $4)`, [digest(state), req.params.provider, origin, challenge]);
+      await db.query(
+        `INSERT INTO social_exchange(digest, provider, frontend_origin, challenge)
+        VALUES ($1, $2, $3, $4)`,
+        [digest(state), req.params.provider, origin, challenge],
+      );
       const target = new URL(provider.authorization);
       target.search = new URLSearchParams({
-        client_id: provider.clientId, redirect_uri: provider.callback,
-        response_type: "code", state,
+        client_id: provider.clientId,
+        redirect_uri: provider.callback,
+        response_type: "code",
+        state,
       }).toString();
       if (provider.scope) target.searchParams.set("scope", provider.scope);
       return res.redirect(target.toString());
     } catch (error) {
-      console.error("Social login start failed", req.params.provider, error.code ?? error.name);
+      console.error(
+        "Social login start failed",
+        req.params.provider,
+        error.code ?? error.name,
+      );
       return res.redirect(failed);
     }
   });
@@ -92,12 +126,18 @@ module.exports = function socialRoutes(allowedOrigins) {
     if (!isToken(state)) return res.sendStatus(400);
     let destination;
     try {
-      const { rows: [exchange] } = await db.query(`
+      const {
+        rows: [exchange],
+      } = await db.query(
+        `
         DELETE FROM social_exchange
         WHERE digest = $1 AND provider = $2 AND subject IS NULL AND expires_at > now()
         RETURNING frontend_origin, challenge
-      `, [digest(state), req.params.provider]);
-      if (!exchange || !allowedOrigins.has(exchange.frontend_origin)) return res.sendStatus(400);
+      `,
+        [digest(state), req.params.provider],
+      );
+      if (!exchange || !allowedOrigins.has(exchange.frontend_origin))
+        return res.sendStatus(400);
       destination = new URL("/social-login", exchange.frontend_origin);
       const provider = configuration(req.params.provider);
       if (!provider || typeof code !== "string" || !code) {
@@ -110,13 +150,25 @@ module.exports = function socialRoutes(allowedOrigins) {
         return res.redirect(destination.toString());
       }
       const ticket = opaqueToken();
-      await db.query(`INSERT INTO social_exchange(digest, provider, frontend_origin, challenge, subject)
+      await db.query(
+        `INSERT INTO social_exchange(digest, provider, frontend_origin, challenge, subject)
         VALUES ($1, $2, $3, $4, $5)`,
-      [digest(ticket), req.params.provider, exchange.frontend_origin, exchange.challenge, identity.subject]);
+        [
+          digest(ticket),
+          req.params.provider,
+          exchange.frontend_origin,
+          exchange.challenge,
+          identity.subject,
+        ],
+      );
       destination.hash = new URLSearchParams({ ticket }).toString();
       return res.redirect(destination.toString());
     } catch (error) {
-      console.error("Social login callback failed", req.params.provider, error.code ?? error.name);
+      console.error(
+        "Social login callback failed",
+        req.params.provider,
+        error.code ?? error.name,
+      );
       if (!destination) return unavailable(res);
       destination.hash = "error=unavailable";
       return res.redirect(destination.toString());
@@ -126,27 +178,43 @@ module.exports = function socialRoutes(allowedOrigins) {
   router.post("/exchange", async (req, res) => {
     const origin = req.get("Origin");
     const { ticket, verifier, nickname } = req.body ?? {};
-    if (!allowedOrigins.has(origin) || !isToken(ticket) || !isToken(verifier)) return res.sendStatus(400);
+    if (!allowedOrigins.has(origin) || !isToken(ticket) || !isToken(verifier))
+      return res.sendStatus(400);
     res.set("Cache-Control", "no-store");
     let client;
     try {
       client = await db.connect();
       await client.query("BEGIN");
-      const { rows: [exchange] } = await client.query(`
+      const {
+        rows: [exchange],
+      } = await client.query(
+        `
         SELECT digest, provider, subject FROM social_exchange
         WHERE digest = $1 AND challenge = $2 AND frontend_origin = $3 AND subject IS NOT NULL AND expires_at > now()
         FOR UPDATE
-      `, [digest(ticket), digest(verifier), origin]);
+      `,
+        [digest(ticket), digest(verifier), origin],
+      );
       if (!exchange) {
         await client.query("ROLLBACK");
-        return res.status(400).json({ message: "소셜 로그인 요청이 만료됐어요. 다시 시도해 주세요." });
+        return res.status(400).json({
+          message: "소셜 로그인 요청이 만료됐어요. 다시 시도해 주세요.",
+        });
       }
       // Different login tickets for the same social account must share one account.
-      await client.query("SELECT pg_advisory_xact_lock(hashtext($1), hashtext($2))", [exchange.provider, exchange.subject]);
-      const { rows: [existing] } = await client.query(`
+      await client.query(
+        "SELECT pg_advisory_xact_lock(hashtext($1), hashtext($2))",
+        [exchange.provider, exchange.subject],
+      );
+      const {
+        rows: [existing],
+      } = await client.query(
+        `
         SELECT u.* FROM social_identity s JOIN users u ON u.id = s.user_id
         WHERE s.provider = $1 AND s.subject = $2
-      `, [exchange.provider, exchange.subject]);
+      `,
+        [exchange.provider, exchange.subject],
+      );
 
       let user = existing;
       if (!user) {
@@ -162,16 +230,25 @@ module.exports = function socialRoutes(allowedOrigins) {
           nickname: normalizedNickname,
           password: await bcrypt.hash(opaqueToken(), 10),
         });
-        await client.query("INSERT INTO social_identity(provider, subject, user_id) VALUES ($1, $2, $3)",
-          [exchange.provider, exchange.subject, id]);
-        ({ rows: [user] } = await client.query("SELECT * FROM users WHERE id = $1", [id]));
+        await client.query(
+          "INSERT INTO social_identity(provider, subject, user_id) VALUES ($1, $2, $3)",
+          [exchange.provider, exchange.subject, id],
+        );
+        ({
+          rows: [user],
+        } = await client.query("SELECT * FROM users WHERE id = $1", [id]));
       }
-      await client.query("DELETE FROM social_exchange WHERE digest = $1", [exchange.digest]);
+      await client.query("DELETE FROM social_exchange WHERE digest = $1", [
+        exchange.digest,
+      ]);
       await client.query("COMMIT");
       return issueSession(res, { ...mapUserRow(user), socialOnly: true });
     } catch (error) {
       if (client) await client.query("ROLLBACK").catch(() => {});
-      if (isNicknameConflict(error)) return res.status(409).json({ message: "이미 사용 중인 닉네임이에요." });
+      if (isNicknameConflict(error))
+        return res
+          .status(409)
+          .json({ message: "이미 사용 중인 닉네임이에요." });
       console.error("Social login exchange failed", error.code ?? error.name);
       return unavailable(res);
     } finally {

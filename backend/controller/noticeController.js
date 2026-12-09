@@ -12,7 +12,6 @@ function parsePinned(value) {
 
 // 공지사항 게시글 목록 불러오기
 async function getNoticeBoardList(req, res) {
-
   try {
     const result = await noticeModel.getNoticeBoardList(req.query);
     return res.status(200).json(result);
@@ -31,12 +30,18 @@ async function addNotice(req, res) {
   const images = req.files;
 
   try {
-    if (pinned === null) throw new BoardImageError("공지 고정 값을 확인해 주세요.");
+    if (pinned === null)
+      throw new BoardImageError("공지 고정 값을 확인해 주세요.");
     const result = await noticeModel.addNoticeWithImages({
       userId: req.user.id,
       title,
-      content: resolveBoardImages(content, req.body.inlineImageIds, images || []),
-      contentFormat: req.body.contentFormat === "markdown" ? "markdown" : "plain",
+      content: resolveBoardImages(
+        content,
+        req.body.inlineImageIds,
+        images || [],
+      ),
+      contentFormat:
+        req.body.contentFormat === "markdown" ? "markdown" : "plain",
       pinned,
       images,
     });
@@ -44,7 +49,8 @@ async function addNotice(req, res) {
     return res.status(200).json({ noticeId: result });
   } catch (error) {
     await cleanBoardImageFiles([], images);
-    if (error instanceof BoardImageError) return res.status(400).json({ message: error.message });
+    if (error instanceof BoardImageError)
+      return res.status(400).json({ message: error.message });
     console.error("공지사항 게시글 등록 오류:", error);
     return res.status(500).json({
       message: "공지사항 게시글 등록 중 문제가 발생하였습니다.",
@@ -65,12 +71,14 @@ async function updateNotice(req, res) {
   }
 
   try {
-    if (pinned === null) throw new BoardImageError("공지 고정 값을 확인해 주세요.");
+    if (pinned === null)
+      throw new BoardImageError("공지 고정 값을 확인해 주세요.");
     const updated = await noticeModel.updateNoticeWithImages({
       noticeId,
       title,
       content: resolveBoardImages(content, req.body.inlineImageIds, newImages),
-      contentFormat: req.body.contentFormat === "markdown" ? "markdown" : "plain",
+      contentFormat:
+        req.body.contentFormat === "markdown" ? "markdown" : "plain",
       pinned,
       serverImages,
       newImages,
@@ -85,7 +93,8 @@ async function updateNotice(req, res) {
       .json({ message: "공지사항 게시글이 수정되었습니다." });
   } catch (error) {
     await cleanBoardImageFiles([], newImages);
-    if (error instanceof BoardImageError) return res.status(400).json({ message: error.message });
+    if (error instanceof BoardImageError)
+      return res.status(400).json({ message: error.message });
     console.error("공지사항 게시글 수정 오류:", error);
     return res.status(500).json({
       message: "공지사항 게시글 수정 중 문제가 발생하였습니다.",
