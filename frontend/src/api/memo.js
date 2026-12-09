@@ -146,22 +146,18 @@ export async function setLinkedMemosCompletion(linkId, memoId, completed) {
 }
 
 // 메모 미루기
-export async function postponeMemo(memoId, newStartDate, newEndDate) {
+export async function postponeMemo(change) {
   const response = await fetchWithAuth(`${API_URL}/api/memo/postpone`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({
-      memoId,
-      startDate: newStartDate,
-      endDate: newEndDate,
-    }),
+    body: JSON.stringify(change),
   });
   const data = await response.json();
 
   if (!response.ok) {
-    throw new Error(data.message);
+    throw Object.assign(new Error(data.message), { status: response.status });
   }
   return data;
 }

@@ -247,8 +247,12 @@ export function createPlannerDemo(initial, onChange, profile = null) {
     async setMemoCompletion(id, completed) {
       changeRecord("memos", id, (record) => ({ ...record, completed }));
     },
-    async postponeMemo(id, startDate, endDate) {
-      changeRecord("memos", id, (record) => ({ ...record, startDate, endDate }));
+    async postponeMemo({ memoId, startDate, endDate, expectedStartDate, expectedEndDate }) {
+      const memo = data.memos.find(({ id }) => id === memoId);
+      if (!memo || memo.startDate !== expectedStartDate || memo.endDate !== expectedEndDate) {
+        throw Object.assign(new Error("메모 일정이 바뀌었어요. 최신 목록을 확인해 주세요."), { status: 409 });
+      }
+      changeRecord("memos", memoId, (record) => ({ ...record, startDate, endDate }));
     },
   };
   const ledgerApi = {

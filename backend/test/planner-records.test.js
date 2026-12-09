@@ -210,6 +210,42 @@ test("일반 메모의 완료와 해제를 반복 요청해도 선택한 상태�
   });
 });
 
+test("미루기 요청은 다른 탭에서 수정한 일정을 덮어쓰지 않는다", async () => {
+  await withMemoApi(async (request) => {
+    const original = "2026-12-12";
+    const current = "2026-12-15";
+    const next = "2026-12-16";
+    const input = { content: "미루기 테스트", startDate: original, endDate: original, periodId: 1 };
+    const [{ id: memoId }] = await memos.addMemo([input], 1);
+    await memos.updateMemo({ ...input, id: memoId, startDate: current, endDate: current, colorId: 5 }, 1);
+
+    const oldRequest = { memoId, startDate: "2026-12-13", endDate: "2026-12-13" };
+    const legacy = await request("/postpone", "POST", oldRequest);
+    assert.equal(legacy.status, 400);
+    assert.match((await legacy.json()).message, /새로고침/);
+    const stale = await request("/postpone", "POST", {
+      ...oldRequest, expectedStartDate: original, expectedEndDate: original,
+    });
+    assert.equal(stale.status, 409);
+    assert.ok((await memos.getMemos(1, current)).some(({ id }) => id === memoId));
+
+    const change = {
+      memoId, startDate: next, endDate: next,
+      expectedStartDate: current, expectedEndDate: current,
+    };
+    const invalid = await request("/postpone", "POST", { ...change, endDate: "2026-02-30" });
+    assert.equal(invalid.status, 400);
+    const responses = await Promise.all([
+      request("/postpone", "POST", change),
+      request("/postpone", "POST", change),
+    ]);
+    assert.deepEqual(responses.map(({ status }) => status).sort(), [200, 409]);
+    const updated = (await memos.getMemos(1, next)).find(({ id }) => id === memoId);
+    assert.equal(updated.startDate, next);
+    assert.equal(updated.endDate, next);
+  });
+});
+
 test("해제 API에 같은 요청을 동시에 보내도 두 메모가 한 번만 분리된다", async () => {
   await withMemoApi(async (request) => {
     const date = "2026-12-10";

@@ -5,6 +5,7 @@ const {
   startOfMonth,
   endOfMonth,
   format,
+  isValid,
   parseISO,
 } = require("date-fns");
 
@@ -260,15 +261,32 @@ async function setLinkedMemosCompletion(linkId, id, completed, userId) {
   });
 }
 
-// 메모 미루기
-async function postponeMemo(memoId, startDate, endDate, userId) {
+// 존재하는 날짜를 YYYY-MM-DD 형식으로만 받는다.
+function isCalendarDay(value) {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = parseISO(value);
+  return isValid(date) && format(date, "yyyy-MM-dd") === value;
+}
+
+// 이전 날짜 비교와 갱신을 한 쿼리에서 처리해 최신 일정을 보호한다.
+async function postponeMemo({ memoId: id, startDate, endDate, expectedStartDate, expectedEndDate }, userId) {
+  const dates = [startDate, endDate, expectedStartDate, expectedEndDate];
+  if (!dates.every(isCalendarDay) || startDate > endDate || expectedStartDate > expectedEndDate) {
+    throw Object.assign(new Error("메모 날짜가 올바르지 않아요."), { status: 400 });
+  }
   const query = `
     UPDATE memo
     SET start_date = $1,
         end_date = $2
     WHERE id = $3 AND user_id = $4
+      AND start_date = $5 AND end_date = $6
   `;
-  return db.query(query, [startDate, endDate, memoId, userId]);
+  const result = await db.query(query, [
+    startDate, endDate, memoId(id), userId, expectedStartDate, expectedEndDate,
+  ]);
+  if (result.rowCount === 0) {
+    throw Object.assign(new Error("메모 일정이 바뀌었어요. 최신 목록을 확인해 주세요."), { status: 409 });
+  }
 }
 
 // 링크 연결되어있는 메모 목록 불러오기

@@ -8,6 +8,7 @@ import BusyButton from "../../../common/BusyButton";
 import { useRefreshAfterChange } from "../../../../hooks/useRefreshAfterChange";
 import { getActionError } from "../../../../util/error";
 import {
+  formatDateYYYYMMDD,
   postponeDates,
   setDateByPeriod,
 } from "../../../../util/dateUtil";
@@ -144,10 +145,20 @@ export default function MainMemoContent({
         memo.startDate
       );
 
-      await changeRow(memo, "postpone", () => postponeMemo(memo.id, newStartDate, newEndDate), loadDashboardDatas, loadCalendarDatas);
+      const change = {
+        memoId: memo.id,
+        startDate: newStartDate,
+        endDate: newEndDate,
+        expectedStartDate: formatDateYYYYMMDD(memo.startDate),
+        expectedEndDate: formatDateYYYYMMDD(memo.endDate),
+      };
+      await changeRow(memo, "postpone", () => postponeMemo(change), loadDashboardDatas, loadCalendarDatas);
     } catch (error) {
       const message = getActionError(error, "메모를 미루지 못했어요. 다시 시도해 주세요.");
       if (message) notify(message, "error");
+      if (error.status === 409) {
+        await refresh("최신 메모 목록을 불러오지 못했어요.", loadDashboardDatas, loadCalendarDatas);
+      }
     }
   }
 

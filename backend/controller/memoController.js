@@ -113,15 +113,17 @@ async function setLinkedMemosCompletion(req, res) {
 
 // 메모 미루기
 async function postponeMemo(req, res) {
-  const { memoId, startDate, endDate } = req.body;
+  const { memoId, startDate, endDate, expectedStartDate, expectedEndDate } = req.body ?? {};
+  if (memoId != null && expectedStartDate === undefined && expectedEndDate === undefined) {
+    return res.status(400).json({ message: "페이지를 새로고침한 뒤 메모를 다시 미뤄 주세요." });
+  }
   try {
-    await memoModel.postponeMemo(memoId, startDate, endDate, req.user.id);
+    await memoModel.postponeMemo({
+      memoId, startDate, endDate, expectedStartDate, expectedEndDate,
+    }, req.user.id);
     return res.status(200).json({ message: "메모가 미루어졌습니다." });
   } catch (error) {
-    console.error("메모 미루기 오류", error);
-    return res
-      .status(500)
-      .json({ message: "메모 미루기 중 서버에서 문제가 발생하였습니다." });
+    return memoFailure(res, error, "메모를 미루지 못했어요. 다시 시도해 주세요.");
   }
 }
 
