@@ -148,20 +148,8 @@
   .mapl-floating-label { transition: none; }
 }
 
-.mapl-tabs {
-  display: inline-flex;
-  gap: 3px;
-  padding: 3px;
-  border: 1px solid var(--mapl-line);
-  border-radius: var(--mapl-menu-radius);
-  background: var(--mapl-canvas);
-}
-.mapl-tab { cursor: pointer; padding-block: 3px; border-radius: var(--mapl-control-radius); color: var(--mapl-ink); transition: background-color var(--mapl-motion-fast); }
-.mapl-tab:hover:not([aria-pressed=true]) { background: var(--mapl-hover-strong); }
-.mapl-tab[aria-pressed=true] { background: var(--mapl-surface); box-shadow: 0 1px 4px color-mix(in srgb, var(--mapl-ink) 9%, transparent); font-weight: 650; }
-
 :where(.planner-workspace, .planner-dialog) :is(button, input, textarea, select):focus-visible,
-:is(.mapl-button, .mapl-input, .mapl-field-action, .mapl-tab, .mapl-dropdown select):focus-visible {
+:is(.mapl-button, .mapl-input, .mapl-field-action, .mapl-dropdown select):focus-visible {
   outline: 2px solid var(--mapl-focus);
   outline-offset: 1px;
 }
