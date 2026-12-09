@@ -87,6 +87,8 @@ async function addAccountBookItem(
 
   try {
     await client.query("BEGIN");
+    // 카테고리 삭제가 기존 거래를 옮기는 동안 같은 계정에 거래를 추가하지 않는다.
+    await client.query("SELECT id FROM users WHERE id = $1 FOR UPDATE", [userId]);
 
     const date = hasTime ? new Date(occurredAt) : `${occurredAt} 00:00:00`;
 
@@ -138,6 +140,8 @@ async function updateAccountBookItem(
 
   try {
     await client.query("BEGIN");
+    // 삭제 중인 카테고리로 거래를 옮기지 않도록 거래 행보다 계정을 먼저 잠근다.
+    await client.query("SELECT id FROM users WHERE id = $1 FOR UPDATE", [userId]);
 
     // 1. 기존 항목 정보 조회
     const selectQuery = `
