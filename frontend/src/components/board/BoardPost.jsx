@@ -21,15 +21,14 @@ function BoardImage({ src, alt }) {
   return <img className="board-inline-image" src={src} alt={alt} loading="lazy" onError={() => setFailed(true)} />;
 }
 
-export default function BoardPost({ user, formMode, setFormMode, boardType, onClose, detailAction, viewCount, post, onChangePost, onSavingChange, prefetchedComments, isDemo }) {
+export default function BoardPost({ user, canEdit, formMode, setFormMode, boardType, onClose, detailAction, viewCount, post, onChangePost, onSavingChange, prefetchedComments, isDemo }) {
   const { openConfirm, notify } = useModal();
   const [currentStatus, setCurrentStatus] = useState(post?.status);
   const [nextStatus, setNextStatus] = useState(post?.status);
   const [savingStatus, setSavingStatus] = useState(false);
-  const isWriter = Boolean(user?.id && user.id === post?.userId);
   const isReport = boardType === BOARD_TYPE.REPORT;
   const isAdmin = user?.role === "admin";
-  const canDelete = isAdmin || (boardType !== BOARD_TYPE.NOTICE && isWriter);
+  const canDelete = isAdmin || canEdit;
 
   function confirmDelete() {
     openConfirm("게시글을 삭제할까요?", "삭제한 게시글은 되돌릴 수 없어요.", async () => {
@@ -115,7 +114,7 @@ export default function BoardPost({ user, formMode, setFormMode, boardType, onCl
         <BoardComments key={`${user?.id ?? "guest"}:${user?.role ?? ""}`} board={boardType} post={post} user={user} prefetchedComments={prefetchedComments} isDemo={isDemo} />}
       <footer className="board-post-actions">
         <button type="button" className="mapl-button mapl-button-outline" onClick={onClose}>목록</button>
-        {isWriter && <button type="button" className="mapl-button" onClick={() => setFormMode(POST_FORM_MODE.EDIT)}>편집</button>}
+        {canEdit && <button type="button" className="mapl-button" onClick={() => setFormMode(POST_FORM_MODE.EDIT)}>편집</button>}
         {canDelete && <button type="button" className="mapl-button mapl-button-danger" onClick={confirmDelete}>삭제</button>}
       </footer>
     </div>

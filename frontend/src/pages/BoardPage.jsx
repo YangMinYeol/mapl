@@ -121,8 +121,11 @@ export default function BoardPage() {
   const detail = location.state?.boardDetail?.board === activeBoard ? location.state.boardDetail : null;
   const [localFormMode, setFormMode] = useState(null);
   const [pins, setPins] = useState({});
-  const formMode = detail ? (localFormMode === POST_FORM_MODE.EDIT ? localFormMode : POST_FORM_MODE.VIEW)
-    : (localFormMode === POST_FORM_MODE.CREATE ? localFormMode : null);
+  const isNotice = activeBoard === BOARD_TYPE.NOTICE;
+  const canWrite = Boolean(user && (!isNotice || user.role === "admin"));
+  const canEdit = Boolean(detail && canWrite && (isNotice || user.id === detail.post.userId));
+  const formMode = detail ? (canEdit && localFormMode === POST_FORM_MODE.EDIT ? localFormMode : POST_FORM_MODE.VIEW)
+    : (canWrite && localFormMode === POST_FORM_MODE.CREATE ? localFormMode : null);
   const selectedPost = useMemo(() => {
     if (!detail) return null;
     if (detail.board === BOARD_TYPE.NOTICE && Object.hasOwn(pins, detail.post.id)) {
@@ -142,10 +145,8 @@ export default function BoardPage() {
   const [reload, setReload] = useState(0);
   const [pinPending, setPinPending] = useState(false);
   const [views, setViews] = useState(null);
-  const isNotice = activeBoard === BOARD_TYPE.NOTICE;
   const isFree = activeBoard === BOARD_TYPE.FREE;
   const isReport = activeBoard === BOARD_TYPE.REPORT;
-  const canWrite = Boolean(user && (!isNotice || user.role === "admin"));
   const request = new URLSearchParams({ ...query, q: query.q.trim() }).toString();
   const listUrl = `${API_URL}/api/${activeBoard}?${request}`;
   const data = cache.current.get(listUrl);
@@ -327,7 +328,7 @@ export default function BoardPage() {
         {formMode ? (
           <div className={formMode === POST_FORM_MODE.VIEW ? "board-main-scroll board-detail-scroll" : "board-main-scroll"}>
             <BoardPost key={`${activeBoard}:${selectedPost?.id ?? "new"}`} user={user}
-              isDemo={isDemoBoard}
+              isDemo={isDemoBoard} canEdit={canEdit}
               formMode={formMode} setFormMode={setFormMode} boardType={activeBoard} post={selectedPost}
               prefetchedComments={openedComments?.board === activeBoard && openedComments.post === selectedPost
                 && openedComments.user === user ? openedComments.request : undefined}

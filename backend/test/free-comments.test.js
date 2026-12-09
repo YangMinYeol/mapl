@@ -203,6 +203,23 @@ test("게시글 삭제 권한을 확인하고 허용된 삭제에만 댓글이 �
   assert.deepEqual((await query("SELECT id FROM free_comment WHERE free_id = 12")).rows, []);
 });
 
+test("공지 편집과 고정은 글 작성 여부와 관계없이 현재 관리자에게만 허용한다", async () => {
+  await query("INSERT INTO notice (id, user_id) VALUES (32, 1)");
+  try {
+    for (const [user, expected] of [[undefined, 401], [1, 403], [3, 200]]) {
+      const edit = await request("/32", { board: "notice", method: "PUT", user, body: { title: "새 공지", content: "본문" } });
+      assert.equal(edit.status, expected);
+      const pin = await request("/32/pin", { board: "notice", method: "PATCH", user, body: { pinned: true } });
+      assert.equal(pin.status, user === 3 ? 204 : expected);
+      const { rows: [post] } = await query("SELECT title, is_pinned FROM notice WHERE id = 32");
+      assert.equal(post.title, user === 3 ? "새 공지" : "공지");
+      assert.equal(post.is_pinned, user === 3);
+    }
+  } finally {
+    await query("DELETE FROM notice WHERE id = 32");
+  }
+});
+
 test("공지 삭제와 오류 보고 상태 변경은 관리자만 할 수 있다", async () => {
   const notices = await (await request("/", { board: "notice" })).json();
   assert.equal(notices.posts.find(({ id }) => id === 31).isAdmin, true);
