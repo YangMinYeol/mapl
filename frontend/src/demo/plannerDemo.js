@@ -244,8 +244,8 @@ export function createPlannerDemo(initial, onChange, profile = null) {
       changeRecord("memos", input.id, (record) => memoRecord({ ...record, ...input }, record.id, record.source));
     },
     async deleteMemo(id) { removeRecord("memos", id); },
-    async toggleMemoCompletion(id) {
-      changeRecord("memos", id, (record) => ({ ...record, completed: !record.completed }));
+    async setMemoCompletion(id, completed) {
+      changeRecord("memos", id, (record) => ({ ...record, completed }));
     },
     async postponeMemo(id, startDate, endDate) {
       changeRecord("memos", id, (record) => ({ ...record, startDate, endDate }));

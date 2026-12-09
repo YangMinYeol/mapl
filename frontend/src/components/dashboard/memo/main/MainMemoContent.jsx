@@ -40,7 +40,7 @@ export default function MainMemoContent({
   const { openConfirm, notify } = useModal();
   const user = usePlannerUser();
   const { memoApi } = usePlannerData();
-  const { addMemo, deleteLinkedMemos, deleteMemo, postponeMemo, setLinkedMemosCompletion, toggleMemoCompletion } = memoApi;
+  const { addMemo, deleteLinkedMemos, deleteMemo, postponeMemo, setLinkedMemosCompletion, setMemoCompletion } = memoApi;
   const [isMemoModalOpen, setIsMemoModalOpen] = useState(false);
   const refresh = useRefreshAfterChange();
   const rowJobs = useRef(new Map());
@@ -158,19 +158,20 @@ export default function MainMemoContent({
       if (message) notify(message, "error");
     }
 
-    const toggle = (request) => changeRow(memo, "complete", request, loadDashboardDatas);
+    const completed = !memo.completed;
+    const saveCompletion = (request) => changeRow(memo, "complete", request, loadDashboardDatas);
 
     try {
       if (memo.isLinked) {
         openConfirm(
           LINKED_MEMO.TITLE,
           memo.completed ? "연결된 메모의 완료를 취소할까요?" : "연결된 메모를 모두 완료할까요?",
-          () => toggle(() => setLinkedMemosCompletion(memo.link, memo.id, !memo.completed)),
+          () => saveCompletion(() => setLinkedMemosCompletion(memo.link, memo.id, completed)),
           undefined,
           { yes: "확인", pending: true, onError: showFailure }
         );
       } else {
-        await toggle(() => toggleMemoCompletion(memo.id));
+        await saveCompletion(() => setMemoCompletion(memo.id, completed));
       }
     } catch (error) {
       showFailure(error);

@@ -223,22 +223,36 @@ async function deleteLinkedMemos(linkId, id, userId) {
   });
 }
 
-// 메모 상태 변경
-async function toggleMemoCompletion(id, userId) {
-  return changeIndependentMemo(id, userId, "UPDATE memo SET completed = NOT completed WHERE id = $1 AND user_id = $2");
+// 반복 요청에도 선택한 완료 상태를 그대로 저장한다.
+async function setMemoCompletion(id, completed, userId) {
+  validateCompletion(completed);
+  return changeIndependentMemo(
+    id,
+    userId,
+    "UPDATE memo SET completed = $3 WHERE id = $1 AND user_id = $2",
+    [completed]
+  );
 }
 
-function changeIndependentMemo(id, userId, query) {
+// 소유권과 연결 상태를 확인한 뒤 독립 메모를 변경한다.
+function changeIndependentMemo(id, userId, query, values = []) {
   return withMemoTransaction(userId, async (client) => {
     const target = await findOwnedMemo(client, userId, memoId(id));
     if (!isIndependent(target)) throw conflict();
-    return client.query(query, [target.id, userId]);
+    return client.query(query, [target.id, userId, ...values]);
   });
+}
+
+// 문자열 등 불리언이 아닌 완료 상태를 거절한다.
+function validateCompletion(completed) {
+  if (typeof completed !== "boolean") {
+    throw Object.assign(new Error("완료 상태가 올바르지 않아요."), { status: 400 });
+  }
 }
 
 // 링크 메모 상태 일괄 변경
 async function setLinkedMemosCompletion(linkId, id, completed, userId) {
-  if (typeof completed !== "boolean") throw Object.assign(new Error("완료 상태가 올바르지 않아요."), { status: 400 });
+  validateCompletion(completed);
   return withMemoTransaction(userId, async (client) => {
     const target = await findOwnedMemo(client, userId, memoId(id));
     const ids = await requireGroupMember(client, userId, target, memoId(linkId));
@@ -305,7 +319,7 @@ module.exports = {
   updateMemo,
   deleteMemo,
   deleteLinkedMemos,
-  toggleMemoCompletion,
+  setMemoCompletion,
   setLinkedMemosCompletion,
   postponeMemo,
   getLinkedMemos,

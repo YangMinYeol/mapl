@@ -87,10 +87,13 @@ async function deleteLinkedMemos(req, res) {
 }
 
 // 메모 완료 상태 변경
-async function toggleMemoCompletion(req, res) {
-  const { memoId } = req.body;
+async function setMemoCompletion(req, res) {
+  const { memoId, completed } = req.body ?? {};
+  if (memoId != null && completed === undefined) {
+    return res.status(400).json({ message: "페이지를 새로고침한 뒤 메모 완료 상태를 다시 변경해 주세요." });
+  }
   try {
-    await memoModel.toggleMemoCompletion(memoId, req.user.id);
+    await memoModel.setMemoCompletion(memoId, completed, req.user.id);
     return res.status(200).json({ message: "메모 상태가 변경되었습니다." });
   } catch (error) {
     return memoFailure(res, error, "메모 완료 상태를 바꾸지 못했어요.");
@@ -98,7 +101,7 @@ async function toggleMemoCompletion(req, res) {
 }
 
 // 링크 연결된 메모 상태 일괄 변경
-async function toggleLinkedMemosCompletion(req, res) {
+async function setLinkedMemosCompletion(req, res) {
   const { linkId, memoId, completed } = req.body ?? {};
   try {
     await memoModel.setLinkedMemosCompletion(linkId, memoId, completed, req.user.id);
@@ -151,8 +154,8 @@ module.exports = {
   updateMemo,
   deleteMemo,
   deleteLinkedMemos,
-  toggleMemoCompletion,
-  toggleLinkedMemosCompletion,
+  setMemoCompletion,
+  setLinkedMemosCompletion,
   postponeMemo,
   getLinkedMemos,
   unlinkMemo,

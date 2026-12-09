@@ -111,13 +111,13 @@ export async function deleteLinkedMemos(linkId, memoId) {
 }
 
 // 메모 완료 상태 변경
-export async function toggleMemoCompletion(memoId) {
+export async function setMemoCompletion(memoId, completed) {
   const response = await fetchWithAuth(`${API_URL}/api/memo/complete`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({ memoId }),
+    body: JSON.stringify({ memoId, completed }),
   });
 
   const data = await response.json();

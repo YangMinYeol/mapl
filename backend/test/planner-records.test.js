@@ -84,7 +84,7 @@ test("Week 메모를 Day로 연결한 직후 해제해도 두 기록의 내용�
   const memo = { content: "일정", startDate: day, endDate: day, periodId: 1, isLinked: false,
     startTime: "09:35", endTime: "10:00", allDay: false };
   const [parent] = await memos.addMemo([{ ...memo, periodId: 2 }], 1);
-  await memos.toggleMemoCompletion(parent.id, 1);
+  await memos.setMemoCompletion(parent.id, true, 1);
   const [child] = await memos.addMemo([{ ...memo, content: "이전 내용", sourceMemoId: parent.id, isLinked: true }], 1);
   assert.equal(child.completed, true);
   assert.equal(child.content, memo.content);
@@ -111,7 +111,7 @@ test("Week 메모를 Day로 연결한 직후 해제해도 두 기록의 내용�
   await assert.rejects(memos.deleteLinkedMemos(parent.id, parent.id, 1), { status: 409 });
   await assert.rejects(memos.updateMemo({ ...memo, id: child.id, expectedLinkId: parent.id }, 1), { status: 409 });
   await memos.updateMemo({ ...memo, id: child.id, content: "독립 메모 수정", colorId: 5, expectedLinkId: null }, 1);
-  await memos.toggleMemoCompletion(child.id, 1);
+  await memos.setMemoCompletion(child.id, false, 1);
   await memos.deleteMemo(child.id, 1);
   assert.deepEqual(await memos.getMemos(1, day), [expected[0]]);
 });
@@ -161,7 +161,8 @@ test("예전 독립 메모는 가져올 수 있고 그룹 정보가 누락된 �
   assert.equal((await memos.getLinkedMemos(legacy.id, 1)).length, 2);
 });
 
-test("해제 API에 같은 요청을 동시에 보내도 두 메모가 한 번만 분리된다", async () => {
+// 메모 API를 격리 DB에 연결하고 테스트가 끝나면 서버를 닫는다.
+async function withMemoApi(run) {
   process.env.ACCESS_TOKEN_SECRET = "mapl-planner-records-test";
   const app = express();
   app.use(express.json());
@@ -175,6 +176,42 @@ test("해제 API에 같은 요청을 동시에 보내도 두 메모가 한 번�
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
+    await run(request);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+}
+
+test("일반 메모의 완료와 해제를 반복 요청해도 선택한 상태가 유지된다", async () => {
+  await withMemoApi(async (request) => {
+    const date = "2026-12-11";
+    const [{ id: memoId }] = await memos.addMemo([
+      { content: "완료 상태 테스트", startDate: date, endDate: date, periodId: 1 },
+    ], 1);
+
+    for (const completed of [true, false]) {
+      const body = { memoId, completed };
+      const responses = await Promise.all([
+        request("/complete", "POST", body),
+        request("/complete", "POST", body),
+      ]);
+      assert.deepEqual(responses.map(({ status }) => status), [200, 200]);
+      const [memo] = await memos.getMemos(1, date);
+      assert.equal(memo.completed, completed);
+    }
+
+    const legacy = await request("/complete", "POST", { memoId });
+    assert.equal(legacy.status, 400);
+    assert.match((await legacy.json()).message, /새로고침/);
+    const invalid = await request("/complete", "POST", { memoId, completed: "true" });
+    assert.equal(invalid.status, 400);
+    const [memo] = await memos.getMemos(1, date);
+    assert.equal(memo.completed, false);
+  });
+});
+
+test("해제 API에 같은 요청을 동시에 보내도 두 메모가 한 번만 분리된다", async () => {
+  await withMemoApi(async (request) => {
     const date = "2026-12-10";
     const memo = { content: "테스트 메모", startDate: date, endDate: date, periodId: 2 };
     const [parent] = await memos.addMemo([memo], 1);
@@ -194,9 +231,7 @@ test("해제 API에 같은 요청을 동시에 보내도 두 메모가 한 번�
     const [newChild] = await memos.addMemo([{ ...memo, periodId: 1, sourceMemoId: parent.id, isLinked: true }], 1);
     assert.equal((await request(`/linked/${parent.id}`, "DELETE", { memoId: newChild.id })).status, 200);
     assert.deepEqual((await memos.getMemos(1, date)).map(({ id }) => id), [child.id]);
-  } finally {
-    await new Promise((resolve) => server.close(resolve));
-  }
+  });
 });
 
 test("기존 자정 거래와 시간 미지정 거래를 서울의 같은 날짜에서 구분한다", async () => {
