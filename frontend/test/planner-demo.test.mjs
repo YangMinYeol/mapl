@@ -52,7 +52,7 @@ test("익명A를 초기화하고 회원으로 로그인해도 익명B의 체험 
     saved.set(profile, localStorage.getItem(getDemoStorageKey(profile)));
     assert.ok(
       loadPlannerDemo(undefined, profile).memos.some(
-        (memo) => memo.content === content,
+        (memo) => memo.content === content + 2,
       ),
     );
   }
