@@ -7,6 +7,7 @@ const admin = "EXISTS (SELECT 1 FROM users WHERE id = $2 AND role = 'admin')";
 function boardComments(board) {
   const table = board + "_comment";
   const postKey = board + "_id";
+  // 비밀 댓글은 글 작성자와 관리자가 읽을 수 있고, 자유게시판에서는 댓글 작성자도 읽을 수 있다.
   const privateAuthor = board === "free" ? "c.user_id = $2 OR " : "";
   const visible = `(NOT c.is_private OR ${privateAuthor}p.user_id = $2 OR ${admin})`;
 

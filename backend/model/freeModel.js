@@ -8,24 +8,8 @@ const {
   cleanBoardImageFiles,
 } = require("../util/boardImageStorage");
 
-function mapFreeRow(row) {
-  return {
-    id: row.id,
-    userId: row.user_id,
-    name: row.name,
-    isAdmin: Boolean(row.is_admin),
-    title: row.title,
-    content: row.content,
-    contentFormat: row.content_format,
-    createdAt: row.created_at,
-    images: row.image_paths || [],
-    viewCount: row.view_count,
-  };
-}
-
-// 자유게시판 목록 가져오기
 async function getFreeBoardList(query) {
-  return getBoardList("free", query, mapFreeRow);
+  return getBoardList("free", query);
 }
 
 // 자유게시판 게시글 등록

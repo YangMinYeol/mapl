@@ -7,25 +7,8 @@ const {
   cleanBoardImageFiles,
 } = require("../util/boardImageStorage");
 
-function mapNoticeRow(row) {
-  return {
-    id: row.id,
-    userId: row.user_id,
-    name: row.name,
-    isAdmin: Boolean(row.is_admin),
-    title: row.title,
-    content: row.content,
-    contentFormat: row.content_format,
-    createdAt: row.created_at,
-    images: row.image_paths || [],
-    pinned: row.is_pinned,
-    viewCount: row.view_count,
-  };
-}
-
-// 공지사항 목록 가져오기
 async function getNoticeBoardList(query) {
-  return getBoardList("notice", query, mapNoticeRow);
+  return getBoardList("notice", query);
 }
 
 // 공지사항 게시글 등록

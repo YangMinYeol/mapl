@@ -8,24 +8,8 @@ const {
   cleanBoardImageFiles,
 } = require("../util/boardImageStorage");
 
-function mapReportRow(row) {
-  return {
-    id: row.id,
-    userId: row.user_id,
-    name: row.name,
-    isAdmin: Boolean(row.is_admin),
-    title: row.title,
-    content: row.content,
-    contentFormat: row.content_format,
-    type: row.type,
-    status: row.status,
-    createdAt: row.created_at,
-    images: row.image_paths || [],
-  };
-}
-
 async function getReportBoardList(query) {
-  return getBoardList("report", query, mapReportRow);
+  return getBoardList("report", query);
 }
 
 // 오류 보고 게시글 등록

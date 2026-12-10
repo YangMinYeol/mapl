@@ -71,6 +71,7 @@ function cloudinaryId(url) {
   }
 }
 
+// 글 저장·삭제 결과가 확정된 뒤 세 게시판 어디에서도 참조하지 않는 파일만 정리한다.
 async function cleanBoardImageFiles(urls, uploadedFiles = []) {
   const candidates = new Map(urls.map((url) => [url, cloudinaryId(url)]));
   for (const file of uploadedFiles ?? []) {

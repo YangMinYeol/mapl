@@ -113,12 +113,26 @@ test("계정·기록과 게시판을 한 트랜잭션에서 입력하고 다시 
   assert.equal(content.linked, 5);
   const allIds = new Set();
   for (let page = 1; page <= 10; page++) {
-    const listing = await getBoardList("free", { page }, (row) => row);
+    const listing = await getBoardList("free", { page });
     assert.equal(listing.totalCount, 100);
     assert.equal(listing.posts.length + listing.popular.length, 10);
     for (const { id } of [...listing.popular, ...listing.posts]) allIds.add(id);
   }
   assert.equal(allIds.size, 100);
+  const notice = (await getBoardList("notice", { page: 1 })).posts[0];
+  const report = (await getBoardList("report", { page: 1 })).posts[0];
+  const popular = (await getBoardList("free", { page: 1 })).popular[0];
+  for (const post of [notice, report, popular]) {
+    assert.ok(post.name && post.title && post.content && post.createdAt);
+    assert.equal(typeof post.isAdmin, "boolean");
+    assert.ok(Array.isArray(post.images));
+  }
+  assert.equal(notice.pinned, true);
+  assert.ok(Object.hasOwn(notice, "viewCount"));
+  assert.ok(popular.viewCount > 0);
+  assert.ok(!Object.hasOwn(popular, "pinned"));
+  assert.ok(report.type && report.status);
+  assert.ok(!Object.hasOwn(report, "viewCount"));
   const {
     rows: [privateReply],
   } = await db.query(

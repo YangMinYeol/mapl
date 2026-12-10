@@ -7,7 +7,27 @@ const boards = {
   report: { table: "report", images: "report_image", foreignKey: "report_id" },
 };
 
-async function getBoardList(board, query, mapRow) {
+function mapBoardPost(board, row) {
+  const post = {
+    id: row.id,
+    userId: row.user_id,
+    name: row.name,
+    isAdmin: Boolean(row.is_admin),
+    title: row.title,
+    content: row.content,
+    contentFormat: row.content_format,
+    createdAt: row.created_at,
+    images: row.image_paths || [],
+  };
+  if (board === "report")
+    return { ...post, type: row.type, status: row.status };
+  post.viewCount = row.view_count;
+  if (board === "notice") post.pinned = row.is_pinned;
+  return post;
+}
+
+// 자유게시판 첫 페이지의 인기글도 10개에 포함하며 이후 페이지에서는 중복 없이 이어서 조회한다.
+async function getBoardList(board, query) {
   const { table, images, foreignKey } = boards[board];
   const page = Math.min(
     1000000,
@@ -20,7 +40,7 @@ async function getBoardList(board, query, mapRow) {
   const isReport = board === "report";
   const isFree = board === "free";
   const showPopular = isFree && !search;
-  // Keep the lists readable during rollout of the pin and view-count migration.
+  // 고정·조회수 열이 없는 이전 DB에서도 목록을 읽을 수 있도록 행의 JSON에서 값을 꺼낸다.
   const extraColumns = {
     notice:
       ", COALESCE((to_jsonb(p)->>'is_pinned')::boolean, false) AS is_pinned, (to_jsonb(p)->>'view_count')::integer AS view_count",
@@ -80,8 +100,8 @@ async function getBoardList(board, query, mapRow) {
   const { total, posts, popular } = result.rows[0];
   return {
     totalCount: Number(total),
-    posts: posts.map(mapRow),
-    popular: popular.map(mapRow),
+    posts: posts.map((row) => mapBoardPost(board, row)),
+    popular: popular.map((row) => mapBoardPost(board, row)),
   };
 }
 
