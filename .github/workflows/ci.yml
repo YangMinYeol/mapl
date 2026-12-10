@@ -57,3 +57,5 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run format:check
+      - name: 필수 검사 실패 동작 확인
+        run: exit 1
