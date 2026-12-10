@@ -1,6 +1,7 @@
 import { matchPath } from "react-router-dom";
 import { boardSearch, readBoardLocation } from "./boardLocation";
 
+// 로그인 후에는 허용된 화면으로만 복귀한다. 체험 게시판에서 로그인하면 내 달력을 연다.
 export function getAuthDestination(location) {
   if (typeof location?.pathname !== "string") return { pathname: "/" };
 

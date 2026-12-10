@@ -1,14 +1,18 @@
 import { addMonths, endOfMonth, format, startOfMonth } from "date-fns";
-import { getAccountBookSnapshot } from "../util/accountBookUtil";
+import { getAccountBookSnapshot } from "../util/accountBookUtil.js";
 import {
   formatDateYYYYMMDD,
   getCalendarRange,
   setDateByPeriod,
-} from "../util/dateUtil";
-import { DEFAULT_COLOR_ID } from "../util/util";
-import { publicDemoProfiles } from "./publicDemoProfiles";
+} from "../util/dateUtil.js";
+import { DEFAULT_COLOR_ID } from "../util/util.js";
+import {
+  publicDemoProfiles,
+  setActiveDemoProfile,
+} from "./publicDemoProfiles.js";
 
 const demoStorageKey = "mapl:planner-demo:v1";
+// 비로그인 체험과 공개 시연 계정마다 별도의 브라우저 저장 공간을 사용한다.
 export const getDemoStorageKey = (profile) =>
   profile ? `${demoStorageKey}:${profile}` : demoStorageKey;
 export const DEMO_RESET_EVENT = "mapl:demo-reset";
@@ -53,6 +57,12 @@ const getColor = (id) =>
 export function discardPlannerDemo(profile) {
   localStorage.removeItem(getDemoStorageKey(profile));
   window.dispatchEvent(new Event(DEMO_RESET_EVENT));
+}
+
+// 회원 로그인 후 비로그인 체험만 비운다. 공개 시연 기록은 같은 계정으로 다시 들어올 때 사용한다.
+export function finishGuestDemo() {
+  discardPlannerDemo();
+  setActiveDemoProfile(null);
 }
 
 function memoRecord(input, id, source) {
@@ -389,6 +399,7 @@ export function createPlannerDemo(initial, onChange, profile = null) {
   }
 
   function save(next) {
+    // 다른 탭에서 먼저 바꾼 기록을 읽은 뒤 현재 요청으로 덮어쓰지 않도록 중단한다.
     if (syncStorage())
       throw new Error(
         "다른 탭에서 체험 기록이 바뀌었어요. 최신 기록을 확인해 주세요.",
@@ -626,6 +637,6 @@ export function createPlannerDemo(initial, onChange, profile = null) {
     demoUser,
     demoPeriods,
     syncStorage,
-    reset: () => save(profile ? seedPublicDemo(profile) : seedDemo()),
+    reset: () => save(loadPlannerDemo(null, profile)),
   };
 }

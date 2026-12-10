@@ -5,7 +5,7 @@ import { startSocialLogin } from "../api/socialAuth";
 import BusyButton from "../components/common/BusyButton";
 import FloatingLabelInput from "../components/common/FloatingLabelInput";
 import Logo from "../components/common/Logo";
-import { discardPlannerDemo } from "../demo/plannerDemo";
+import { finishGuestDemo } from "../demo/plannerDemo";
 import {
   publicDemoProfiles,
   setActiveDemoProfile,
@@ -147,8 +147,7 @@ export default function LoginPage() {
         navigate("/demo", { replace: true });
         return;
       }
-      setActiveDemoProfile(null);
-      discardPlannerDemo();
+      finishGuestDemo();
       setUser(data.user);
       localStorage.setItem("accessToken", data.accessToken);
       localStorage.setItem("user", JSON.stringify(data.user));

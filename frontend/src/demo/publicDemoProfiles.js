@@ -116,6 +116,7 @@ export const publicDemoProfiles = {
   },
 };
 
+// 선택한 시연 계정은 탭에 보관하고, 실제 체험 기록은 프로필별로 브라우저에 저장한다.
 const activeProfileKey = "mapl:public-demo-profile";
 
 export function getActiveDemoProfile() {

@@ -11,8 +11,7 @@ import { useDelayedBusy } from "../hooks/useDelayedBusy";
 import Logo from "../components/common/Logo";
 import FloatingLabelInput from "../components/common/FloatingLabelInput";
 import { UserContext } from "../context/UserContext";
-import { discardPlannerDemo } from "../demo/plannerDemo";
-import { setActiveDemoProfile } from "../demo/publicDemoProfiles";
+import { finishGuestDemo } from "../demo/plannerDemo";
 import { authReturnState, getAuthDestination } from "../util/authDestination";
 import { NICKNAME_MAX_LENGTH } from "../util/userUtil";
 import "./login.css";
@@ -76,8 +75,7 @@ export default function SocialLoginPage() {
           setNeedsNickname(true);
           return;
         }
-        discardPlannerDemo();
-        setActiveDemoProfile(null);
+        finishGuestDemo();
         localStorage.setItem("accessToken", result.accessToken);
         localStorage.setItem("user", JSON.stringify(result.user));
         clearSocialFlow();
