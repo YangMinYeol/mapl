@@ -21,7 +21,6 @@ function mapCategoryRow(row) {
   };
 }
 
-// 카테고리 목록 가져오기
 async function getCategoriesByUser(userId) {
   const query = `
     SELECT 
@@ -48,7 +47,6 @@ async function getCategoriesByUser(userId) {
   return { income, expense };
 }
 
-// 카테고리 추가
 async function addAccountBookCategory(userId, name, type, colorId) {
   const client = await db.connect();
   try {
@@ -77,7 +75,6 @@ async function addAccountBookCategory(userId, name, type, colorId) {
   }
 }
 
-// 가계부 카테고리 수정
 async function updateAccountBookCategory(id, name, colorId, userId) {
   const query = `
     UPDATE account_book_category
@@ -91,7 +88,7 @@ async function updateAccountBookCategory(id, name, colorId, userId) {
   if (result.rowCount === 0) throw categoryConflict();
 }
 
-// 가계부 카테고리 삭제
+// 같은 유형의 기본 카테고리로 거래를 옮기고 삭제한다. 이동에 실패하면 삭제도 취소한다.
 async function deleteAccountBookCategory(userId, type, categoryId) {
   const client = await db.connect();
   try {
@@ -120,14 +117,12 @@ async function deleteAccountBookCategory(userId, type, categoryId) {
   }
 }
 
-// 가계부 카테고리 삭제 시 포함 항목들 모두 default 데이터로 이동
 async function moveItemsToDefaultCategoryOnDelete(
   client,
   userId,
   type,
   categoryId,
 ) {
-  // 기본 카테고리 조회
   const findDefaultCategoryQuery = `
     SELECT id FROM account_book_category
     WHERE user_id = $1 AND type = $2 AND is_default = true
@@ -141,7 +136,6 @@ async function moveItemsToDefaultCategoryOnDelete(
 
   const defaultCategoryId = rows[0].id;
 
-  // account_book 항목의 categoryId를 기본 카테고리로 변경
   const updateQuery = `
     UPDATE account_book
     SET category_id = $1
@@ -155,7 +149,7 @@ async function moveItemsToDefaultCategoryOnDelete(
   ]);
 }
 
-// 가계부 카테고리 재정렬
+// 화면이 보낸 한 유형의 전체 목록이 현재 목록과 같을 때 새 순서를 저장한다.
 async function reorderAccountBookCategory(reorderList, userId) {
   if (
     !Array.isArray(reorderList) ||

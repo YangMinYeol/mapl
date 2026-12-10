@@ -624,6 +624,24 @@ test("수입을 지출로 바꾸고 삭제하면 잔액과 두 조회 목록에 
   assert.equal(await balance(), initialBalance + 5000);
 
   const expected = { ...transaction, occurredAt: transaction.occurredDate };
+  // 새 거래 유형과 카테고리가 맞지 않으면 먼저 적용한 잔액 계산도 취소한다.
+  await assert.rejects(
+    ledger.updateAccountBookItem(
+      transaction.id,
+      "expense",
+      tradeDate,
+      3,
+      "잘못된 카테고리",
+      1200,
+      false,
+      1,
+      expected,
+    ),
+    { message: "카테고리를 찾을 수 없습니다." },
+  );
+  assert.equal(await balance(), initialBalance + 5000);
+  assert.deepEqual(await readDashboard(), [transaction]);
+
   await ledger.updateAccountBookItem(
     transaction.id,
     "expense",

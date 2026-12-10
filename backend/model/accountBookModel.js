@@ -10,7 +10,6 @@ const {
 
 function mapAccountBookRow(row) {
   return {
-    // account_book
     id: row.id,
     userId: row.user_id,
     categoryId: row.category_id,
@@ -22,15 +21,13 @@ function mapAccountBookRow(row) {
     hasTime: row.has_time,
     createdAt: row.created_at,
     assetId: row.asset_id,
-    // account_book_category
     categoryName: row.name,
     colorId: row.color_id,
-    // color
     colorHex: row.hex,
   };
 }
 
-// 시간 지정 거래는 pg가 timestamp를 해석하는 서버 시간대에서 사용자 시간대로 변환한다.
+// 시간 지정 거래는 사용자 시간대로 조회하고, 시간 미지정 거래는 기록한 날짜 그대로 조회한다.
 async function getDashboardAccountBooks(userId, startDate, endDate, timeZone) {
   const params = [userId];
   const conditions = ["ab.user_id = $1"];
@@ -66,6 +63,7 @@ async function getDashboardAccountBooks(userId, startDate, endDate, timeZone) {
   return result.rows.map(mapAccountBookRow);
 }
 
+// 달력의 앞뒤 달 날짜 칸에도 거래를 표시할 수 있도록 세 달을 조회한다.
 function getCalendarAccountBooks(userId, currentDate, timeZone) {
   const month = parseISO(currentDate);
   return getDashboardAccountBooks(
@@ -76,7 +74,31 @@ function getCalendarAccountBooks(userId, currentDate, timeZone) {
   );
 }
 
-// 가계부 항목 추가
+// 시간 미지정 거래는 시각 변환 없이 기록한 날짜의 자정에 저장한다.
+function toStoredTransactionDate(occurredAt, hasTime) {
+  return hasTime ? new Date(occurredAt) : `${occurredAt} 00:00:00`;
+}
+
+// 거래의 금액을 SQL에서 그대로 더하거나 빼고, 취소할 때는 반대 방향으로 반영한다.
+function adjustAssetBalance(
+  client,
+  { userId, assetId, type, amount },
+  { reverse = false } = {},
+) {
+  const increasesBalance = reverse ? type !== "income" : type === "income";
+  const operator = increasesBalance ? "+" : "-";
+  return client.query(
+    `
+    UPDATE asset
+    SET balance = balance ${operator} $1,
+        updated_at = NOW()
+    WHERE id = $2 AND user_id = $3
+    `,
+    [amount, assetId, userId],
+  );
+}
+
+// 거래 등록과 잔액 반영은 함께 성공해야 한다.
 async function addAccountBookItem(
   userId,
   assetId,
@@ -96,7 +118,7 @@ async function addAccountBookItem(
       userId,
     ]);
 
-    const date = hasTime ? new Date(occurredAt) : `${occurredAt} 00:00:00`;
+    const date = toStoredTransactionDate(occurredAt, hasTime);
 
     // 소유한 자산과 해당 유형의 카테고리만 거래에 연결한다.
     const inserted = await client.query(
@@ -112,15 +134,7 @@ async function addAccountBookItem(
     if (!inserted.rowCount)
       throw new Error("자산 또는 카테고리를 찾을 수 없습니다.");
 
-    // 2. 자산 balance 업데이트
-    const assetUpdateQuery = `
-      UPDATE asset
-      SET balance = balance ${type === "income" ? "+" : "-"} $1,
-          updated_at = NOW()
-      WHERE id = $2 AND user_id = $3
-    `;
-
-    await client.query(assetUpdateQuery, [amount, assetId, userId]);
+    await adjustAssetBalance(client, { userId, assetId, type, amount });
 
     await client.query("COMMIT");
   } catch (error) {
@@ -131,7 +145,7 @@ async function addAccountBookItem(
   }
 }
 
-// 가계부 항목 수정 (자산 반영 포함)
+// 기존 거래가 잔액에 미친 영향을 취소한 뒤 수정된 금액과 유형을 반영한다.
 async function updateAccountBookItem(
   itemId,
   newType,
@@ -152,7 +166,6 @@ async function updateAccountBookItem(
       userId,
     ]);
 
-    // 1. 기존 항목 정보 조회
     const selectQuery = `
       SELECT asset_id, type AS old_type, amount AS old_amount, content, category_id,
         occurred_at, has_time,
@@ -191,31 +204,18 @@ async function updateAccountBookItem(
       );
     }
 
-    // 2. 자산 balance 되돌리기 (기존 항목 삭제하는 것처럼)
-    const reverseOperator = old_type === "income" ? "-" : "+";
-    await client.query(
-      `
-      UPDATE asset
-      SET balance = balance ${reverseOperator} $1,
-          updated_at = NOW()
-      WHERE id = $2 AND user_id = $3
-      `,
-      [old_amount, asset_id, userId],
+    await adjustAssetBalance(
+      client,
+      { userId, assetId: asset_id, type: old_type, amount: old_amount },
+      { reverse: true },
     );
+    await adjustAssetBalance(client, {
+      userId,
+      assetId: asset_id,
+      type: newType,
+      amount: newAmount,
+    });
 
-    // 3. 자산 balance 재적용 (새 항목 추가하는 것처럼)
-    const applyOperator = newType === "income" ? "+" : "-";
-    await client.query(
-      `
-      UPDATE asset
-      SET balance = balance ${applyOperator} $1,
-          updated_at = NOW()
-      WHERE id = $2 AND user_id = $3
-      `,
-      [newAmount, asset_id, userId],
-    );
-
-    // 4. 가계부 항목 수정
     const updated = await client.query(
       `
       UPDATE account_book
@@ -230,7 +230,7 @@ async function updateAccountBookItem(
       `,
       [
         newType,
-        hasTime ? new Date(newOccurredAt) : `${newOccurredAt} 00:00:00`,
+        toStoredTransactionDate(newOccurredAt, hasTime),
         newCategoryId,
         newContent,
         newAmount,
@@ -250,14 +250,13 @@ async function updateAccountBookItem(
   }
 }
 
-// 가계부 항목 삭제 (자산 반영 포함)
+// 같은 거래의 수정·삭제가 겹쳐도 잠긴 행의 금액을 기준으로 잔액을 복원한다.
 async function deleteAccountBookItem(itemId, userId) {
   const client = await db.connect();
 
   try {
     await client.query("BEGIN");
 
-    // 1. 삭제 대상 가계부 항목 정보 조회
     const selectQuery = `
       SELECT id, user_id, asset_id, type, amount
       FROM account_book
@@ -273,17 +272,12 @@ async function deleteAccountBookItem(itemId, userId) {
 
     const { user_id, asset_id, type, amount } = item;
 
-    // 2. 자산 balance 되돌리기
-    const reverseOperator = type === "income" ? "-" : "+";
-    const updateAssetQuery = `
-      UPDATE asset
-      SET balance = balance ${reverseOperator} $1,
-          updated_at = NOW()
-      WHERE id = $2 AND user_id = $3
-    `;
-    await client.query(updateAssetQuery, [amount, asset_id, user_id]);
+    await adjustAssetBalance(
+      client,
+      { userId: user_id, assetId: asset_id, type, amount },
+      { reverse: true },
+    );
 
-    // 3. 가계부 항목 삭제
     const deleteQuery = `DELETE FROM account_book WHERE id = $1`;
     await client.query(deleteQuery, [itemId]);
 
