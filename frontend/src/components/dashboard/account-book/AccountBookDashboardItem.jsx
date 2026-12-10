@@ -1,6 +1,6 @@
 import { faTrashCan } from "@fortawesome/free-regular-svg-icons";
 import { format } from "date-fns";
-import { extractDateAndTime, getAccountBookDate } from "../../../util/dateUtil";
+import { getAccountBookDate } from "../../../util/dateUtil";
 import { formatTimeTo12Hour } from "../../../util/timeUtil";
 import IconButton from "../../common/IconButton";
 
@@ -8,12 +8,15 @@ export default function AccountBookDashboardItem({ item, onEdit, onDelete }) {
   const isExpense = item.type === "expense";
   const amountPrefix = isExpense ? "-" : "+";
   const amountColor = isExpense ? "ledger-expense" : "ledger-income";
-  const { date, time } = extractDateAndTime(getAccountBookDate(item));
+  const date = getAccountBookDate(item);
 
   return (
     <div className="ledger-row planner-edit-row group">
       <div>
-        <span className="ledger-category" style={{ backgroundColor: item.colorHex }}>
+        <span
+          className="ledger-category"
+          style={{ backgroundColor: item.colorHex }}
+        >
           {item.categoryName}
         </span>
       </div>
@@ -27,8 +30,12 @@ export default function AccountBookDashboardItem({ item, onEdit, onDelete }) {
           {item.content}
         </button>
         <div className="ledger-date">
-          <time dateTime={format(date, "yyyy-MM-dd")}>{format(date, "yyyy.MM.dd")}</time>
-          {item.hasTime !== false && <span>{formatTimeTo12Hour(time)}</span>}
+          <time dateTime={format(date, "yyyy-MM-dd")}>
+            {format(date, "yyyy.MM.dd")}
+          </time>
+          {item.hasTime !== false && (
+            <span>{formatTimeTo12Hour(format(date, "HH:mm"))}</span>
+          )}
         </div>
       </div>
       <div className={`ledger-amount ${amountColor}`}>

@@ -17,8 +17,14 @@ export function usePlannerUser() {
 export function usePlannerAsset() {
   const { demoAsset } = usePlannerData();
   const user = usePlannerUser();
-  const asset = useAssetStore((state) => state.ownerId === user?.id ? state.asset : null);
-  const status = useAssetStore((state) => state.ownerId === user?.id ? state.status : "idle");
+  const asset = useAssetStore((state) =>
+    state.ownerId === user?.id ? state.asset : null,
+  );
+  const status = useAssetStore((state) =>
+    state.ownerId === user?.id ? state.status : "idle",
+  );
   const updateAsset = useAssetStore((state) => state.updateAsset);
-  return demoAsset ? { asset: demoAsset, status: "ready", updateAsset: () => {} } : { asset, status, updateAsset };
+  return demoAsset
+    ? { asset: demoAsset, status: "ready", updateAsset: () => {} }
+    : { asset, status, updateAsset };
 }

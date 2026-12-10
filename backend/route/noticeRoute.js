@@ -17,7 +17,7 @@ router.post(
   verifyToken,
   requireAdmin,
   uploadBoardImages,
-  noticeController.addNotice
+  noticeController.addNotice,
 );
 
 // 공지사항 게시글 삭제
@@ -29,23 +29,29 @@ router.put(
   verifyToken,
   requireAdmin,
   uploadBoardImages,
-  noticeController.updateNotice
+  noticeController.updateNotice,
 );
 
 router.patch("/:id/pin", verifyToken, requireAdmin, async (req, res, next) => {
   const { pinned } = req.body ?? {};
-  if (typeof pinned !== "boolean" || !/^\d{1,10}$/.test(req.params.id) || Number(req.params.id) > 2147483647) {
+  if (
+    typeof pinned !== "boolean" ||
+    !/^\d{1,10}$/.test(req.params.id) ||
+    Number(req.params.id) > 2147483647
+  ) {
     return res.sendStatus(400);
   }
   try {
     const result = await db.query(
       "UPDATE notice SET is_pinned = $2 WHERE id = $1",
-      [req.params.id, pinned]
+      [req.params.id, pinned],
     );
     return res.sendStatus(result.rowCount ? 204 : 404);
   } catch (error) {
     if (error.code === "42703") {
-      return res.status(503).json({ message: "공지 고정 기능을 사용하려면 게시판 DB 업데이트가 필요해요." });
+      return res.status(503).json({
+        message: "공지 고정 기능을 사용하려면 게시판 DB 업데이트가 필요해요.",
+      });
     }
     next(error);
   }

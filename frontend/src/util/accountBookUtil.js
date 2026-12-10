@@ -14,3 +14,15 @@ export const ACCOUNT_TYPE = {
   INCOME: "income",
   EXPENSE: "expense",
 };
+
+// 편집을 시작할 때 보았던 거래 값을 보관한다.
+export function getAccountBookSnapshot(item) {
+  return {
+    type: item.type,
+    occurredAt: item.occurredDate ?? item.occurredAt,
+    hasTime: item.hasTime,
+    categoryId: item.categoryId,
+    content: item.content,
+    amount: item.amount,
+  };
+}

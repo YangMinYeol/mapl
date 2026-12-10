@@ -18,12 +18,24 @@
 }
 
 @supports not selector(::-webkit-scrollbar) {
-  * { scrollbar-width: thin; scrollbar-color: var(--mapl-scrollbar-thumb) transparent; }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--mapl-scrollbar-thumb) transparent;
+  }
 }
 
-::-webkit-scrollbar { width: 5px; height: 5px; }
-::-webkit-scrollbar-thumb { background-color: var(--mapl-scrollbar-thumb); border-radius: 999px; }
-::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+::-webkit-scrollbar-thumb {
+  background-color: var(--mapl-scrollbar-thumb);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
 
 body {
   color: var(--mapl-text);
@@ -35,8 +47,8 @@ body {
 }
 
 code {
-  font-family: "source-code-pro", "Menlo", "Monaco", "Consolas", "Courier New",
-    monospace;
+  font-family:
+    "source-code-pro", "Menlo", "Monaco", "Consolas", "Courier New", monospace;
 }
 
 /* 포인터 선택과 키보드 탐색의 포커스를 구분한다. */

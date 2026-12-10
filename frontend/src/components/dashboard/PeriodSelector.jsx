@@ -6,14 +6,19 @@ export default function PeriodSelector({
   setSelectedPeriod,
   isAccountBook = false,
 }) {
-  const selectedIndex = periods.findIndex((period) => period.id === selectedPeriod.id);
+  const selectedIndex = periods.findIndex(
+    (period) => period.id === selectedPeriod.id,
+  );
 
   return (
     <div className="h-[40px] font-medium border-y-1 border-mapl-slate">
       <nav>
         <div
           className="flex justify-center py-2 period-nav-list"
-          style={{ "--period-count": Math.max(1, periods.length), "--period-index": selectedIndex }}
+          style={{
+            "--period-count": Math.max(1, periods.length),
+            "--period-index": selectedIndex,
+          }}
           data-selection={selectedIndex >= 0}
         >
           {periods.map((period) => (

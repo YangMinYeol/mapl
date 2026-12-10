@@ -1,31 +1,27 @@
 const db = require("../db");
 const getBoardList = require("./boardList");
-const { withBoardTransaction, readBoardImages, insertBoardImages, syncBoardImages, cleanBoardImageFiles } = require("../util/boardImageStorage");
-
-function mapReportRow(row) {
-  return {
-    id: row.id,
-    userId: row.user_id,
-    name: row.name,
-    isAdmin: Boolean(row.is_admin),
-    title: row.title,
-    content: row.content,
-    contentFormat: row.content_format,
-    type: row.type,
-    status: row.status,
-    createdAt: row.created_at,
-    images: row.image_paths || [],
-  };
-}
+const {
+  withBoardTransaction,
+  readBoardImages,
+  insertBoardImages,
+  syncBoardImages,
+  cleanBoardImageFiles,
+} = require("../util/boardImageStorage");
 
 async function getReportBoardList(query) {
-  return getBoardList("report", query, mapReportRow);
+  return getBoardList("report", query);
 }
 
 // 오류 보고 게시글 등록
-async function addReportWithImages({ userId, type, title, content, contentFormat = "plain", images }) {
+async function addReportWithImages({
+  userId,
+  type,
+  title,
+  content,
+  contentFormat = "plain",
+  images,
+}) {
   return withBoardTransaction(async (client) => {
-
     const insertReportQuery = `
       INSERT INTO report (user_id, type, title, content, content_format)
       VALUES ($1, $2, $3, $4, $5)
@@ -57,7 +53,10 @@ async function updateReportWithImages({
   newImages,
 }) {
   const removed = await withBoardTransaction(async (client) => {
-    const post = await client.query("SELECT id FROM report WHERE id = $1 FOR UPDATE", [reportId]);
+    const post = await client.query(
+      "SELECT id FROM report WHERE id = $1 FOR UPDATE",
+      [reportId],
+    );
     if (!post.rows.length) return null;
 
     // 게시글 수정
@@ -83,7 +82,9 @@ async function updateReportWithImages({
 
 async function deleteReport(reportId) {
   const imageUrls = await withBoardTransaction(async (client) => {
-    await client.query("SELECT id FROM report WHERE id = $1 FOR UPDATE", [reportId]);
+    await client.query("SELECT id FROM report WHERE id = $1 FOR UPDATE", [
+      reportId,
+    ]);
 
     const urls = await readBoardImages(client, "report", reportId);
 

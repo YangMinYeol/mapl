@@ -25,7 +25,8 @@ export default function MainMemoItem({
         <IconButton
           icon={memo.completed ? faSquareCheck : faSquare}
           onClick={() => onComplete(memo)}
-          disabled={Boolean(pending)} aria-pressed={Boolean(memo.completed)}
+          disabled={Boolean(pending)}
+          aria-pressed={Boolean(memo.completed)}
           title={memo.completed ? "완료 취소" : "완료"}
         />
       </div>
@@ -55,7 +56,9 @@ export default function MainMemoItem({
           <IconButton
             icon={faClock}
             onClick={() => onPostpone(memo)}
-            title="미루기" disabled={Boolean(pending)} busy={pending === "postpone"}
+            title="미루기"
+            disabled={Boolean(pending)}
+            busy={pending === "postpone"}
           />
         )}
         {/* 삭제 아이콘 */}
@@ -63,7 +66,8 @@ export default function MainMemoItem({
           icon={faTrashCan}
           tone="danger"
           onClick={() => onDelete(memo)}
-          title="삭제" disabled={Boolean(pending)}
+          title="삭제"
+          disabled={Boolean(pending)}
         />
       </div>
     </div>

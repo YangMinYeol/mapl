@@ -10,7 +10,7 @@ export async function fetchAsset(userId) {
       headers: {
         "Content-Type": "application/json",
       },
-    }
+    },
   );
 
   const data = await response.json();

@@ -9,13 +9,28 @@ const { PGlite } = require("@electric-sql/pglite");
 
 const pg = new PGlite();
 const dbPath = require.resolve("../db");
-require.cache[dbPath] = { id: dbPath, filename: dbPath, loaded: true, exports: { query: pg.query.bind(pg) } };
+async function query(sql, values) {
+  const result = await pg.query(sql, values);
+  return {
+    rows: result.rows,
+    rowCount: result.affectedRows ?? result.rows.length,
+  };
+}
+require.cache[dbPath] = {
+  id: dbPath,
+  filename: dbPath,
+  loaded: true,
+  exports: { query, connect: async () => ({ query, release() {} }) },
+};
 const app = express();
 app.use(express.json());
 app.use(cookieParser());
+app.use("/user", require("../route/userRoute"));
 app.use("/recovery", require("../route/accountRecoveryRoute"));
 app.post("/refresh", require("../controller/userController").refreshToken);
-app.get("/protected", require("../middleware/authMiddleware"), (_req, res) => res.sendStatus(204));
+app.get("/protected", require("../middleware/authMiddleware"), (_req, res) =>
+  res.sendStatus(204),
+);
 
 let server;
 let origin;
@@ -43,8 +58,15 @@ before(async () => {
   process.env.ACCESS_TOKEN_SECRET = "account-recovery-access-test";
   nodemailer.createTransport = ({ service, auth }) => {
     assert.equal(service, "gmail");
-    assert.deepEqual(auth, { user: "test@example.test", pass: "testtesttesttest" });
-    return { sendMail: async (message) => { sent.push(message); } };
+    assert.deepEqual(auth, {
+      user: "test@example.test",
+      pass: "testtesttesttest",
+    });
+    return {
+      sendMail: async (message) => {
+        sent.push(message);
+      },
+    };
   };
   server = app.listen(0, "127.0.0.1");
   await once(server, "listening");
@@ -56,12 +78,69 @@ after(async () => {
   await pg.close();
 });
 
-const post = (route, data, headers = {}) => fetch(`${origin}${route}`, {
-  method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(data),
-});
+const post = (route, data, headers = {}) =>
+  fetch(`${origin}${route}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...headers },
+    body: JSON.stringify(data),
+  });
 const request = (data) => post("/recovery/request", data);
-const reset = (token) => post("/recovery/reset", { token, password: "NewMapl12!" });
-const latestToken = () => new URLSearchParams(new URL(sent.at(-1).html.match(/href="([^"]+)"/)[1]).hash.slice(1)).get("token");
+const reset = (token) =>
+  post("/recovery/reset", { token, password: "NewMapl12!" });
+const latestToken = () =>
+  new URLSearchParams(
+    new URL(sent.at(-1).html.match(/href="([^"]+)"/)[1]).hash.slice(1),
+  ).get("token");
+
+test("회원정보 저장에 성공한 경우에만 이전 로그인과 재설정 링크가 만료된다", async () => {
+  const account = { userId: "profile3", email: "profile@example.test" };
+  const originalPassword = "OldMapl12!";
+  const password = "Changed12!";
+  const hash = await require("bcrypt").hash(originalPassword, 4);
+  await pg.query(
+    "INSERT INTO users (id, user_id, email, password) VALUES (3, $1, $2, $3)",
+    [account.userId, account.email, hash],
+  );
+  const login = (value) =>
+    post("/user/login", { userId: account.userId, password: value });
+  const session = await login(originalPassword);
+  const cookie = session.headers.get("set-cookie").split(";")[0];
+  const { accessToken } = await session.json();
+  const headers = { Authorization: `Bearer ${accessToken}` };
+  const { verification } = await (
+    await post("/user/verify-password", { password: originalPassword }, headers)
+  ).json();
+  const save = (email) =>
+    fetch(`${origin}/user/me`, {
+      method: "PATCH",
+      headers: {
+        ...headers,
+        "Content-Type": "application/json",
+        "X-Profile-Verification": verification,
+      },
+      body: JSON.stringify({ email, password }),
+    });
+  const refresh = () => post("/refresh", {}, { Cookie: cookie });
+  assert.equal((await request({ ...account, mode: "password" })).status, 200);
+  const link = latestToken();
+  assert.equal((await save("user@example.test")).status, 409);
+  assert.equal((await refresh()).status, 200);
+  assert.equal(
+    (
+      await query(
+        "SELECT user_id FROM account_recovery_token WHERE user_id = 3",
+      )
+    ).rows.length,
+    1,
+  );
+  assert.equal((await save(account.email)).status, 200);
+  assert.equal((await fetch(`${origin}/protected`, { headers })).status, 401);
+  assert.equal((await refresh()).status, 401);
+  assert.equal((await reset(link)).status, 400);
+  assert.equal((await login(originalPassword)).status, 401);
+  assert.equal((await login(password)).status, 200);
+  sent.length = 0;
+});
 
 test("공개 환경에서는 별도 설정 전 계정 복구를 비활성화한다", async (t) => {
   const original = process.env.NODE_ENV;
@@ -74,7 +153,10 @@ test("공개 환경에서는 별도 설정 전 계정 복구를 비활성화한�
   });
   process.env.NODE_ENV = "production";
   delete process.env.ACCOUNT_RECOVERY_ENABLED;
-  assert.equal((await request({ mode: "id", email: "user@example.test" })).status, 503);
+  assert.equal(
+    (await request({ mode: "id", email: "user@example.test" })).status,
+    503,
+  );
   assert.equal(sent.length, 0);
 });
 
@@ -93,13 +175,38 @@ test("일반 계정의 아이디를 메일 발송 없이 반환한다", async ()
 });
 
 test("재설정은 만료·재사용을 거절하고 기존 액세스 및 갱신 토큰을 폐기한다", async () => {
-  const access = jwt.sign({ id: 1, userId: "journal1", version: 0 }, process.env.ACCESS_TOKEN_SECRET);
-  const refresh = jwt.sign({ id: 1, userId: "journal1", version: 0 }, process.env.REFRESH_TOKEN_SECRET);
-  const protectedRequest = () => fetch(`${origin}/protected`, { headers: { Authorization: `Bearer ${access}` } });
+  const access = jwt.sign(
+    { id: 1, userId: "journal1", version: 0 },
+    process.env.ACCESS_TOKEN_SECRET,
+  );
+  const refresh = jwt.sign(
+    { id: 1, userId: "journal1", version: 0 },
+    process.env.REFRESH_TOKEN_SECRET,
+  );
+  const protectedRequest = () =>
+    fetch(`${origin}/protected`, {
+      headers: { Authorization: `Bearer ${access}` },
+    });
   assert.equal((await protectedRequest()).status, 204);
-  const body = { mode: "password", userId: "journal1", email: "user@example.test" };
-  assert.equal((await request({ ...body, email: "social@example.test", userId: "socialabc" })).status, 404);
-  assert.equal((await request({ ...body, email: "unknown@example.test" })).status, 404);
+  const body = {
+    mode: "password",
+    userId: "journal1",
+    email: "user@example.test",
+  };
+  assert.equal(
+    (
+      await request({
+        ...body,
+        email: "social@example.test",
+        userId: "socialabc",
+      })
+    ).status,
+    404,
+  );
+  assert.equal(
+    (await request({ ...body, email: "unknown@example.test" })).status,
+    404,
+  );
   assert.equal(sent.length, 0);
   assert.equal((await request(body)).status, 200);
   assert.equal(sent.length, 1);
@@ -107,7 +214,9 @@ test("재설정은 만료·재사용을 거절하고 기존 액세스 및 갱신
   assert.equal(sent[0].from.address, "test@example.test");
   assert.equal(sent[0].to, "user@example.test");
   const expired = latestToken();
-  await pg.query("UPDATE account_recovery_token SET expires_at = now() - interval '1 second'");
+  await pg.query(
+    "UPDATE account_recovery_token SET expires_at = now() - interval '1 second'",
+  );
   assert.equal((await reset(expired)).status, 400);
   assert.equal((await request(body)).status, 200);
   assert.equal(sent.length, 2);
@@ -115,10 +224,20 @@ test("재설정은 만료·재사용을 거절하고 기존 액세스 및 갱신
   assert.equal((await reset(token)).status, 200);
   assert.equal((await reset(token)).status, 400);
   assert.equal((await protectedRequest()).status, 401);
-  assert.equal((await post("/refresh", {}, { Cookie: `refreshToken=${refresh}` })).status, 401);
-  const { rows: [account] } = await pg.query("SELECT password, session_version FROM users WHERE id = 1");
+  assert.equal(
+    (await post("/refresh", {}, { Cookie: `refreshToken=${refresh}` })).status,
+    401,
+  );
+  const {
+    rows: [account],
+  } = await pg.query(
+    "SELECT password, session_version FROM users WHERE id = 1",
+  );
   assert.equal(account.session_version, 1);
-  assert.equal(await require("bcrypt").compare("NewMapl12!", account.password), true);
+  assert.equal(
+    await require("bcrypt").compare("NewMapl12!", account.password),
+    true,
+  );
   assert.equal((await request(body)).status, 200);
   assert.equal((await request(body)).status, 429);
   assert.equal((await request(body)).status, 429);

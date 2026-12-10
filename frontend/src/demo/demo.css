@@ -1,4 +1,7 @@
-.demo-layout .account-menu button:disabled { opacity: .5; cursor: default; }
+.demo-layout .account-menu button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
 
 @media (min-width: 1024px) {
   .demo-layout {

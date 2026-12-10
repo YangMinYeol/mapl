@@ -20,6 +20,7 @@ async function verifyToken(req, res, next) {
     req.user = {
       id: decoded.id,
       userId: decoded.userId,
+      sessionVersion: decoded.version ?? 0,
     };
     next();
   } catch (error) {

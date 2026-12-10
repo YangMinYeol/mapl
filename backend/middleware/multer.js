@@ -35,7 +35,7 @@ function fileFilter(req, file, cb) {
   if (allowedTypes.includes(file.mimetype)) {
     cb(null, true);
   } else {
-      cb(new BoardImageError("지원하는 이미지 형식만 첨부할 수 있어요."));
+    cb(new BoardImageError("지원하는 이미지 형식만 첨부할 수 있어요."));
   }
 }
 
@@ -52,16 +52,22 @@ function uploadBoardImages(req, res, next) {
   receiveBoardImages(req, res, (error) => {
     if (!error) return next();
     if (error.code === "LIMIT_FILE_SIZE") {
-      return res.status(400).json({ message: "이미지는 한 장당 5MB까지 첨부할 수 있어요." });
+      return res
+        .status(400)
+        .json({ message: "이미지는 한 장당 5MB까지 첨부할 수 있어요." });
     }
     if (error.code === "LIMIT_UNEXPECTED_FILE") {
-      return res.status(400).json({ message: "한 번에 이미지 6장까지 첨부할 수 있어요." });
+      return res
+        .status(400)
+        .json({ message: "한 번에 이미지 6장까지 첨부할 수 있어요." });
     }
     if (error instanceof BoardImageError) {
       return res.status(400).json({ message: error.message });
     }
     console.error("게시판 이미지 업로드 실패:", error);
-    return res.status(502).json({ message: "이미지를 올리지 못했어요. 다시 시도해 주세요." });
+    return res
+      .status(502)
+      .json({ message: "이미지를 올리지 못했어요. 다시 시도해 주세요." });
   });
 }
 

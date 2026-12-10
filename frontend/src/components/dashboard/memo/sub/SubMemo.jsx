@@ -10,6 +10,14 @@ import SubMemoHeader from "./SubMemoHeader";
 import { useNavigate } from "react-router-dom";
 import SecondaryPanel from "../../SecondaryPanel";
 
+const periodFilterMap = {
+  Day: ["Week", "Month", "Year", "Other"],
+  Week: ["Month", "Year", "Other"],
+  Month: ["Year", "Other"],
+  Year: ["Other"],
+  Other: ["Other"],
+};
+
 export default function SubMemo({
   quote,
   dashboardDatas,
@@ -21,7 +29,10 @@ export default function SubMemo({
   openLinkModal,
   onEdit,
 }) {
-  const { demoUser, memoApi: { addMemo } } = usePlannerData();
+  const {
+    demoUser,
+    memoApi: { addMemo },
+  } = usePlannerData();
   const navigate = useNavigate();
   const { openConfirm, notify } = useModal();
   const [checkedIds, setCheckedIds] = useState([]);
@@ -31,20 +42,12 @@ export default function SubMemo({
   const { user } = useContext(UserContext);
   const isBucketList = useMemo(
     () => selectedPeriod.name === "Other",
-    [selectedPeriod]
+    [selectedPeriod],
   );
-
-  const periodFilterMap = {
-    Day: ["Week", "Month", "Year", "Other"],
-    Week: ["Month", "Year", "Other"],
-    Month: ["Year", "Other"],
-    Year: ["Other"],
-    Other: ["Other"],
-  };
 
   const filterPeriods = useMemo(() => {
     return periods.filter((period) =>
-      periodFilterMap[selectedPeriod.name]?.includes(period.name)
+      periodFilterMap[selectedPeriod.name]?.includes(period.name),
     );
   }, [selectedPeriod, periods]);
 
@@ -62,7 +65,7 @@ export default function SubMemo({
     setCheckedIds((prev) =>
       prev.includes(id)
         ? prev.filter((checkedId) => checkedId !== id)
-        : [...prev, id]
+        : [...prev, id],
     );
   }
 
@@ -74,7 +77,9 @@ export default function SubMemo({
       return;
     }
 
-    const selectedMemos = dashboardDatas.filter((memo) => checkedIds.includes(memo.id));
+    const selectedMemos = dashboardDatas.filter((memo) =>
+      checkedIds.includes(memo.id),
+    );
     if (selectedMemos.length === 0) return;
 
     openConfirm(
@@ -83,12 +88,17 @@ export default function SubMemo({
       () => importMemos(selectedMemos, true),
       () => importMemos(selectedMemos, false),
       {
-        yes: "연결", no: "복사", pending: true,
+        yes: "연결",
+        no: "복사",
+        pending: true,
         onError: (error) => {
-          const message = getActionError(error, "메모를 가져오지 못했어요. 다시 시도해 주세요.");
+          const message = getActionError(
+            error,
+            "메모를 가져오지 못했어요. 다시 시도해 주세요.",
+          );
           if (message) notify(message, "error");
         },
-      }
+      },
     );
   }
 
@@ -99,19 +109,27 @@ export default function SubMemo({
     try {
       const { startDate, endDate } = setDateByPeriod(
         selectedPeriod,
-        selectedDate
+        selectedDate,
       );
-      await addMemo(selectedMemos.map((memo) => ({
-        userId: user.id,
-        content: memo.content,
-        startDate,
-        endDate,
-        periodId: selectedPeriod.id,
-        sourceMemoId: isLinked ? memo.id : undefined,
-        isLinked,
-      })));
-      void refresh("메모를 가져왔어요. 목록을 갱신하지 못했어요.", loadDashboardDatas, loadCalendarDatas);
-      setCheckedIds((ids) => ids.filter((id) => !selectedMemos.some((memo) => memo.id === id)));
+      await addMemo(
+        selectedMemos.map((memo) => ({
+          userId: user.id,
+          content: memo.content,
+          startDate,
+          endDate,
+          periodId: selectedPeriod.id,
+          sourceMemoId: isLinked ? memo.id : undefined,
+          isLinked,
+        })),
+      );
+      void refresh(
+        "메모를 가져왔어요. 목록을 갱신하지 못했어요.",
+        loadDashboardDatas,
+        loadCalendarDatas,
+      );
+      setCheckedIds((ids) =>
+        ids.filter((id) => !selectedMemos.some((memo) => memo.id === id)),
+      );
     } finally {
       importing.current = false;
       setIsImporting(false);
@@ -119,7 +137,9 @@ export default function SubMemo({
   }
 
   return (
-    <SecondaryPanel label={isBucketList ? "버킷리스트 한마디" : "상위 기간 메모"}>
+    <SecondaryPanel
+      label={isBucketList ? "버킷리스트 한마디" : "상위 기간 메모"}
+    >
       <SubMemoHeader
         filterPeriods={filterPeriods}
         selectedValue={selectedValue}
@@ -132,7 +152,10 @@ export default function SubMemo({
         quote={quote}
         dashboardDatas={dashboardDatas}
         selectedValue={selectedValue}
-        selectedPeriodName={filterPeriods.find((period) => period.id === Number(selectedValue))?.name}
+        selectedPeriodName={
+          filterPeriods.find((period) => period.id === Number(selectedValue))
+            ?.name
+        }
         selectedDate={selectedDate}
         checkedIds={checkedIds}
         handleToggle={demoUser ? undefined : handleToggle}

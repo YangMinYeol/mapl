@@ -1,5 +1,17 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
-import { faCircleCheck, faCircleExclamation, faCircleInfo, faXmark } from "@fortawesome/free-solid-svg-icons";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+import {
+  faCircleCheck,
+  faCircleExclamation,
+  faCircleInfo,
+  faXmark,
+} from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 
 const ModalContext = createContext();
@@ -23,17 +35,23 @@ export function ModalProvider({ children }) {
   const [toast, setToast] = useState(null);
   const toastVersion = useRef(0);
   const notify = useCallback((message, tone = "info") => {
-    if (!sessionNotice.current) setToast({ message, tone, id: ++toastVersion.current });
+    if (!sessionNotice.current)
+      setToast({ message, tone, id: ++toastVersion.current });
   }, []);
 
   function dismissToast() {
-    setToast((current) => current && !current.closing ? { ...current, closing: true } : current);
+    setToast((current) =>
+      current && !current.closing ? { ...current, closing: true } : current,
+    );
   }
 
   useEffect(() => {
     if (!toast) return;
     const timer = toast.closing
-      ? window.setTimeout(() => setToast((current) => current === toast ? null : current), 180)
+      ? window.setTimeout(
+          () => setToast((current) => (current === toast ? null : current)),
+          180,
+        )
       : window.setTimeout(dismissToast, toast.tone === "success" ? 3000 : 5500);
     return () => window.clearTimeout(timer);
   }, [toast]);
@@ -59,7 +77,13 @@ export function ModalProvider({ children }) {
     setOnClose(() => onCloseCallback);
   }
 
-  function openConfirm(message, subMessage = "", onYesCallback, onNoCallback, labels = null) {
+  function openConfirm(
+    message,
+    subMessage = "",
+    onYesCallback,
+    onNoCallback,
+    labels = null,
+  ) {
     if (sessionNotice.current) return;
     version.current++;
     setOnClose(null);
@@ -100,10 +124,25 @@ export function ModalProvider({ children }) {
     >
       {children}
       {toast && (
-        <div key={toast.id} className="mapl-toast" data-tone={toast.tone} data-closing={toast.closing || undefined}>
-          <FontAwesomeIcon icon={toastIcons[toast.tone] ?? faCircleExclamation} aria-hidden="true" />
-          <span role={toast.tone === "error" ? "alert" : "status"}>{toast.message}</span>
-          <button type="button" className="mapl-toast-close" aria-label="토스트 닫기" onClick={dismissToast}>
+        <div
+          key={toast.id}
+          className="mapl-toast"
+          data-tone={toast.tone}
+          data-closing={toast.closing || undefined}
+        >
+          <FontAwesomeIcon
+            icon={toastIcons[toast.tone] ?? faCircleExclamation}
+            aria-hidden="true"
+          />
+          <span role={toast.tone === "error" ? "alert" : "status"}>
+            {toast.message}
+          </span>
+          <button
+            type="button"
+            className="mapl-toast-close"
+            aria-label="토스트 닫기"
+            onClick={dismissToast}
+          >
             <FontAwesomeIcon icon={faXmark} aria-hidden="true" />
           </button>
         </div>

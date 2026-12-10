@@ -13,7 +13,7 @@ import {
 
 export const days = ["일", "월", "화", "수", "목", "금", "토"];
 
-// 주간 날짜를 계산하는 함수
+// 앞뒤 달의 날짜를 포함해 한 달을 일요일부터 토요일까지 7일씩 나눈다.
 export function getWeekDates(currentDate) {
   const startMonth = startOfMonth(currentDate);
   const endMonth = endOfMonth(currentDate);
@@ -89,8 +89,11 @@ export function handleDateClick(
   date,
   setSelectedDate,
   setSelectedPeriod,
-  periods
+  periods,
 ) {
   setSelectedDate(date);
-  if (periods.length) setSelectedPeriod(periods.find((period) => period.name === "Day") ?? periods[0]);
+  if (periods.length)
+    setSelectedPeriod(
+      periods.find((period) => period.name === "Day") ?? periods[0],
+    );
 }

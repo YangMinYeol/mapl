@@ -8,7 +8,7 @@ import { UserContext } from "../../context/UserContext";
 import { useErrorHandler } from "../../hooks/useErrorHandler";
 import { EMAIL_REGEX, PASSWORD_REGEX } from "../../util/userUtil";
 
-export function ProfileEdit() {
+export function ProfileEdit({ verification, onRecheck }) {
   const { user, logout } = useContext(UserContext);
   const navigate = useNavigate();
   const [password, setPassword] = useState("");
@@ -64,15 +64,16 @@ export function ProfileEdit() {
     setIsSaving(true);
     let completed = false;
     try {
-      await updateProfile({ password, email });
+      await updateProfile({ password, email }, verification);
       completed = true;
 
       openModal(
         "회원정보를 저장했어요.",
         handleLogout,
-        "다시 로그인해 주세요."
+        "다시 로그인해 주세요.",
       );
     } catch (error) {
+      if (error.type === "PROFILE_VERIFICATION_REQUIRED") onRecheck();
       handleError(error);
     } finally {
       if (!completed) {
@@ -88,30 +89,47 @@ export function ProfileEdit() {
       "회원 탈퇴를 진행할까요?",
       "삭제한 계정에 대한 정보는 복구할 수 없습니다. 해당 계정으로 입력한 모든 정보가 삭제됩니다.",
       async () => {
-        await deleteAccount();
+        try {
+          await deleteAccount(verification);
+        } catch (error) {
+          if (error.type === "PROFILE_VERIFICATION_REQUIRED") onRecheck();
+          throw error;
+        }
         handleLogout();
       },
       undefined,
-      { yes: "탈퇴", pending: true, danger: true }
+      { yes: "탈퇴", pending: true, danger: true },
     );
   };
 
   if (user.socialOnly) {
     return (
       <div className="profile-form profile-register">
-        <section className="profile-section"><NicknameField /></section>
+        <section className="profile-section">
+          <NicknameField />
+        </section>
         <div className="profile-actions">
-          <button className="mapl-button mapl-button-danger" type="button" onClick={handleDeleteAccount}>회원 탈퇴</button>
+          <button
+            className="mapl-button mapl-button-danger"
+            type="button"
+            onClick={handleDeleteAccount}
+          >
+            회원 탈퇴
+          </button>
         </div>
       </div>
     );
   }
 
   return (
-    <form className="profile-form profile-register" onSubmit={handleProfileUpdate} aria-busy={isSaving}>
+    <form
+      className="profile-form profile-register"
+      onSubmit={handleProfileUpdate}
+      aria-busy={isSaving}
+    >
       <section className="profile-section">
         <h2>기본 정보</h2>
-        <NicknameField />
+        <NicknameField verification={verification} onRecheck={onRecheck} />
         <div className="profile-field">
           <label htmlFor="userId">아이디</label>
           <input
@@ -129,7 +147,7 @@ export function ProfileEdit() {
             value={email ?? ""}
             readOnly={isSaving}
             onChange={(event) => setEmail(event.target.value)}
-            maxLength={120}
+            maxLength={100}
           />
         </div>
       </section>
@@ -164,11 +182,18 @@ export function ProfileEdit() {
       </section>
       <div className="profile-actions">
         {user.role !== "admin" && (
-          <button className="mapl-button mapl-button-danger" type="button" onClick={handleDeleteAccount} disabled={isSaving}>
+          <button
+            className="mapl-button mapl-button-danger"
+            type="button"
+            onClick={handleDeleteAccount}
+            disabled={isSaving}
+          >
             회원 탈퇴
           </button>
         )}
-        <BusyButton className="mapl-button" type="submit" busy={isSaving}>저장</BusyButton>
+        <BusyButton className="mapl-button" type="submit" busy={isSaving}>
+          저장
+        </BusyButton>
       </div>
     </form>
   );

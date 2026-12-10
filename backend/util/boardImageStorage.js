@@ -20,7 +20,10 @@ async function withBoardTransaction(work) {
 }
 
 async function readBoardImages(client, board, postId) {
-  const { rows } = await client.query(`SELECT url FROM ${board}_image WHERE ${board}_id = $1`, [postId]);
+  const { rows } = await client.query(
+    `SELECT url FROM ${board}_image WHERE ${board}_id = $1`,
+    [postId],
+  );
   return rows.map(({ url }) => url);
 }
 
@@ -30,7 +33,7 @@ async function insertBoardImages(client, board, postId, uploads = []) {
   await client.query(
     `INSERT INTO ${board}_image (${board}_id, url)
      VALUES ${urls.map((_, index) => `($1, $${index + 2})`).join(", ")}`,
-    [postId, ...urls]
+    [postId, ...urls],
   );
 }
 
@@ -40,10 +43,14 @@ async function syncBoardImages(client, board, postId, retained, uploads) {
     throw new BoardImageError("첨부 상태가 바뀌었어요. 글을 다시 열어 주세요.");
   }
   const kept = new Set(retained);
-  if (kept.size + uploads.length > 6) throw new BoardImageError("이미지는 최대 6장까지 첨부할 수 있어요.");
+  if (kept.size + uploads.length > 6)
+    throw new BoardImageError("이미지는 최대 6장까지 첨부할 수 있어요.");
   const removed = [...existing].filter((url) => !kept.has(url));
   if (removed.length) {
-    await client.query(`DELETE FROM ${board}_image WHERE ${board}_id = $1 AND url = ANY($2)`, [postId, removed]);
+    await client.query(
+      `DELETE FROM ${board}_image WHERE ${board}_id = $1 AND url = ANY($2)`,
+      [postId, removed],
+    );
   }
   await insertBoardImages(client, board, postId, uploads);
   return removed;
@@ -52,13 +59,19 @@ async function syncBoardImages(client, board, postId, retained, uploads) {
 function cloudinaryId(url) {
   try {
     const parsed = new URL(url);
-    const match = parsed.pathname.match(/^\/([^/]+)\/image\/upload\/(?:v\d+\/)?(uploads\/[A-Za-z0-9_/-]+)\.[a-z0-9]+$/i);
-    return parsed.hostname === "res.cloudinary.com" && match?.[1] === cloudinary.config().cloud_name ? match[2] : null;
+    const match = parsed.pathname.match(
+      /^\/([^/]+)\/image\/upload\/(?:v\d+\/)?(uploads\/[A-Za-z0-9_/-]+)\.[a-z0-9]+$/i,
+    );
+    return parsed.hostname === "res.cloudinary.com" &&
+      match?.[1] === cloudinary.config().cloud_name
+      ? match[2]
+      : null;
   } catch {
     return null;
   }
 }
 
+// 글 저장·삭제 결과가 확정된 뒤 세 게시판 어디에서도 참조하지 않는 파일만 정리한다.
 async function cleanBoardImageFiles(urls, uploadedFiles = []) {
   const candidates = new Map(urls.map((url) => [url, cloudinaryId(url)]));
   for (const file of uploadedFiles ?? []) {
@@ -71,7 +84,7 @@ async function cleanBoardImageFiles(urls, uploadedFiles = []) {
         `SELECT 1 FROM notice_image WHERE url = $1
          UNION ALL SELECT 1 FROM free_image WHERE url = $1
          UNION ALL SELECT 1 FROM report_image WHERE url = $1 LIMIT 1`,
-        [url]
+        [url],
       );
       if (!rows.length) await cloudinary.uploader.destroy(publicId);
     } catch (error) {
@@ -80,4 +93,10 @@ async function cleanBoardImageFiles(urls, uploadedFiles = []) {
   }
 }
 
-module.exports = { withBoardTransaction, readBoardImages, insertBoardImages, syncBoardImages, cleanBoardImageFiles };
+module.exports = {
+  withBoardTransaction,
+  readBoardImages,
+  insertBoardImages,
+  syncBoardImages,
+  cleanBoardImageFiles,
+};

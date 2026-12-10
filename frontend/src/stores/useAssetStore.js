@@ -12,16 +12,23 @@ const useAssetStore = create((set, get) => ({
     if (!refresh && sameOwner && pending) return pending;
     if (!refresh && sameOwner && get().status === "ready") return;
     const request = ++requestId;
-    set({ ownerId: userId, status: "loading", ...(!sameOwner && { asset: null }) });
-    pending = fetchAsset(userId).then((asset) => {
-      if (request === requestId) set({ asset, status: "ready" });
-    }).catch((error) => {
-      if (request !== requestId) return;
-      set({ status: "error" });
-      throw error;
-    }).finally(() => {
-      if (request === requestId) pending = null;
+    set({
+      ownerId: userId,
+      status: "loading",
+      ...(!sameOwner && { asset: null }),
     });
+    pending = fetchAsset(userId)
+      .then((asset) => {
+        if (request === requestId) set({ asset, status: "ready" });
+      })
+      .catch((error) => {
+        if (request !== requestId) return;
+        set({ status: "error" });
+        throw error;
+      })
+      .finally(() => {
+        if (request === requestId) pending = null;
+      });
     return pending;
   },
   resetAsset() {

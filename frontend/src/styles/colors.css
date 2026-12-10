@@ -19,7 +19,12 @@
   --mapl-canvas: #f3f6f4;
   --mapl-shimmer-base: #e8ebe9;
   --mapl-shimmer-highlight: #f6f7f6;
-  --mapl-shimmer-gradient: linear-gradient(90deg, var(--mapl-shimmer-base) 25%, var(--mapl-shimmer-highlight) 50%, var(--mapl-shimmer-base) 75%);
+  --mapl-shimmer-gradient: linear-gradient(
+    90deg,
+    var(--mapl-shimmer-base) 25%,
+    var(--mapl-shimmer-highlight) 50%,
+    var(--mapl-shimmer-base) 75%
+  );
   --mapl-surface: #fff;
   --mapl-on-ink: #fff;
   --mapl-control-fill: #f8faf9;

@@ -40,7 +40,9 @@ export default function CalendarHeader({
               type="button"
               aria-pressed={activeTab === tab}
               className={`px-1 border border-mapl-slate cursor-pointer rounded-md ${
-                activeTab === tab ? "bg-deep-green text-mapl-on-ink" : "bg-mapl-surface"
+                activeTab === tab
+                  ? "bg-deep-green text-mapl-on-ink"
+                  : "bg-mapl-surface"
               } hover:bg-mapl-hover`}
               onClick={() => setActiveTab(tab)}
             >
@@ -79,7 +81,13 @@ export default function CalendarHeader({
 
       {/* Right */}
       <div className="pr-2">
-        <button type="button" className="mapl-icon-button cursor-pointer" aria-label="오늘로 이동" title="오늘로 이동" onClick={goToToday}>
+        <button
+          type="button"
+          className="mapl-icon-button cursor-pointer"
+          aria-label="오늘로 이동"
+          title="오늘로 이동"
+          onClick={goToToday}
+        >
           <FontAwesomeIcon icon={faCalendarCheck} />
         </button>
       </div>

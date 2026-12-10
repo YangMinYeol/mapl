@@ -1,199 +1,65 @@
-import { fetchWithAuth } from "../api/auth";
+import { fetchWithAuth } from "./auth";
 import { DEFAULT_COLOR_ID } from "../util/util";
-const API_URL = import.meta.env.VITE_API_URL;
 
-// 메모 목록 불러오기
-export async function fetchDashboardMemos(userId, selectedDate) {
-  const response = await fetchWithAuth(
-    `${API_URL}/api/memo/?userId=${userId}&selectedDate=${selectedDate}`,
-    {
-      method: "GET",
-      headers: {
-        "Content-Type": "application/json",
-      },
-    }
-  );
+const MEMO_URL = `${import.meta.env.VITE_API_URL}/api/memo`;
 
-  const data = await response.json();
-
-  if (!response.ok) {
-    throw new Error(data.message);
-  }
-  return data;
-}
-
-// 달력 표기용 메모 목록 불러오기
-export async function fetchCalendarMemos(userId, currentDate) {
-  const response = await fetchWithAuth(
-    `${API_URL}/api/memo/calendar?userId=${userId}&currentDate=${currentDate}`,
-    {
-      method: "GET",
-      headers: {
-        "Content-Type": "application/json",
-      },
-    }
-  );
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.message);
-  return data;
-}
-
-// 메모 추가
-export async function addMemo(memoArray) {
-  const response = await fetchWithAuth(`${API_URL}/api/memo/`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(memoArray.map((memo) => ({
-      colorId: DEFAULT_COLOR_ID,
-      ...memo,
-    }))),
-  });
-
-  const data = await response.json();
-
-  if (!response.ok) {
-    throw new Error(data.message);
-  }
-  return data;
-}
-
-// 메모 수정
-export async function updateMemo(memoData) {
-  const response = await fetchWithAuth(`${API_URL}/api/memo/`, {
-    method: "PATCH",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(memoData),
-  });
-
-  const data = await response.json();
-
-  if (!response.ok) {
-    throw new Error(data.message);
-  }
-  return data;
-}
-
-// 메모 삭제
-export async function deleteMemo(memoId) {
-  const response = await fetchWithAuth(`${API_URL}/api/memo/`, {
-    method: "DELETE",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({ memoId }),
-  });
-
-  const data = await response.json();
-
-  if (!response.ok) {
-    throw new Error(data.message);
-  }
-  return data;
-}
-
-// 링크된 메모 일괄 삭제
-export async function deleteLinkedMemos(linkId, memoId) {
-  const response = await fetchWithAuth(`${API_URL}/api/memo/linked/${linkId}`, {
-    method: "DELETE",
+// 미루기 충돌 시 화면에서 최신 일정을 다시 조회할 수 있도록 응답 상태를 함께 전달한다.
+async function requestMemo(path, method = "GET", body) {
+  const response = await fetchWithAuth(`${MEMO_URL}${path}`, {
+    method,
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ memoId }),
+    body: JSON.stringify(body),
   });
-
   const data = await response.json();
-  if (!response.ok) {
-    throw new Error(data.message);
-  }
+  if (!response.ok)
+    throw Object.assign(new Error(data.message), { status: response.status });
   return data;
 }
 
-// 메모 완료 상태 변경
-export async function toggleMemoCompletion(memoId) {
-  const response = await fetchWithAuth(`${API_URL}/api/memo/complete`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({ memoId }),
-  });
-
-  const data = await response.json();
-
-  if (!response.ok) {
-    throw new Error(data.message);
-  }
-  return data;
+export function fetchDashboardMemos(userId, selectedDate) {
+  const query = new URLSearchParams({ userId, selectedDate });
+  return requestMemo(`/?${query}`);
 }
 
-// 링크된 메모 완료 상태 일괄 변경
-export async function setLinkedMemosCompletion(linkId, memoId, completed) {
-  const response = await fetchWithAuth(`${API_URL}/api/memo/complete-linked`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({ linkId, memoId, completed }),
-  });
-  const data = await response.json();
-
-  if (!response.ok) {
-    throw new Error(data.message);
-  }
-  return data;
+export function fetchCalendarMemos(userId, currentDate) {
+  const query = new URLSearchParams({ userId, currentDate });
+  return requestMemo(`/calendar?${query}`);
 }
 
-// 메모 미루기
-export async function postponeMemo(memoId, newStartDate, newEndDate) {
-  const response = await fetchWithAuth(`${API_URL}/api/memo/postpone`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      memoId,
-      startDate: newStartDate,
-      endDate: newEndDate,
-    }),
-  });
-  const data = await response.json();
-
-  if (!response.ok) {
-    throw new Error(data.message);
-  }
-  return data;
+export async function addMemo(memos) {
+  const records = memos.map((memo) => ({ colorId: DEFAULT_COLOR_ID, ...memo }));
+  return requestMemo("/", "POST", records);
 }
 
-// 링크되어있는 메모 목록 불러오기
-export async function fetchLinkedMemos(linkId) {
-  const response = await fetchWithAuth(`${API_URL}/api/memo/linked/${linkId}`, {
-    method: "GET",
-    headers: {
-      "Content-Type": "application/json",
-    },
-  });
-  const data = await response.json();
-
-  if (!response.ok) {
-    throw new Error(data.message);
-  }
-  return data;
+export function updateMemo(memo) {
+  return requestMemo("/", "PATCH", memo);
 }
 
-// 링크 되어있는 메모 링크 해제
-export async function unlinkMemo(memoId, linkId) {
-  const response = await fetchWithAuth(`${API_URL}/api/memo/unlink`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({ memoId, linkId }),
-  });
-  const data = await response.json();
-  if (!response.ok) {
-    throw new Error(data.message);
-  }
-  return data;
+export function deleteMemo(memoId) {
+  return requestMemo("/", "DELETE", { memoId });
+}
+
+// 서버가 현재도 같은 그룹에 속하는지 확인하도록 선택한 메모의 ID를 함께 보낸다.
+export function deleteLinkedMemos(linkId, memoId) {
+  return requestMemo(`/linked/${linkId}`, "DELETE", { memoId });
+}
+
+export function setMemoCompletion(memoId, completed) {
+  return requestMemo("/complete", "POST", { memoId, completed });
+}
+
+export function setLinkedMemosCompletion(linkId, memoId, completed) {
+  return requestMemo("/complete-linked", "POST", { linkId, memoId, completed });
+}
+
+export function postponeMemo(change) {
+  return requestMemo("/postpone", "POST", change);
+}
+
+export function fetchLinkedMemos(linkId) {
+  return requestMemo(`/linked/${linkId}`);
+}
+
+export function unlinkMemo(memoId, linkId) {
+  return requestMemo("/unlink", "POST", { memoId, linkId });
 }

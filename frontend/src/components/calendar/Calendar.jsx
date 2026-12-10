@@ -1,5 +1,6 @@
 import { usePlannerData } from "../../context/PlannerDataContext";
-import { addMonths, getDate, getDaysInMonth, setDate, setMonth, setYear, startOfMonth } from "date-fns";
+import { addMonths, setMonth, setYear, startOfMonth } from "date-fns";
+import { selectDayInMonth } from "../../util/dateUtil";
 import { useState } from "react";
 import { TABS } from "../../constants/tab";
 import useHolidayData from "../../hooks/useHolidayData";
@@ -26,9 +27,8 @@ export default function Calendar({
   const [tagMaxCount, setTagMaxCount] = useState(1);
 
   function moveToMonth(month) {
-    const day = Math.min(getDate(selectedDate), getDaysInMonth(month));
     setCurrentDate(month);
-    setSelectedDate(setDate(month, day));
+    setSelectedDate(selectDayInMonth(month, selectedDate));
   }
 
   function handleChangeMonth(month) {

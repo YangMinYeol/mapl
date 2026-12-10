@@ -14,12 +14,7 @@ router.patch("/:id/comments/:commentId", verifyToken, freeComments.update);
 router.delete("/:id/comments/:commentId", verifyToken, freeComments.remove);
 
 // 자유게시판 게시글 등록
-router.post(
-  "/",
-  verifyToken,
-  uploadBoardImages,
-  freeController.addFree
-);
+router.post("/", verifyToken, uploadBoardImages, freeController.addFree);
 
 // 자유게시판 게시글 삭제
 router.delete("/:id", verifyToken, freeController.deleteFreePost);
@@ -30,7 +25,7 @@ router.put(
   verifyToken,
   freeController.requireFreeAuthor,
   uploadBoardImages,
-  freeController.updateFree
+  freeController.updateFree,
 );
 
 router.post("/:id/views", require("./postViews").free);

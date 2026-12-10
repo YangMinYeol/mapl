@@ -10,7 +10,7 @@ export async function fetchAccountBookCategories(userId) {
       headers: {
         "Content-Type": "application/json",
       },
-    }
+    },
   );
   const data = await response.json();
   if (!response.ok) {
@@ -29,7 +29,7 @@ export async function addAccountBookCategory(categoryItem) {
         "Content-Type": "application/json",
       },
       body: JSON.stringify(categoryItem),
-    }
+    },
   );
 
   const data = await response.json();
@@ -50,13 +50,13 @@ export async function updateAccountBookCategory(categoryItem) {
         "Content-Type": "application/json",
       },
       body: JSON.stringify(categoryItem),
-    }
+    },
   );
 
   const data = await response.json();
 
   if (!response.ok) {
-    throw new Error(data.message);
+    throw Object.assign(new Error(data.message), { status: response.status });
   }
   return data;
 }
@@ -78,7 +78,7 @@ export async function deleteAccountBookCategory(userId, type, categoryId) {
   const data = await response.json();
 
   if (!response.ok) {
-    throw new Error(data.message);
+    throw Object.assign(new Error(data.message), { status: response.status });
   }
   return data;
 }
@@ -93,13 +93,13 @@ export async function reorderAccountBookCategory(reorderList) {
         "Content-Type": "application/json",
       },
       body: JSON.stringify(reorderList),
-    }
+    },
   );
 
   const data = await response.json();
 
   if (!response.ok) {
-    throw new Error(data.message);
+    throw Object.assign(new Error(data.message), { status: response.status });
   }
   return data;
 }

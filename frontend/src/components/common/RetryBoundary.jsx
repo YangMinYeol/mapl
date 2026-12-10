@@ -11,6 +11,11 @@ export default class RetryBoundary extends Component {
   render() {
     const { children, message, onRetry } = this.props;
     if (!this.state.failed) return children;
-    return <LoadError message={message} onRetry={onRetry ?? (() => window.location.reload())} />;
+    return (
+      <LoadError
+        message={message}
+        onRetry={onRetry ?? (() => window.location.reload())}
+      />
+    );
   }
 }

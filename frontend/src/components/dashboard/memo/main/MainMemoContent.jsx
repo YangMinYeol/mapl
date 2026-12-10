@@ -1,13 +1,17 @@
 import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { memoEmptyMessages } from "../memoEmptyMessages";
-import { usePlannerData, usePlannerUser } from "../../../../context/PlannerDataContext";
+import {
+  usePlannerData,
+  usePlannerUser,
+} from "../../../../context/PlannerDataContext";
 import { LINKED_MEMO } from "../../../../constants/messages";
 import { useModal } from "../../../../context/ModalContext";
 import BusyButton from "../../../common/BusyButton";
 import { useRefreshAfterChange } from "../../../../hooks/useRefreshAfterChange";
 import { getActionError } from "../../../../util/error";
 import {
+  formatDateYYYYMMDD,
   postponeDates,
   setDateByPeriod,
 } from "../../../../util/dateUtil";
@@ -40,12 +44,22 @@ export default function MainMemoContent({
   const { openConfirm, notify } = useModal();
   const user = usePlannerUser();
   const { memoApi } = usePlannerData();
-  const { addMemo, deleteLinkedMemos, deleteMemo, postponeMemo, setLinkedMemosCompletion, toggleMemoCompletion } = memoApi;
+  const {
+    addMemo,
+    deleteLinkedMemos,
+    deleteMemo,
+    postponeMemo,
+    setLinkedMemosCompletion,
+    setMemoCompletion,
+  } = memoApi;
   const [isMemoModalOpen, setIsMemoModalOpen] = useState(false);
   const refresh = useRefreshAfterChange();
   const rowJobs = useRef(new Map());
   const [pendingRows, setPendingRows] = useState(new Map());
-  const rowKey = (memo) => memo.isLinked || memo.link === memo.id ? `link:${memo.link}` : `memo:${memo.id}`;
+  const rowKey = (memo) =>
+    memo.isLinked || memo.link === memo.id
+      ? `link:${memo.link}`
+      : `memo:${memo.id}`;
 
   async function changeRow(memo, action, request, ...refreshers) {
     const key = rowKey(memo);
@@ -57,7 +71,10 @@ export default function MainMemoContent({
       preview = previewChange(memo, action);
       await request();
       preview.confirm();
-      await refresh("메모를 변경했어요. 목록을 갱신하지 못했어요.", ...refreshers);
+      await refresh(
+        "메모를 변경했어요. 목록을 갱신하지 못했어요.",
+        ...refreshers,
+      );
     } catch (error) {
       preview?.rollback();
       throw error;
@@ -97,7 +114,7 @@ export default function MainMemoContent({
     try {
       const { startDate, endDate } = setDateByPeriod(
         selectedPeriod,
-        selectedDate
+        selectedDate,
       );
       await addMemo([
         {
@@ -110,9 +127,16 @@ export default function MainMemoContent({
         },
       ]);
       setMemoText("");
-      void refresh("메모를 추가했어요. 목록을 갱신하지 못했어요.", loadDashboardDatas, loadCalendarDatas);
+      void refresh(
+        "메모를 추가했어요. 목록을 갱신하지 못했어요.",
+        loadDashboardDatas,
+        loadCalendarDatas,
+      );
     } catch (error) {
-      const message = getActionError(error, "메모를 저장하지 못했어요. 다시 시도해 주세요.");
+      const message = getActionError(
+        error,
+        "메모를 저장하지 못했어요. 다시 시도해 주세요.",
+      );
       if (message) notify(message, "error");
     } finally {
       quickSavePending.current = false;
@@ -128,10 +152,14 @@ export default function MainMemoContent({
       async () => {
         if (memo.isLinked) await deleteLinkedMemos(memo.link, memo.id);
         else await deleteMemo(memo.id);
-        void refresh("메모를 삭제했어요. 목록을 갱신하지 못했어요.", loadDashboardDatas, loadCalendarDatas);
+        void refresh(
+          "메모를 삭제했어요. 목록을 갱신하지 못했어요.",
+          loadDashboardDatas,
+          loadCalendarDatas,
+        );
       },
       undefined,
-      { yes: "삭제", pending: "삭제 중…" }
+      { yes: "삭제", pending: "삭제 중…" },
     );
   }
 
@@ -141,36 +169,69 @@ export default function MainMemoContent({
     try {
       const { newStartDate, newEndDate } = postponeDates(
         selectedPeriod,
-        memo.startDate
+        memo.startDate,
       );
 
-      await changeRow(memo, "postpone", () => postponeMemo(memo.id, newStartDate, newEndDate), loadDashboardDatas, loadCalendarDatas);
+      const change = {
+        memoId: memo.id,
+        startDate: newStartDate,
+        endDate: newEndDate,
+        expectedStartDate: formatDateYYYYMMDD(memo.startDate),
+        expectedEndDate: formatDateYYYYMMDD(memo.endDate),
+      };
+      await changeRow(
+        memo,
+        "postpone",
+        () => postponeMemo(change),
+        loadDashboardDatas,
+        loadCalendarDatas,
+      );
     } catch (error) {
-      const message = getActionError(error, "메모를 미루지 못했어요. 다시 시도해 주세요.");
+      const message = getActionError(
+        error,
+        "메모를 미루지 못했어요. 다시 시도해 주세요.",
+      );
       if (message) notify(message, "error");
+      if (error.status === 409) {
+        await refresh(
+          "최신 메모 목록을 불러오지 못했어요.",
+          loadDashboardDatas,
+          loadCalendarDatas,
+        );
+      }
     }
   }
 
   // 메모 완료 상태 변경
   async function handleToggleMemoCompletion(memo) {
     function showFailure(error) {
-      const message = getActionError(error, "메모 완료 상태를 바꾸지 못했어요. 다시 시도해 주세요.");
+      const message = getActionError(
+        error,
+        "메모 완료 상태를 바꾸지 못했어요. 다시 시도해 주세요.",
+      );
       if (message) notify(message, "error");
     }
 
-    const toggle = (request) => changeRow(memo, "complete", request, loadDashboardDatas);
+    const completed = !memo.completed;
+    const saveCompletion = (request) =>
+      changeRow(memo, "complete", request, loadDashboardDatas);
 
     try {
       if (memo.isLinked) {
         openConfirm(
           LINKED_MEMO.TITLE,
-          memo.completed ? "연결된 메모의 완료를 취소할까요?" : "연결된 메모를 모두 완료할까요?",
-          () => toggle(() => setLinkedMemosCompletion(memo.link, memo.id, !memo.completed)),
+          memo.completed
+            ? "연결된 메모의 완료를 취소할까요?"
+            : "연결된 메모를 모두 완료할까요?",
+          () =>
+            saveCompletion(() =>
+              setLinkedMemosCompletion(memo.link, memo.id, completed),
+            ),
           undefined,
-          { yes: "확인", pending: true, onError: showFailure }
+          { yes: "확인", pending: true, onError: showFailure },
         );
       } else {
-        await toggle(() => toggleMemoCompletion(memo.id));
+        await saveCompletion(() => setMemoCompletion(memo.id, completed));
       }
     } catch (error) {
       showFailure(error);
@@ -179,7 +240,12 @@ export default function MainMemoContent({
 
   // Enter키 눌렀을때 메모 추가
   function handleKeyPress(e) {
-    if (e.key === "Enter" && !e.repeat && !e.nativeEvent.isComposing && e.keyCode !== 229) {
+    if (
+      e.key === "Enter" &&
+      !e.repeat &&
+      !e.nativeEvent.isComposing &&
+      e.keyCode !== 229
+    ) {
       e.preventDefault();
       handleAddMemo();
     }
@@ -190,9 +256,10 @@ export default function MainMemoContent({
     setMemoText(e.target.value);
   }
 
-  const visibleMemos = selectedPeriod.name === "Day"
-    ? sortDashboardMemos(dashboardDatas)
-    : dashboardDatas;
+  const visibleMemos =
+    selectedPeriod.name === "Day"
+      ? sortDashboardMemos(dashboardDatas)
+      : dashboardDatas;
 
   return (
     <div className="h-[480px] border-b border-mapl-slate">
@@ -201,22 +268,24 @@ export default function MainMemoContent({
         {feedback}
         {visibleMemos.length === 0 && !feedback ? (
           <p className="memo-empty">{memoEmptyMessages[selectedPeriod.name]}</p>
-        ) : <ul>
-          {visibleMemos.map((memo) => (
-            <li key={memo.id}>
-              <MainMemoItem
-                memo={memo}
-                onComplete={handleToggleMemoCompletion}
-                onDelete={handleDeleteMemo}
-                onEdit={onEdit}
-                onPostpone={handlePostponeMemo}
-                openLinkModal={openLinkModal}
-                selectedPeriod={selectedPeriod}
-                pending={pendingRows.get(rowKey(memo))}
-              />
-            </li>
-          ))}
-        </ul>}
+        ) : (
+          <ul>
+            {visibleMemos.map((memo) => (
+              <li key={memo.id}>
+                <MainMemoItem
+                  memo={memo}
+                  onComplete={handleToggleMemoCompletion}
+                  onDelete={handleDeleteMemo}
+                  onEdit={onEdit}
+                  onPostpone={handlePostponeMemo}
+                  openLinkModal={openLinkModal}
+                  selectedPeriod={selectedPeriod}
+                  pending={pendingRows.get(rowKey(memo))}
+                />
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
       <div className="flex items-center p-2 h-1/12 dashboard-content-add">
         <input

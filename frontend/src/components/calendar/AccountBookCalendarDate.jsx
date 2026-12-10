@@ -4,10 +4,7 @@ import {
   ACCOUNTBOOK_MODAL_MODE,
   ACCOUNT_TYPE,
 } from "../../util/accountBookUtil";
-import {
-  getWeekDates,
-  handleDateClick,
-} from "../../util/calendarUtil";
+import { getWeekDates, handleDateClick } from "../../util/calendarUtil";
 import AccountBookModal from "../account-book/AccountBookModal";
 import AccountBookTag from "./AccountBookTag";
 import CalendarDate from "./CalendarDate";
@@ -33,7 +30,7 @@ export default function AccountBookCalendarDate({
     weeks,
     calendarDatas,
     holidays,
-    tagMaxCount
+    tagMaxCount,
   );
 
   function handleTagClick(tag) {

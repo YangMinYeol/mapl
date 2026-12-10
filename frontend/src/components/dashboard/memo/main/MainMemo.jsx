@@ -16,7 +16,10 @@ export default function MainMemo({
   previewChange,
 }) {
   return (
-    <section className="planner-panel primary-panel" aria-label="선택한 기간 메모">
+    <section
+      className="planner-panel primary-panel"
+      aria-label="선택한 기간 메모"
+    >
       <MainMemoHeader
         selectedDate={selectedDate}
         selectedPeriod={selectedPeriod}

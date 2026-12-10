@@ -22,13 +22,13 @@ router.delete("/", verifyToken, memoController.deleteMemo);
 router.delete("/linked/:linkId", verifyToken, memoController.deleteLinkedMemos);
 
 // 메모 완료 상태 변경
-router.post("/complete", verifyToken, memoController.toggleMemoCompletion);
+router.post("/complete", verifyToken, memoController.setMemoCompletion);
 
 // 링크된 메모 완료 상태 일괄 변경
 router.post(
   "/complete-linked",
   verifyToken,
-  memoController.toggleLinkedMemosCompletion
+  memoController.setLinkedMemosCompletion,
 );
 
 // 메모 미루기

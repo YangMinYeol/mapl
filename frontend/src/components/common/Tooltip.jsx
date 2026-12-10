@@ -1,7 +1,12 @@
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
-export default function Tooltip({ children, content, className = "", focusable = false }) {
+export default function Tooltip({
+  children,
+  content,
+  className = "",
+  focusable = false,
+}) {
   const id = useId();
   const anchor = useRef(null);
   const popup = useRef(null);
@@ -12,10 +17,19 @@ export default function Tooltip({ children, content, className = "", focusable =
       const rect = anchor.current.getBoundingClientRect();
       const tip = popup.current;
       const margin = 8;
-      const top = rect.bottom + margin + tip.offsetHeight <= window.innerHeight
-        ? rect.bottom + margin : rect.top - margin - tip.offsetHeight;
+      const top =
+        rect.bottom + margin + tip.offsetHeight <= window.innerHeight
+          ? rect.bottom + margin
+          : rect.top - margin - tip.offsetHeight;
       tip.style.top = Math.max(margin, top) + "px";
-      tip.style.left = Math.max(margin, Math.min(rect.left, document.documentElement.clientWidth - tip.offsetWidth - margin)) + "px";
+      tip.style.left =
+        Math.max(
+          margin,
+          Math.min(
+            rect.left,
+            document.documentElement.clientWidth - tip.offsetWidth - margin,
+          ),
+        ) + "px";
     }
     position();
     window.addEventListener("resize", position);
@@ -26,16 +40,32 @@ export default function Tooltip({ children, content, className = "", focusable =
     };
   }, [visible, content]);
   return (
-    <div ref={anchor} className={`relative inline-block ${className}`}
-      tabIndex={focusable ? 0 : undefined} aria-describedby={focusable && visible ? id : undefined}
-      onMouseEnter={() => setVisible(true)} onMouseLeave={() => setVisible(false)}
-      onFocus={() => setVisible(true)} onBlur={() => setVisible(false)}
-      onKeyDown={(event) => { if (event.key === "Escape") setVisible(false); }}>
+    <div
+      ref={anchor}
+      className={`relative inline-block ${className}`}
+      tabIndex={focusable ? 0 : undefined}
+      aria-describedby={focusable && visible ? id : undefined}
+      onMouseEnter={() => setVisible(true)}
+      onMouseLeave={() => setVisible(false)}
+      onFocus={() => setVisible(true)}
+      onBlur={() => setVisible(false)}
+      onKeyDown={(event) => {
+        if (event.key === "Escape") setVisible(false);
+      }}
+    >
       {children}
-      {visible && createPortal(
-        <div ref={popup} id={id} className="planner-tooltip planner-tag-tooltip" role="tooltip">{content}</div>,
-        document.body
-      )}
+      {visible &&
+        createPortal(
+          <div
+            ref={popup}
+            id={id}
+            className="planner-tooltip planner-tag-tooltip"
+            role="tooltip"
+          >
+            {content}
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }

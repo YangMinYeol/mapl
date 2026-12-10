@@ -16,7 +16,9 @@ export default function useHolidayData(currentDate, enabled = true) {
       setHolidays(data);
     };
     load();
-    return () => { current = false; };
+    return () => {
+      current = false;
+    };
   }, [currentDate, enabled]);
 
   return { holidays };

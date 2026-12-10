@@ -15,15 +15,15 @@ router.patch("/:id/comments/:commentId", verifyToken, reportComments.update);
 router.delete("/:id/comments/:commentId", verifyToken, reportComments.remove);
 
 // 오류 보고 게시글 등록
-router.post(
-  "/",
-  verifyToken,
-  uploadBoardImages,
-  reportController.addReport
-);
+router.post("/", verifyToken, uploadBoardImages, reportController.addReport);
 
 // 오류 보고 게시글 삭제
-router.delete("/:id", verifyToken, reportController.requireReportDeleteAccess, reportController.deleteReport);
+router.delete(
+  "/:id",
+  verifyToken,
+  reportController.requireReportDeleteAccess,
+  reportController.deleteReport,
+);
 
 // 오류 보고 게시글 수정 추가
 router.put(
@@ -31,10 +31,15 @@ router.put(
   verifyToken,
   reportController.requireReportAuthor,
   uploadBoardImages,
-  reportController.updateReport
+  reportController.updateReport,
 );
 
 // 진행 상태 변경
-router.patch("/:id/status", verifyToken, requireAdmin, reportController.updateStatus);
+router.patch(
+  "/:id/status",
+  verifyToken,
+  requireAdmin,
+  reportController.updateStatus,
+);
 
 module.exports = router;

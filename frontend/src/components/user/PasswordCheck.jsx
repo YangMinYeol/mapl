@@ -1,6 +1,5 @@
 import BusyButton from "../common/BusyButton";
 import { useContext, useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { verifyPassword } from "../../api/user";
 import { useModal } from "../../context/ModalContext";
 import { UserContext } from "../../context/UserContext";
@@ -13,7 +12,6 @@ export function PasswordCheck({ onVerified }) {
   const checking = useRef(null);
   const { openModal } = useModal();
   const handleError = useErrorHandler();
-  const navigate = useNavigate();
   useEffect(() => () => checking.current?.abort(), []);
 
   const handlePasswordCheck = async (event) => {
@@ -27,10 +25,12 @@ export function PasswordCheck({ onVerified }) {
     checking.current = controller;
     setIsChecking(true);
     try {
-      await verifyPassword(password, controller.signal);
+      const { verification } = await verifyPassword(
+        password,
+        controller.signal,
+      );
       controller.signal.throwIfAborted();
-      onVerified();
-      navigate("/user/profile/edit");
+      onVerified(verification);
     } catch (error) {
       handleError(error);
     } finally {
@@ -40,12 +40,21 @@ export function PasswordCheck({ onVerified }) {
   };
 
   return (
-    <form className="profile-form profile-check" onSubmit={handlePasswordCheck} aria-busy={isChecking}>
+    <form
+      className="profile-form profile-check"
+      onSubmit={handlePasswordCheck}
+      aria-busy={isChecking}
+    >
       <section className="profile-check-card">
         <h2>계정 확인</h2>
         <div className="profile-check-fields">
           <label htmlFor="check-id">아이디</label>
-          <input id="check-id" className="mapl-input" value={user.userId} readOnly />
+          <input
+            id="check-id"
+            className="mapl-input"
+            value={user.userId}
+            readOnly
+          />
           <label htmlFor="current-password">현재 비밀번호</label>
           <input
             id="current-password"
@@ -59,7 +68,9 @@ export function PasswordCheck({ onVerified }) {
         </div>
       </section>
       <div className="profile-actions">
-        <BusyButton className="mapl-button" type="submit" busy={isChecking}>확인</BusyButton>
+        <BusyButton className="mapl-button" type="submit" busy={isChecking}>
+          확인
+        </BusyButton>
       </div>
     </form>
   );

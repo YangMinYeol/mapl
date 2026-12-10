@@ -7,7 +7,7 @@ export default defineConfig({
   define: {
     "process.env": {},
   },
-  server:{
-    host:true
-  }
+  server: {
+    host: true,
+  },
 });

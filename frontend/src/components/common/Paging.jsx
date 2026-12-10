@@ -10,7 +10,13 @@ export default function Paging({ currentPage, totalPages, onPageChange }) {
   if (totalPages < 2) return null;
 
   const MAX_PAGES = 5;
-  const startPage = Math.max(1, Math.min(totalPages - MAX_PAGES + 1, currentPage - Math.floor(MAX_PAGES / 2)));
+  const startPage = Math.max(
+    1,
+    Math.min(
+      totalPages - MAX_PAGES + 1,
+      currentPage - Math.floor(MAX_PAGES / 2),
+    ),
+  );
   const endPage = Math.min(totalPages, startPage + MAX_PAGES - 1);
   const pageNumbers = [];
 

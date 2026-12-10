@@ -16,21 +16,40 @@ const path = require("path");
 
 const app = express();
 const port = 5000;
+// 배포 환경에서 확인한 프록시 주소만 전달 IP를 설정할 수 있다.
+if (process.env.TRUSTED_PROXY_CIDRS)
+  app.set("trust proxy", process.env.TRUSTED_PROXY_CIDRS);
 
 const authOrigins = new Set([
   "http://localhost:5173",
   "http://127.0.0.1:5173",
   "https://mapl.vercel.app",
-  ...(process.env.FRONTEND_ORIGINS || "").split(",").map((origin) => origin.trim()).filter(Boolean),
+  ...(process.env.FRONTEND_ORIGINS || "")
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter(Boolean),
 ]);
-const cookieRoutes = new Set(["/api/user/login", "/api/user/refresh", "/api/user/logout", "/api/social/exchange"]);
-app.use(cors((req, callback) => {
-  const origin = req.get("Origin");
-  const usesAuthCookie = cookieRoutes.has(req.path.replace(/\/$/, ""));
-  callback(null, usesAuthCookie
-    ? { origin: authOrigins.has(origin) ? origin : false, credentials: true }
-    : {});
-}));
+const cookieRoutes = new Set([
+  "/api/user/login",
+  "/api/user/refresh",
+  "/api/user/logout",
+  "/api/social/exchange",
+]);
+app.use(
+  cors((req, callback) => {
+    const origin = req.get("Origin");
+    const usesAuthCookie = cookieRoutes.has(req.path.replace(/\/$/, ""));
+    callback(
+      null,
+      usesAuthCookie
+        ? {
+            origin: authOrigins.has(origin) ? origin : false,
+            credentials: true,
+          }
+        : {},
+    );
+  }),
+);
 app.use(express.json());
 app.use(cookieParser());
 

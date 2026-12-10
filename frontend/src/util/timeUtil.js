@@ -21,8 +21,11 @@ function formatClockMinutes(minutes) {
 }
 
 export function getDefaultMemoTimes(now = new Date()) {
-  const minutes = now.getHours() * 60 + now.getMinutes()
-    + now.getSeconds() / 60 + now.getMilliseconds() / 60000;
+  const minutes =
+    now.getHours() * 60 +
+    now.getMinutes() +
+    now.getSeconds() / 60 +
+    now.getMilliseconds() / 60000;
   const start = Math.min(lastFiveMinuteSlot, Math.ceil(minutes / 5) * 5);
   return {
     startTime: formatClockMinutes(start),
