@@ -1,0 +1,59 @@
+name: CI
+
+# on은 시작 조건 main을 대상으로 PR을 열거나 그 PR에 새 커밋을 올리면 실행된다.
+on:
+  pull_request:
+    branches: [main]
+
+# 이 워크플로우에 코드 읽기 권한을 준다.
+permissions:
+  contents: read
+
+jobs:
+  frontend-test:
+    # 검사를 실행할 컴퓨터, GitHub가 Ubuntu환경을 제공
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: frontend
+    # 실행 순서 저장소 코드를 가져오고 로컬에서 확인한 것과 같은 Node24 계열을 준비합니다.
+    # 폴더에서 npm ci를 실행하고 의존성을 설치 후 npm test 실행
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+
+  backend-test:
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+
+      - run: npm ci
+      - run: npm test
+
+  quality-check:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run format:check
