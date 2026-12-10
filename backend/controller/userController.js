@@ -4,6 +4,15 @@ const jwt = require("jsonwebtoken");
 const userModel = require("../model/userModel");
 const { isCurrentSession } = require("../model/sessionModel");
 const {
+  setRefreshCookie,
+  clearRefreshCookie,
+} = require("../util/refreshCookie");
+const {
+  EMAIL_PATTERN,
+  PASSWORD_PATTERN,
+  PASSWORD_MESSAGE,
+} = require("../util/accountValidation");
+const {
   retryAfter,
   recordFailure,
   clearFailures,
@@ -18,14 +27,8 @@ const signupFields = {
     /^[a-zA-Z][a-zA-Z0-9]{7,15}$/,
     "영문자로 시작하는 영문·숫자 8~16자를 입력해 주세요.",
   ],
-  password: [
-    /^(?=.*[a-zA-Z])(?=.*[!@#$%^*+=.-])(?=.*[0-9]).{8,15}$/,
-    "영문, 숫자, 특수문자를 포함해 8~15자로 입력해 주세요.",
-  ],
-  email: [
-    /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/,
-    "이메일 형식을 확인해 주세요.",
-  ],
+  password: [PASSWORD_PATTERN, PASSWORD_MESSAGE],
+  email: [EMAIL_PATTERN, "이메일 형식을 확인해 주세요."],
 };
 
 function nicknameConflict(error) {
@@ -45,6 +48,7 @@ function getNicknameError(nickname) {
   return "";
 }
 
+// 일반·소셜 로그인은 같은 세션을 발급하고, 시연·게시판 작성용 계정에는 토큰을 발급하지 않는다.
 function issueSession(res, user) {
   if (user.role === "demo" || user.role === "author") {
     return res.status(401).json({ message: LOGIN_FAIL_MESSAGE });
@@ -62,12 +66,7 @@ function issueSession(res, user) {
     expiresIn: REFRESH_TOKEN_EXPIRATION,
   });
 
-  res.cookie("refreshToken", refreshToken, {
-    httpOnly: true, // 클라이언트 측에서 쿠키를 읽을 수 없도록
-    secure: true, // HTTPS 환경에서만 쿠키 전송
-    sameSite: "None", // Cross-site 요청에 대해 쿠키를 전송
-    path: "/",
-  });
+  setRefreshCookie(res, refreshToken);
 
   const {
     password: userPassword,
@@ -85,7 +84,7 @@ function loginWait(res, seconds) {
     .json({ message: `여러 번 틀렸어요. ${seconds}초 후 다시 시도해 주세요.` });
 }
 
-// 로그인
+// 공개 시연 계정은 비밀번호를 확인한 뒤 브라우저에서 열 프로필만 반환한다.
 async function login(req, res) {
   const { userId, password } = req.body ?? {};
   if (
@@ -119,12 +118,7 @@ async function login(req, res) {
     }
     clearFailures(key);
     if (user.role === "demo") {
-      res.clearCookie("refreshToken", {
-        httpOnly: true,
-        secure: true,
-        sameSite: "None",
-        path: "/",
-      });
+      clearRefreshCookie(res);
       return res.json({ demoProfile: user.userId });
     }
     return issueSession(res, user);
@@ -136,7 +130,6 @@ async function login(req, res) {
   }
 }
 
-// 아이디, 이메일 중복확인
 async function checkUserIdOrEmail(req, res) {
   const { field, value } = req.body;
   if ((field !== "userId" && field !== "email") || typeof value !== "string") {
@@ -158,7 +151,6 @@ async function checkUserIdOrEmail(req, res) {
   }
 }
 
-// 회원가입
 async function signup(req, res) {
   const { userId, password, email } = req.body ?? {};
   try {
@@ -269,12 +261,7 @@ async function refreshToken(req, res) {
   try {
     const decoded = jwt.verify(refreshToken, process.env.REFRESH_TOKEN_SECRET);
     if (!(await isCurrentSession(decoded))) {
-      res.clearCookie("refreshToken", {
-        httpOnly: true,
-        secure: true,
-        sameSite: "None",
-        path: "/",
-      });
+      clearRefreshCookie(res);
       return res.status(401).json({ message: "다시 로그인해 주세요." });
     }
 
@@ -336,7 +323,7 @@ async function requireProfileVerification(req, res, next) {
   });
 }
 
-// 비밀번호 확인
+// 본인 확인 결과를 현재 계정과 비밀번호에 묶어 다른 계정에서 재사용할 수 없게 한다.
 async function verifyPassword(req, res) {
   const { password } = req.body ?? {};
   res.set("Cache-Control", "no-store");
@@ -370,7 +357,6 @@ async function verifyPassword(req, res) {
   }
 }
 
-// 회원탈퇴
 async function deleteAccount(req, res) {
   try {
     const id = req.user.id;
@@ -386,7 +372,6 @@ async function deleteAccount(req, res) {
   }
 }
 
-// 회원 정보 수정
 async function updateProfile(req, res) {
   try {
     const id = req.user.id;

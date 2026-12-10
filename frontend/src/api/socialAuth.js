@@ -6,6 +6,7 @@ const encode = (bytes) =>
     .replace(/\//g, "_")
     .replace(/=+$/, "");
 
+// 확인값 원본은 이 탭에 보관하고 해시만 서버에 보내, 돌아왔을 때 같은 탭에서 로그인을 마친다.
 export async function startSocialLogin(provider, returnTo) {
   const verifier = encode(crypto.getRandomValues(new Uint8Array(32)));
   const challenge = encode(

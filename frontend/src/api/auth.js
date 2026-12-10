@@ -81,6 +81,7 @@ export async function fetchWithAuth(url, options = {}) {
 
   let newAccessToken = localStorage.getItem("accessToken");
   if (!newAccessToken || newAccessToken === accessToken) {
+    // 동시에 만료된 요청은 갱신을 한 번만 하고, 종료된 세션은 새 세션의 갱신 상태를 지우지 않는다.
     pendingRefresh ??= refreshAccessToken(sessionSignal).finally(() => {
       if (!sessionSignal.aborted) pendingRefresh = undefined;
     });

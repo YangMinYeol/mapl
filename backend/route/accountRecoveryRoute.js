@@ -3,14 +3,18 @@ const { createHash, createHmac, randomBytes } = require("node:crypto");
 const bcrypt = require("bcrypt");
 const nodemailer = require("nodemailer");
 const db = require("../db");
+const { clearRefreshCookie } = require("../util/refreshCookie");
+const {
+  EMAIL_PATTERN,
+  PASSWORD_PATTERN,
+  PASSWORD_MESSAGE,
+} = require("../util/accountValidation");
 const {
   resetEmailSubject,
   renderResetEmail,
 } = require("./accountRecoveryEmail");
 
 const router = express.Router();
-const EMAIL = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
-const PASSWORD = /^(?=.*[a-zA-Z])(?=.*[!@#$%^*+=.-])(?=.*[0-9]).{8,15}$/;
 const TOKEN = /^[a-zA-Z0-9_-]{43}$/;
 const invalidLink = "링크가 만료되었거나 이미 사용됐어요.";
 const resetLinkMinutes = 5;
@@ -125,6 +129,7 @@ async function sendEmail(settings, to, title, body) {
   }
 }
 
+// 예전 데이터에서 이메일이 겹치더라도 하나의 일반 계정을 특정할 수 있을 때만 복구한다.
 async function findRecoveryAccount(mode, email, userId) {
   const { rows } = await db.query(
     `SELECT u.id, u.user_id, u.email FROM users u
@@ -178,7 +183,7 @@ router.post("/request", async (req, res, next) => {
   if (
     !["id", "password"].includes(mode) ||
     normalizedEmail.length > 100 ||
-    !EMAIL.test(normalizedEmail) ||
+    !EMAIL_PATTERN.test(normalizedEmail) ||
     (mode === "password" && (!enteredId || enteredId.length > 20))
   ) {
     return res
@@ -225,9 +230,9 @@ router.post("/reset", async (req, res, next) => {
   const { token, password } = req.body ?? {};
   if (typeof token !== "string" || !TOKEN.test(token))
     return res.status(400).json({ message: invalidLink });
-  if (typeof password !== "string" || !PASSWORD.test(password)) {
+  if (typeof password !== "string" || !PASSWORD_PATTERN.test(password)) {
     return res.status(400).json({
-      message: "영문, 숫자, 특수문자를 포함해 8~15자로 입력해 주세요.",
+      message: PASSWORD_MESSAGE,
     });
   }
   try {
@@ -265,12 +270,7 @@ router.post("/reset", async (req, res, next) => {
       [digest, passwordHash],
     );
     if (!rows.length) return res.status(400).json({ message: invalidLink });
-    res.clearCookie("refreshToken", {
-      httpOnly: true,
-      secure: true,
-      sameSite: "None",
-      path: "/",
-    });
+    clearRefreshCookie(res);
     return res.json({
       message: "비밀번호를 변경했어요. 새 비밀번호로 로그인해 주세요.",
     });

@@ -201,7 +201,7 @@ module.exports = function socialRoutes(allowedOrigins) {
           message: "소셜 로그인 요청이 만료됐어요. 다시 시도해 주세요.",
         });
       }
-      // Different login tickets for the same social account must share one account.
+      // 같은 소셜 계정으로 동시에 가입해도 먼저 만든 계정을 다음 요청에서 사용한다.
       await client.query(
         "SELECT pg_advisory_xact_lock(hashtext($1), hashtext($2))",
         [exchange.provider, exchange.subject],

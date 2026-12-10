@@ -3,6 +3,7 @@ const router = express.Router();
 const userController = require("../controller/userController");
 const verifyToken = require("../middleware/authMiddleware");
 const accountRecoveryRoute = require("./accountRecoveryRoute");
+const { clearRefreshCookie } = require("../util/refreshCookie");
 
 router.use("/recovery", accountRecoveryRoute);
 
@@ -20,12 +21,7 @@ router.post("/check-duplicate", userController.checkUserIdOrEmail);
 router.post("/refresh", userController.refreshToken);
 
 router.post("/logout", (_req, res) => {
-  res.clearCookie("refreshToken", {
-    httpOnly: true,
-    secure: true,
-    sameSite: "None",
-    path: "/",
-  });
+  clearRefreshCookie(res);
   res.sendStatus(204);
 });
 
