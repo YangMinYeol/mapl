@@ -5,6 +5,8 @@
   --mapl-font: Pretendard, "Noto Sans KR", "Malgun Gothic", sans-serif;
   --mapl-motion-fast: 150ms ease-out;
   --mapl-motion-slide: 240ms cubic-bezier(0.2, 0.7, 0.25, 1);
+  --mapl-menu-shadow: 0 6px 18px
+    color-mix(in srgb, var(--mapl-ink) 10%, transparent);
 }
 
 .ledger-filters {
@@ -109,11 +111,32 @@
 }
 
 .mapl-user-menu {
-  box-shadow: 0 6px 18px color-mix(in srgb, var(--mapl-ink) 10%, transparent);
+  box-shadow: var(--mapl-menu-shadow);
 }
 .mapl-user-menu a,
 .mapl-user-menu-trigger {
   transition: background-color var(--mapl-motion-fast);
+}
+
+.mapl-nav-item {
+  border-radius: var(--mapl-control-radius);
+  color: var(--mapl-muted);
+  cursor: pointer;
+  transition:
+    color var(--mapl-motion-fast),
+    background-color var(--mapl-motion-fast);
+}
+.mapl-nav-item:enabled:hover:not([aria-current="page"]) {
+  background: var(--mapl-hover);
+}
+.mapl-nav-item[aria-current="page"] {
+  background: var(--mapl-selected);
+  color: var(--mapl-ink);
+  font-weight: 500;
+}
+.mapl-nav-item:focus-visible {
+  outline: 2px solid var(--mapl-focus);
+  outline-offset: 2px;
 }
 
 .planner-action,

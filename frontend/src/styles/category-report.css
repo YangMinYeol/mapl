@@ -113,40 +113,28 @@
   font-weight: 500;
   box-shadow: 0 1px 3px color-mix(in srgb, var(--mapl-ink) 12%, transparent);
 }
-.category-button,
-.category-primary {
-  border: 1px solid var(--mapl-line);
-  border-radius: 5px;
+.category-action {
   padding: 6px 11px;
   font-size: 13px;
-  background: var(--mapl-surface);
-}
-.category-primary {
-  background: var(--mapl-ink);
-  border-color: var(--mapl-ink);
-  color: var(--mapl-on-ink);
 }
 .category-primary span {
   margin-right: 4px;
 }
-.category-report button:enabled {
+.category-report button:not(.mapl-button):enabled {
   cursor: pointer;
 }
-.category-report button {
+.category-report button:not(.mapl-button) {
   transition:
     background-color var(--mapl-motion-fast),
     color var(--mapl-motion-fast);
 }
-.category-report button:enabled:hover {
+.category-report button:not(.mapl-button):enabled:hover {
   background: var(--mapl-hover);
 }
 .category-report .category-tabs button[aria-pressed="true"]:hover {
   background: var(--mapl-ink-hover);
 }
-.category-report .category-primary:enabled:hover {
-  background: var(--mapl-ink-hover);
-}
-.category-report button:disabled {
+.category-report button:not(.mapl-button):disabled {
   opacity: 0.45;
   cursor: default;
 }

@@ -115,11 +115,7 @@ export default function UserSidebar({ selectedItem, demoAsset, demoIdentity }) {
                     type="button"
                     disabled={isDemoDisabled}
                     aria-current={isCurrentPage ? "page" : undefined}
-                    className={`flex max-w-full cursor-pointer items-center rounded-md px-2.5 py-2 text-[13px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mapl-focus md:my-1 md:w-full md:px-3 md:py-2.5 ${
-                      isCurrentPage
-                        ? "bg-mapl-selected font-medium text-deep-green"
-                        : "text-mapl-muted hover:bg-mapl-hover"
-                    }`}
+                    className="mapl-nav-item flex max-w-full items-center px-2.5 py-2 text-[13px] md:my-1 md:w-full md:px-3 md:py-2.5"
                     onClick={() =>
                       navigate(demoAsset ? "/demo/categories" : item.to)
                     }

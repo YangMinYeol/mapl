@@ -124,7 +124,11 @@ export default function CategoryReport({
         {monthlyError && (
           <div className="report-chart-error" role="status">
             <p>이번 달 거래를 불러오지 못했어요.</p>
-            <button className="category-button" type="button" onClick={onRetry}>
+            <button
+              className="category-action mapl-button mapl-button-outline"
+              type="button"
+              onClick={onRetry}
+            >
               다시 시도
             </button>
           </div>

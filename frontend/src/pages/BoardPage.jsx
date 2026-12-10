@@ -493,6 +493,7 @@ export default function BoardPage() {
           <button
             key={key}
             type="button"
+            className="mapl-nav-item"
             disabled={savingPost}
             aria-current={activeBoard === key ? "page" : undefined}
             onClick={() => changeBoard(key)}

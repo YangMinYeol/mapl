@@ -11,25 +11,13 @@
 }
 .board-sidebar button {
   padding: 9px 12px;
-  border-radius: 6px;
   text-align: left;
   font-size: 13px;
-  color: var(--mapl-muted);
-  cursor: pointer;
 }
-.board-sidebar button,
 .board-editor [role="toolbar"] button {
   transition:
     background-color var(--mapl-motion-fast),
     color var(--mapl-motion-fast);
-}
-.board-sidebar button:hover {
-  background: var(--mapl-hover);
-}
-.board-sidebar button[aria-current="page"] {
-  background: var(--mapl-selected);
-  color: var(--mapl-ink);
-  font-weight: 500;
 }
 
 .board-surface {

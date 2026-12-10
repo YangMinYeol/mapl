@@ -91,7 +91,7 @@
     border: 1px solid var(--mapl-line);
     border-radius: var(--mapl-menu-radius);
     background: var(--mapl-surface);
-    box-shadow: 0 6px 18px color-mix(in srgb, var(--mapl-ink) 10%, transparent);
+    box-shadow: var(--mapl-menu-shadow);
     color: var(--mapl-ink);
     font: inherit;
     font-size: 12px;

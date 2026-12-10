@@ -205,7 +205,7 @@ export default function AccountBookCategory() {
             <p>한 달 동안의 수입과 지출을 카테고리별 비중으로 살펴보세요.</p>
           </div>
           <button
-            className="category-primary"
+            className="category-action category-primary mapl-button"
             disabled={disabled}
             onClick={openCategoryModal}
           >
@@ -262,7 +262,7 @@ export default function AccountBookCategory() {
               <div className="category-report-state" role="status">
                 <p>카테고리를 불러오지 못했어요.</p>
                 <button
-                  className="category-button"
+                  className="category-action mapl-button mapl-button-outline"
                   type="button"
                   onClick={() => reload().catch(() => {})}
                 >
