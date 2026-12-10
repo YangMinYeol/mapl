@@ -27,6 +27,7 @@ export function useMemoDataManager(user, selectedDate, currentDate) {
   const [calendarDatas, loadCalendarDatas, calendarState, updateCalendarMemos] =
     usePlannerList(userId ? calendarQuery : null);
 
+  // 마지막 연결본을 해제하면 원본도 분리되므로 서버가 돌려준 모든 ID를 두 화면에 반영한다.
   function applyDetachedMemos(ids) {
     const detached = new Set(ids);
     const update = (memos) =>

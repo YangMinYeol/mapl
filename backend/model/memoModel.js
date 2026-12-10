@@ -135,7 +135,7 @@ async function findOwnedMemo(client, userId, id) {
 const isIndependent = (memo) =>
   !memo.is_linked && (memo.link == null || memo.link === memo.id);
 
-// 메모 추가
+// 복사본은 독립된 기록으로 만들고, 연결본은 원본 그룹의 현재 내용과 완료 상태를 이어받는다.
 async function addMemo(memos, userId) {
   return withMemoTransaction(userId, async (client) => {
     const insertedMemos = [];
@@ -178,7 +178,6 @@ async function addMemo(memos, userId) {
   });
 }
 
-// 메모 추가
 async function insertMemo(
   client,
   {
@@ -220,6 +219,7 @@ async function insertMemo(
   return id;
 }
 
+// 오래된 화면에서 보낸 그룹 변경은 원본과 선택한 메모가 여전히 같은 그룹일 때만 허용한다.
 async function requireGroupMember(client, userId, memo, linkId) {
   if (linkId == null || !memo.is_linked || memo.link !== linkId)
     throw conflict();
@@ -232,7 +232,7 @@ async function requireGroupMember(client, userId, memo, linkId) {
   return ids;
 }
 
-// 메모 수정
+// 일정과 색상은 선택한 메모에 저장하고, 내용은 같은 그룹에 공유한다.
 async function updateMemo(memo, userId) {
   const {
     id,
@@ -399,7 +399,6 @@ async function postponeMemo(
   }
 }
 
-// 링크 연결되어있는 메모 목록 불러오기
 async function getLinkedMemos(linkId, userId) {
   const query = `
     SELECT ${memoColumns},
@@ -416,7 +415,7 @@ async function getLinkedMemos(linkId, userId) {
   return result.rows.map(mapMemoRow);
 }
 
-// 링크되어있는 메모 링크 해제
+// 연결본을 독립시킨다. 둘만 연결돼 있었다면 남은 원본도 독립 상태로 되돌린다.
 async function unlinkMemo(id, linkId, userId) {
   const expectedGroup = memoId(linkId);
   return withMemoTransaction(userId, async (client) => {
