@@ -371,6 +371,12 @@ body:has(#root .mapl-loading-page) {
   background: var(--mapl-ink);
   color: var(--mapl-on-ink);
 }
+.app-page-wait {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  background: var(--mapl-canvas);
+}
 .auth-route-wait .mapl-loading {
   color: inherit;
 }

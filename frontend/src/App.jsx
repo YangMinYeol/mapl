@@ -49,7 +49,9 @@ const authPagePaths = [
   "/login",
   "/signup",
   "/social-login",
-  "/account-recovery/*",
+  "/account-recovery/id",
+  "/account-recovery/password",
+  "/account-recovery/reset",
 ];
 const AccountRecoveryPage = lazy(() => import("./pages/AccountRecoveryPage"));
 const BoardPage = lazy(() => import("./pages/BoardPage"));
@@ -113,29 +115,46 @@ function AppContent({ expired }) {
     showBoard ||
     Boolean(user && matchPath("/user/accountbook/category", pathname));
   const isAuthPage = authPagePaths.some((path) => matchPath(path, pathname));
+  const isUserPage = [
+    "/user/profile",
+    "/user/profile/edit",
+    "/user/accountbook/category",
+  ].some((path) => matchPath(path, pathname));
+
+  if (
+    !matchPath("/", pathname) &&
+    !isAuthPage &&
+    !isUserPage &&
+    !isDemo &&
+    !showBoard
+  )
+    return <NotFoundPage />;
 
   return (
-    <div
-      className="flex flex-col app-container"
-      data-planner-route={showPlanner || undefined}
-      data-workspace-route={showWorkspace || undefined}
-      data-board-route={showBoard || undefined}
-      inert={expired ? "" : undefined}
-    >
-      {!isAuthPage && (!demoPage || showDemoPlanner) && (
-        <Header isLanding={showLanding} isDemo={demoBoard || showDemoPlanner} />
-      )}
-      <div className="flex-1 content">
-        <RetryBoundary key={pathname} message="화면을 불러오지 못했어요.">
-          <Suspense
-            fallback={
-              <DelayedFallback
-                className={isAuthPage ? "auth-route-wait" : "route-wait"}
-              >
-                <Loading placement="inline" showLabel={false} />
-              </DelayedFallback>
-            }
+    <RetryBoundary key={pathname} message="화면을 불러오지 못했어요.">
+      <Suspense
+        fallback={
+          <DelayedFallback
+            className={isAuthPage ? "auth-route-wait" : "app-page-wait"}
           >
+            <Loading placement="inline" showLabel={false} />
+          </DelayedFallback>
+        }
+      >
+        <div
+          className="flex flex-col app-container"
+          data-planner-route={showPlanner || undefined}
+          data-workspace-route={showWorkspace || undefined}
+          data-board-route={showBoard || undefined}
+          inert={expired ? "" : undefined}
+        >
+          {!isAuthPage && (!demoPage || showDemoPlanner) && (
+            <Header
+              isLanding={showLanding}
+              isDemo={demoBoard || showDemoPlanner}
+            />
+          )}
+          <div className="flex-1 content">
             <Routes>
               <Route path="/" element={user ? <MainPage /> : <LandingPage />} />
               <Route path="/login" element={<LoginPage />} />
@@ -159,11 +178,11 @@ function AppContent({ expired }) {
               <Route path="/user/*" element={<UserPage />} />
               <Route path="*" element={<NotFoundPage />} />
             </Routes>
-          </Suspense>
-        </RetryBoundary>
-      </div>
-      {!isAuthPage && !showLanding && <Footer />}
-    </div>
+          </div>
+          {!isAuthPage && !showLanding && <Footer />}
+        </div>
+      </Suspense>
+    </RetryBoundary>
   );
 }
 
