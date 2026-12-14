@@ -168,13 +168,12 @@ export default function SignupPage() {
         checkDuplicate("email", state.email),
       ]);
       if (controller.signal.aborted) return;
-      const duplicateErrors = {};
-      if (idCheck.isDuplicate)
-        duplicateErrors.userId = "이미 사용 중인 아이디예요.";
-      if (emailCheck.isDuplicate)
-        duplicateErrors.email = "이미 사용 중인 이메일이에요.";
-      if (Object.keys(duplicateErrors).length) {
-        showFieldErrors(duplicateErrors);
+      if (idCheck.isDuplicate) {
+        showFieldErrors({ userId: "이미 사용 중인 아이디예요." });
+        return;
+      }
+      if (emailCheck.isDuplicate) {
+        showFieldErrors({ email: "이미 사용 중인 이메일이에요." });
         return;
       }
       if (idCheck.error || emailCheck.error) {

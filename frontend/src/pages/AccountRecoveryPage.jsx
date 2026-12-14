@@ -50,7 +50,11 @@ export default function AccountRecoveryPage({ mode }) {
       (!EMAIL_REGEX.test(email.trim()) ||
         (mode === "password" && !userId.trim()))
     ) {
-      setError("입력한 아이디와 이메일을 확인해 주세요.");
+      setError(
+        mode === "id"
+          ? "등록한 이메일을 확인해 주세요."
+          : "입력한 아이디와 이메일을 확인해 주세요.",
+      );
       return;
     }
     busy.current = true;
