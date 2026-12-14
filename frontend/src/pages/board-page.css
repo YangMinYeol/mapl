@@ -764,11 +764,11 @@
   margin-block-end: 8px;
 }
 
-.board-popular h2 {
-  padding: 6px 8px;
-  color: var(--mapl-muted);
-  font-size: 12px;
-  font-weight: 600;
+.board-popular-icon {
+  width: 11px;
+  height: 12px;
+  margin-inline-end: 6px;
+  color: var(--mapl-warning);
 }
 
 .board-skeleton .board-row:nth-child(even) .board-skeleton-cell:nth-child(2) {
