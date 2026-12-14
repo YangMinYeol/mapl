@@ -1,5 +1,8 @@
 import { addMonths, endOfMonth, format, startOfMonth } from "date-fns";
-import { getAccountBookSnapshot } from "../util/accountBookUtil.js";
+import {
+  getAccountBookSnapshot,
+  getCategoryNameKey,
+} from "../util/accountBookUtil.js";
 import {
   formatDateYYYYMMDD,
   getCalendarRange,
@@ -564,6 +567,20 @@ export function createPlannerDemo(initial, onChange, profile = null) {
     save({ ...data, categories, transactions });
   }
 
+  function checkCategoryName(name, existing) {
+    const key = getCategoryNameKey(name);
+    if (existing && getCategoryNameKey(existing.name) === key) return;
+    if (
+      data.categories.some(
+        (category) => getCategoryNameKey(category.name) === key,
+      )
+    ) {
+      throw Object.assign(new Error("이미 사용 중인 카테고리 이름이에요."), {
+        status: 422,
+      });
+    }
+  }
+
   const categoryApi = {
     async addAccountBookCategory({ name, type, colorId }) {
       if (
@@ -572,6 +589,7 @@ export function createPlannerDemo(initial, onChange, profile = null) {
       ) {
         throw new Error("카테고리는 유형별로 최대 20개까지 추가할 수 있어요.");
       }
+      checkCategoryName(name);
       const category = {
         id: data.nextId,
         name: name.trim(),
@@ -586,6 +604,9 @@ export function createPlannerDemo(initial, onChange, profile = null) {
       });
     },
     async updateAccountBookCategory({ id, name, colorId }) {
+      const existing = data.categories.find((category) => category.id === id);
+      if (!existing) throw new Error("수정할 카테고리를 찾지 못했어요.");
+      checkCategoryName(name, existing);
       const categories = data.categories.map((category) =>
         category.id === id
           ? {

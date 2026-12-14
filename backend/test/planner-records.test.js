@@ -93,6 +93,31 @@ test("수입과 지출 카테고리를 각각 추가하고 같은 유형의 다�
   assert.equal(income.sort_order, 2);
 });
 
+test("수입과 지출을 통틀어 같은 카테고리 이름을 다시 등록할 수 없다", async () => {
+  const first = await categories.addAccountBookCategory(2, "QA", "expense", 5);
+  const second = await categories.addAccountBookCategory(
+    2,
+    "Review",
+    "expense",
+    5,
+  );
+  const duplicate = { status: 422 };
+
+  await assert.rejects(
+    categories.addAccountBookCategory(2, " ｑａ ", "expense", 5),
+    duplicate,
+  );
+  await assert.rejects(
+    categories.updateAccountBookCategory(second.id, "ＱＡ", 5, 2),
+    duplicate,
+  );
+  await categories.updateAccountBookCategory(first.id, "QA", 5, 2);
+  await assert.rejects(
+    categories.addAccountBookCategory(2, "QA", "income", 5),
+    duplicate,
+  );
+});
+
 test("여러 메모 중 한 건이 실패하면 앞선 메모도 롤백한다", async () => {
   const memo = {
     content: "일정",

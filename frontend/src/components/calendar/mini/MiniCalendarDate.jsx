@@ -1,7 +1,12 @@
-import { format, isSameDay } from "date-fns";
+import { format, isBefore, isSameDay } from "date-fns";
 import { getDateTextColor, getWeekDates } from "../../../util/calendarUtil";
 
-export default function MiniCalendarDate({ calendarDate, date, setDate }) {
+export default function MiniCalendarDate({
+  calendarDate,
+  date,
+  setDate,
+  minDate,
+}) {
   const weeks = getWeekDates(calendarDate);
 
   return (
@@ -11,6 +16,7 @@ export default function MiniCalendarDate({ calendarDate, date, setDate }) {
           {week.map((d, index) => (
             <button
               type="button"
+              disabled={Boolean(minDate && isBefore(d, minDate))}
               key={index}
               aria-label={format(d, "yyyy년 M월 d일")}
               aria-pressed={isSameDay(d, date)}

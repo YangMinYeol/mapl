@@ -23,6 +23,8 @@ export default function DateTimeInput({
   showDateSelect,
   setShowDateSelect,
   hideLabel = false,
+  minDate,
+  minTime,
 }) {
   const trigger = useRef(null);
   const timeTrigger = useRef(null);
@@ -97,6 +99,7 @@ export default function DateTimeInput({
           >
             <MiniCalendar
               date={calendarDate}
+              minDate={minDate ? toCalendarDate(minDate) : undefined}
               setDate={(nextDate) => {
                 setDate(nextDate);
                 setShowDateSelect(false);
@@ -122,6 +125,7 @@ export default function DateTimeInput({
           >
             <TimeFields
               time={time}
+              minTime={minTime}
               setTime={setTime}
               onDone={() => {
                 setTimeOpen(false);
@@ -135,7 +139,7 @@ export default function DateTimeInput({
   );
 }
 
-function TimeFields({ time, setTime, onDone }) {
+function TimeFields({ time, minTime, setTime, onDone }) {
   const [hour24, minute] = (time || "12:00").split(":").map(Number);
   const hour = hour24 % 12 || 12;
   const afternoon = hour24 >= 12;
@@ -192,7 +196,17 @@ function TimeFields({ time, setTime, onDone }) {
           ))}
         </Dropdown>
       </div>
-      <button type="button" className="record-time-done" onClick={onDone}>
+      {minTime && time < minTime && (
+        <p className="record-error" role="alert">
+          종료는 시작과 같거나 이후여야 해요.
+        </p>
+      )}
+      <button
+        type="button"
+        className="record-time-done"
+        disabled={Boolean(minTime && time < minTime)}
+        onClick={onDone}
+      >
         완료
       </button>
     </div>

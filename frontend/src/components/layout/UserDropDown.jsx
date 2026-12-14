@@ -1,7 +1,11 @@
 import { faCaretDown } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { startTransition, useEffect, useId, useRef, useState } from "react";
-import { Link, useMatch, useNavigate } from "react-router-dom";
+import { Link, useLocation, useMatch, useNavigate } from "react-router-dom";
+import {
+  authReturnState,
+  isProtectedSessionLocation,
+} from "../../util/authDestination";
 import AdminBadge from "../common/AdminBadge";
 
 export default function UserDropDown({ user, handleLogout, isDemo = false }) {
@@ -10,7 +14,15 @@ export default function UserDropDown({ user, handleLogout, isDemo = false }) {
   const container = useRef(null);
   const trigger = useRef(null);
   const isBoardPage = Boolean(useMatch("/board"));
+  const onMemberPage = useMatch("/user/*");
+  const onDemoCategory = useMatch("/demo/categories");
   const navigate = useNavigate();
+  const location = useLocation();
+  const logoutTo = isDemo
+    ? "/"
+    : isProtectedSessionLocation(location)
+      ? "/login"
+      : null;
 
   useEffect(() => {
     if (!open) return;
@@ -31,7 +43,7 @@ export default function UserDropDown({ user, handleLogout, isDemo = false }) {
       label: "가계부 카테고리",
       to: isDemo ? "/demo/categories" : "/user/accountbook/category",
     },
-    { label: "로그아웃", to: "/", onClick: handleLogout },
+    { label: "로그아웃", to: logoutTo ?? location, onClick: handleLogout },
   ];
 
   return (
@@ -75,15 +87,22 @@ export default function UserDropDown({ user, handleLogout, isDemo = false }) {
             <div className="flex flex-col gap-[4px]">
               {menuItems.map((item) => (
                 <Link
-                  key={item.to}
+                  key={item.label}
                   to={item.to}
                   onClick={(event) => {
                     setOpen(false);
                     if (!item.onClick) return;
                     event.preventDefault();
-                    // Route and session must change together before the protected page redirects.
+                    // 보호 화면에서 나갈 때 로그인 후 돌아올 주소도 함께 넘긴다.
                     startTransition(() => {
-                      navigate(item.to, { replace: true });
+                      if (logoutTo)
+                        navigate(logoutTo, {
+                          replace: true,
+                          state:
+                            logoutTo === "/login"
+                              ? authReturnState(location)
+                              : undefined,
+                        });
                       item.onClick();
                     });
                   }}
@@ -96,6 +115,14 @@ export default function UserDropDown({ user, handleLogout, isDemo = false }) {
           </div>
         )}
       </div>
+      {(onMemberPage || onDemoCategory) && (
+        <Link
+          to={isDemo ? "/demo" : "/"}
+          className="shrink-0 rounded-md px-2 py-1 hover:bg-mapl-on-ink/10 focus-visible:outline-2 focus-visible:outline-offset-2"
+        >
+          달력
+        </Link>
+      )}
       <Link
         to={
           isBoardPage

@@ -33,6 +33,8 @@ async function addAccountBookCategory(req, res) {
       .status(200)
       .json({ message: "가계부 카테고리가 추가되었습니다." });
   } catch (error) {
+    if (error.status === 422)
+      return res.status(422).json({ message: error.message });
     console.error("가계부 카테고리 추가 오류:", error);
     return res
       .status(500)
@@ -54,8 +56,8 @@ async function updateAccountBookCategory(req, res) {
       .status(200)
       .json({ message: "가계부 카테고리가 수정되었습니다." });
   } catch (error) {
-    if (error.status === 409)
-      return res.status(409).json({ message: error.message });
+    if ([409, 422].includes(error.status))
+      return res.status(error.status).json({ message: error.message });
     console.error("가계부 카테고리 수정 오류:", error);
     return res
       .status(500)

@@ -9,11 +9,18 @@ const chartFilters = ACCOUNT_TYPE_FILTER.filter(
   ({ value }) => value !== ACCOUNT_TYPE.ALL,
 );
 
-export function AccountBookPieChart({ dashboardDatas }) {
-  const [{ type, animate }, setSelection] = useState({
-    type: ACCOUNT_TYPE.INCOME,
-    animate: false,
-  });
+export function AccountBookPieChart({
+  dashboardDatas,
+  selectedType,
+  onSelectType,
+}) {
+  const [animate, setAnimate] = useState(false);
+  const type =
+    selectedType ??
+    (dashboardDatas.length > 0 &&
+    dashboardDatas.every((item) => item.type === ACCOUNT_TYPE.INCOME)
+      ? ACCOUNT_TYPE.INCOME
+      : ACCOUNT_TYPE.EXPENSE);
   const title = type === ACCOUNT_TYPE.INCOME ? "수입" : "지출";
   const data = groupByCategory(
     dashboardDatas.filter((item) => item.type === type),
@@ -22,10 +29,8 @@ export function AccountBookPieChart({ dashboardDatas }) {
 
   function selectType(value) {
     if (type === value) return;
-    setSelection({
-      type: value,
-      animate: !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-    });
+    setAnimate(!window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    onSelectType(value);
   }
 
   return (
@@ -76,11 +81,9 @@ export function AccountBookPieChart({ dashboardDatas }) {
           className="ledger-chart-slot ledger-chart-categories"
           role="region"
           aria-label={`${title} 카테고리별 금액과 비중`}
-          tabIndex={0}
+          tabIndex={data.length ? 0 : undefined}
         >
-          {data.length === 0 ? (
-            <p className="ledger-chart-empty">표시할 카테고리가 없어요.</p>
-          ) : (
+          {data.length > 0 && (
             <ul>
               {data.map(({ id, name, value, colorHex }) => (
                 <li key={id}>

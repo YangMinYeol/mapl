@@ -5,6 +5,7 @@ import { UserContext } from "../../context/UserContext";
 import { usePlannerAsset } from "../../context/PlannerDataContext";
 import { useDelayedBusy } from "../../hooks/useDelayedBusy";
 import BusyButton from "../common/BusyButton";
+import Tooltip from "../common/Tooltip";
 import { MENU_KEYS } from "../../constants/menuKeys";
 import "./asset-summary.css";
 
@@ -126,10 +127,19 @@ export default function UserSidebar({ selectedItem, demoAsset, demoIdentity }) {
                 return isDemoDisabled ? (
                   <div
                     key={item.key}
-                    title="회원정보를 보려면 실제 계정으로 로그인해 주세요."
-                    className="[&>button]:pointer-events-none"
+                    className="flex min-w-0 items-center gap-1.5"
                   >
                     {button}
+                    <Tooltip
+                      triggerLabel="회원정보 이용 안내"
+                      content={
+                        <>
+                          회원정보를 보려면
+                          <br />
+                          실제 계정으로 로그인해 주세요.
+                        </>
+                      }
+                    />
                   </div>
                 ) : (
                   button

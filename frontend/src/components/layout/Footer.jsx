@@ -11,7 +11,7 @@ export default function Footer() {
             minyeol0125@gmail.com
           </a>
         </div>
-        <p>&copy; 2024 My Planner. All Rights Reserved</p>
+        <p>&copy; {new Date().getFullYear()} My Planner. All Rights Reserved</p>
       </div>
     </footer>
   );

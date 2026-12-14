@@ -83,17 +83,3 @@ export function createMonthNavigationButton(direction, handleChangeMonth) {
 export function getDateKey(date) {
   return format(date, "yyyy-MM-dd");
 }
-
-// 날짜 클릭 핸들러
-export function handleDateClick(
-  date,
-  setSelectedDate,
-  setSelectedPeriod,
-  periods,
-) {
-  setSelectedDate(date);
-  if (periods.length)
-    setSelectedPeriod(
-      periods.find((period) => period.name === "Day") ?? periods[0],
-    );
-}

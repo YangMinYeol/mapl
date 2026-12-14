@@ -1,5 +1,5 @@
-import { format, isToday } from "date-fns";
-import { useLayoutEffect, useRef } from "react";
+import { format, isSameMonth, isToday } from "date-fns";
+import { useLayoutEffect, useRef, useState } from "react";
 import { TAG_TYPE } from "../../constants/tag";
 import { getDateKey, getDateTextColor } from "../../util/calendarUtil";
 
@@ -12,6 +12,7 @@ export default function CalendarDate({
   tagMaxCount,
   onTagCapacityChange,
   onDateClick,
+  onMoreClick = onDateClick,
   onTagClick,
   TagComponent,
   ModalComponent,
@@ -21,6 +22,7 @@ export default function CalendarDate({
 }) {
   const gridRef = useRef(null);
   const firstTagArea = useRef(null);
+  const [activeRange, setActiveRange] = useState(null);
   const monthIndex = currentDate.getFullYear() * 12 + currentDate.getMonth();
   const previousMonth = useRef(monthIndex);
 
@@ -46,7 +48,12 @@ export default function CalendarDate({
       const styles = getComputedStyle(area);
       const row = parseFloat(styles.getPropertyValue("--calendar-tag-height"));
       const gap = parseFloat(styles.getPropertyValue("--calendar-tag-gap"));
-      const height = area.getBoundingClientRect().height;
+      const height = Math.min(
+        ...Array.from(
+          gridRef.current.querySelectorAll(".calendar-tag-area"),
+          (cell) => cell.getBoundingClientRect().height,
+        ),
+      );
       onTagCapacityChange(
         Math.max(1, Math.floor((height + gap) / (row + gap))),
       );
@@ -55,8 +62,9 @@ export default function CalendarDate({
     measureCapacity();
     const observer = new ResizeObserver(measureCapacity);
     observer.observe(area);
+    observer.observe(gridRef.current);
     return () => observer.disconnect();
-  }, [onTagCapacityChange]);
+  }, [onTagCapacityChange, weeks.length]);
 
   return (
     <div
@@ -74,6 +82,9 @@ export default function CalendarDate({
               <div
                 key={dateIndex}
                 data-selected={selected || undefined}
+                data-outside-month={
+                  !isSameMonth(date, currentDate) || undefined
+                }
                 className={`date-cell flex flex-col h-full ${
                   selected
                     ? "bg-mapl-selected"
@@ -114,7 +125,7 @@ export default function CalendarDate({
                           aria-controls="planner-dashboard"
                           onClick={(event) => {
                             event.stopPropagation();
-                            onDateClick(date);
+                            onMoreClick(date);
                             if (
                               window.matchMedia("(max-width: 1023.98px)")
                                 .matches
@@ -133,6 +144,11 @@ export default function CalendarDate({
                           tag={tag}
                           date={date}
                           onClick={() => onTagClick(tag)}
+                          rangeActive={
+                            tag.type === TAG_TYPE.RANGE &&
+                            tag.id === activeRange
+                          }
+                          onRangeChange={setActiveRange}
                         />
                       ) : (
                         <div

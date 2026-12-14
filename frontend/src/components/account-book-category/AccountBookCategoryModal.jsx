@@ -5,7 +5,11 @@ import {
 } from "../../context/PlannerDataContext";
 import { useRefreshAfterChange } from "../../hooks/useRefreshAfterChange";
 import { getActionError } from "../../util/error";
-import { ACCOUNTBOOK_MODAL_MODE } from "../../util/accountBookUtil";
+import {
+  ACCOUNTBOOK_MODAL_MODE,
+  getCategoryNameKey,
+} from "../../util/accountBookUtil";
+import useCategoryStore from "../../stores/useCategoryStore";
 import { DEFAULT_COLOR_ID } from "../../util/util";
 import Palette from "../common/Palette";
 import { useColors } from "../../context/ColorContext";
@@ -21,10 +25,12 @@ export default function AccountBookCategoryModal({
   type,
   onSuccess,
   selectedItem,
+  defaultCategoryName,
 }) {
   const nameId = useId();
   const user = usePlannerUser();
   const {
+    demoCategories,
     categoryApi: {
       addAccountBookCategory,
       deleteAccountBookCategory,
@@ -38,7 +44,7 @@ export default function AccountBookCategoryModal({
     (color) => color.id === selectedColorId,
   )?.hex;
   const [categoryName, setCategoryName] = useState("");
-  const [isCategoryNameError, setIsCategoryNameError] = useState(false);
+  const [nameError, setNameError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const isEdit = mode === ACCOUNTBOOK_MODAL_MODE.EDIT;
   const refresh = useRefreshAfterChange();
@@ -51,12 +57,28 @@ export default function AccountBookCategoryModal({
   }, [isOpen, isEdit, selectedItem]);
 
   async function saveCategory() {
-    if (categoryName.trim() === "") {
-      setIsCategoryNameError(true);
+    const name = categoryName.trim();
+    const key = getCategoryNameKey(name);
+    if (!key) {
+      setNameError("카테고리명을 입력해 주세요.");
       return;
     }
 
-    const fields = { name: categoryName, colorId: selectedColorId };
+    const { ownerId, incomeCategories, expenseCategories } =
+      useCategoryStore.getState();
+    const categories =
+      demoCategories ??
+      (ownerId === user.id ? [...incomeCategories, ...expenseCategories] : []);
+    const unchanged = isEdit && getCategoryNameKey(selectedItem.name) === key;
+    if (
+      !unchanged &&
+      categories.some((category) => getCategoryNameKey(category.name) === key)
+    ) {
+      setNameError("이미 사용 중인 카테고리 이름이에요.");
+      return;
+    }
+
+    const fields = { name, colorId: selectedColorId };
     setIsLoading(true);
     try {
       if (isEdit) {
@@ -70,10 +92,12 @@ export default function AccountBookCategoryModal({
         onSuccess,
       );
     } catch (error) {
-      handleMutationError(
-        error,
-        "카테고리를 저장하지 못했어요. 다시 시도해 주세요.",
-      );
+      if (error.status === 422) setNameError(error.message);
+      else
+        handleMutationError(
+          error,
+          "카테고리를 저장하지 못했어요. 다시 시도해 주세요.",
+        );
     } finally {
       setIsLoading(false);
     }
@@ -92,7 +116,7 @@ export default function AccountBookCategoryModal({
   function closeModal() {
     setCategoryName("");
     setSelectedColorId(DEFAULT_COLOR_ID);
-    setIsCategoryNameError(false);
+    setNameError("");
     onClose();
   }
 
@@ -106,15 +130,15 @@ export default function AccountBookCategoryModal({
           value={categoryName}
           onChange={(event) => {
             setCategoryName(event.target.value);
-            setIsCategoryNameError(false);
+            setNameError("");
           }}
           maxLength={20}
-          aria-invalid={isCategoryNameError || undefined}
-          aria-describedby={isCategoryNameError ? `${nameId}-error` : undefined}
+          aria-invalid={Boolean(nameError) || undefined}
+          aria-describedby={nameError ? `${nameId}-error` : undefined}
         />
-        {isCategoryNameError && (
+        {nameError && (
           <p className="record-error" id={`${nameId}-error`} role="alert">
-            카테고리명을 입력해 주세요.
+            {nameError}
           </p>
         )}
       </div>
@@ -141,7 +165,9 @@ export default function AccountBookCategoryModal({
           ? () => {
               openConfirm(
                 "카테고리를 삭제할까요?",
-                "이 분류의 거래는 같은 유형의 기본 카테고리로 이동합니다.",
+                defaultCategoryName
+                  ? `이 카테고리의 거래는 ‘${defaultCategoryName}’ 카테고리로 이동해요.`
+                  : "이 카테고리의 거래는 같은 유형의 기본 카테고리로 이동해요.",
                 async () => {
                   await deleteAccountBookCategory(
                     user.id,

@@ -26,7 +26,7 @@ function mapBoardPost(board, row) {
   return post;
 }
 
-// 자유게시판 첫 페이지의 인기글도 10개에 포함하며 이후 페이지에서는 중복 없이 이어서 조회한다.
+// 첫 페이지의 인기글은 표시 칸만 차지하며 일반 목록의 정렬에서는 빠지지 않는다.
 async function getBoardList(board, query) {
   const { table, images, foreignKey } = boards[board];
   const page = Math.min(
@@ -77,7 +77,7 @@ async function getBoardList(board, query) {
       }
     ), ordinary AS (
       SELECT id, row_number() OVER (ORDER BY ${order}) AS position
-      FROM matching WHERE id NOT IN (SELECT id FROM popular)
+      FROM matching
     ), picked AS (
       SELECT id, position, false AS featured FROM ordinary ORDER BY position
       LIMIT (${PAGE_SIZE} - CASE WHEN $1::int = 1 THEN (SELECT count(*) FROM popular) ELSE 0 END)
@@ -91,15 +91,17 @@ async function getBoardList(board, query) {
       FROM visible v JOIN matching p ON p.id = v.id LEFT JOIN users u ON u.id = p.user_id
     )
     SELECT (SELECT count(*) FROM matching) AS total,
+           (SELECT count(*) FROM popular) AS featured_count,
            COALESCE(json_agg(rows ORDER BY position) FILTER (WHERE NOT featured), '[]') AS posts,
            COALESCE(json_agg(rows ORDER BY position) FILTER (WHERE featured), '[]') AS popular
     FROM rows
   `,
     values,
   );
-  const { total, posts, popular } = result.rows[0];
+  const { total, featured_count, posts, popular } = result.rows[0];
   return {
     totalCount: Number(total),
+    featuredCount: Number(featured_count),
     posts: posts.map((row) => mapBoardPost(board, row)),
     popular: popular.map((row) => mapBoardPost(board, row)),
   };

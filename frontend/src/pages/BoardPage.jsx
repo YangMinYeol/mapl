@@ -7,7 +7,7 @@ import {
   useState,
 } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { faImage } from "@fortawesome/free-solid-svg-icons";
+import { faFireFlameSimple, faImage } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { updateNoticePin } from "../api/board";
 import { fetchBoardComments } from "../api/boardComments";
@@ -29,6 +29,11 @@ import {
   initialBoardQuery,
   readBoardLocation,
 } from "../util/boardLocation";
+import {
+  BOARD_PAGE_SIZE,
+  countBoardPages,
+  fetchBoardPage,
+} from "../util/boardPagination.mjs";
 import BoardTime, { useBoardClock } from "../components/board/BoardTime";
 import "../styles/category-report.css";
 import "./board-page.css";
@@ -53,7 +58,6 @@ const columns = {
   [BOARD_TYPE.REPORT]: ["번호", "제목", "분류", "상태", "작성일"],
 };
 const API_URL = import.meta.env.VITE_API_URL;
-const PAGE_SIZE = 10;
 
 function Filter({ label, options, value, onChange }) {
   return (
@@ -73,6 +77,57 @@ function Filter({ label, options, value, onChange }) {
   );
 }
 
+function BoardSearch({ value, onSearch }) {
+  const [draft, setDraft] = useState(value);
+
+  useLayoutEffect(() => {
+    setDraft(value);
+  }, [value]);
+
+  function submitSearch() {
+    onSearch(draft.trim());
+  }
+
+  return (
+    <div className="board-search mapl-input">
+      <input
+        aria-label="제목·본문 검색"
+        type="search"
+        placeholder="제목·본문 검색"
+        maxLength={150}
+        value={draft}
+        onChange={(event) => setDraft(event.target.value)}
+        onKeyDown={(event) => {
+          if (
+            event.key !== "Enter" ||
+            event.nativeEvent.isComposing ||
+            event.nativeEvent.keyCode === 229
+          )
+            return;
+          event.preventDefault();
+          submitSearch();
+        }}
+      />
+      {draft && (
+        <button
+          type="button"
+          aria-label="검색어 지우기"
+          onClick={() => setDraft("")}
+        >
+          ×
+        </button>
+      )}
+      <button
+        type="button"
+        className="board-search-submit"
+        onClick={submitSearch}
+      >
+        검색
+      </button>
+    </div>
+  );
+}
+
 function BoardListFrame({ board, children, loading, pending }) {
   const headings = columns[board];
   return (
@@ -88,7 +143,7 @@ function BoardListFrame({ board, children, loading, pending }) {
             게시글을 불러오는 중이에요.
           </span>
           <div className="board-skeleton" aria-hidden="true">
-            {Array.from({ length: PAGE_SIZE }, (_, index) => (
+            {Array.from({ length: BOARD_PAGE_SIZE }, (_, index) => (
               <div className="board-row" key={index}>
                 {headings.map((heading) => (
                   <span className="board-skeleton-cell" key={heading} />
@@ -134,7 +189,7 @@ function PostList({ board, data, onOpen }) {
   function renderPost(post, popular = false) {
     return (
       <div
-        key={post.id}
+        key={`${popular ? "popular" : "regular"}:${post.id}`}
         className="board-row"
         data-highlighted={popular || post.pinned ? "true" : undefined}
       >
@@ -146,6 +201,16 @@ function PostList({ board, data, onOpen }) {
         >
           <span className="board-title-text">
             {post.pinned && <NoticePin label="고정 공지" />}
+            {popular && (
+              <span
+                role="img"
+                aria-label="인기글"
+                className="board-popular-badge"
+              >
+                <FontAwesomeIcon icon={faFireFlameSimple} aria-hidden="true" />
+                <span aria-hidden="true">HOT</span>
+              </span>
+            )}
             <span className="board-title-label">{post.title}</span>
             {post.images?.length > 0 && (
               <FontAwesomeIcon
@@ -162,7 +227,7 @@ function PostList({ board, data, onOpen }) {
             <span>
               <span className="inline-flex max-w-full items-center">
                 {post.isAdmin && <AdminBadge />}
-                <span>{post.name}</span>
+                <span className="min-w-0 truncate">{post.name}</span>
               </span>
             </span>
             <span>{post.viewCount ?? 0}</span>
@@ -186,8 +251,12 @@ function PostList({ board, data, onOpen }) {
   const popular = data.popular ?? [];
   return (
     <>
-      {popular.map((post) => renderPost(post, true))}
-      {data.posts.map((post) => renderPost(post))}
+      {popular.length > 0 && (
+        <section aria-label="인기글">
+          {popular.map((post) => renderPost(post, true))}
+        </section>
+      )}
+      <div>{data.posts.map((post) => renderPost(post))}</div>
     </>
   );
 }
@@ -234,7 +303,6 @@ export default function BoardPage() {
   const cache = useRef(new Map());
   const commentRequests = useRef(new Map());
   const [openedComments, setOpenedComments] = useState(null);
-  const searchDelay = useRef(null);
   const listScroll = useRef(null);
   const returnScroll = useRef(null);
   const [, renderCache] = useState(0);
@@ -318,11 +386,7 @@ export default function BoardPage() {
         });
       const posts = update(entry.posts);
       const popular = update(entry.popular ?? []);
-      const removed =
-        entry.posts.length -
-        posts.length +
-        (entry.popular?.length ?? 0) -
-        popular.length;
+      const removed = entry.posts.length - posts.length;
       if (
         activeBoard === BOARD_TYPE.NOTICE &&
         changes &&
@@ -355,11 +419,12 @@ export default function BoardPage() {
     const controller = new AbortController();
     async function load() {
       try {
-        const result = await fetch(listUrl, { signal: controller.signal });
-        if (!result.ok) throw new Error("목록을 불러오지 못했어요.");
-        const payload = await result.json();
+        const payload = await fetchBoardPage(listUrl, {
+          signal: controller.signal,
+          legacyPopular: isFree && !query.q.trim(),
+        });
         if (controller.signal.aborted) return;
-        const last = Math.max(1, Math.ceil(payload.totalCount / PAGE_SIZE));
+        const last = countBoardPages(payload);
         if (query.page > last) {
           navigate(
             {
@@ -385,17 +450,13 @@ export default function BoardPage() {
           setFinished({ error: true, url: listUrl, reload });
       }
     }
-    const timer =
-      searchDelay.current === location.search ? setTimeout(load, 180) : null;
-    if (timer === null) void load();
-    return () => {
-      clearTimeout(timer);
-      controller.abort();
-    };
+    void load();
+    return () => controller.abort();
   }, [
     activeBoard,
     formMode,
     isDemoBoard,
+    isFree,
     listUrl,
     location.search,
     navigate,
@@ -405,20 +466,16 @@ export default function BoardPage() {
 
   function changeQuery(key, value) {
     const next = { ...query, [key]: value, page: 1 };
-    searchDelay.current =
-      key === "q" ? boardSearch(activeBoard, next, isDemoBoard) : null;
     showList(activeBoard, next);
   }
 
   function showList(board, listQuery) {
     const search = boardSearch(board, listQuery, isDemoBoard);
-    if (searchDelay.current !== search) searchDelay.current = null;
     navigate({ pathname: "/board", search }, { replace: true });
   }
 
   function changeBoard(board) {
     if (savingPost || board === activeBoard) return;
-    searchDelay.current = null;
     setFormMode(null);
     showList(board, initialBoardQuery);
   }
@@ -434,7 +491,6 @@ export default function BoardPage() {
       top: listScroll.current?.scrollTop ?? 0,
       windowTop: window.scrollY,
     };
-    searchDelay.current = null;
     navigate(
       { pathname: location.pathname, search: location.search },
       {
@@ -513,21 +569,31 @@ export default function BoardPage() {
               <p>{tabs[activeBoard].description}</p>
             </div>
             {!formMode &&
-              (isDemoBoard
+              (!user
                 ? !isNotice && (
-                    <Tooltip
-                      className="board-heading-action"
-                      focusable
-                      content="게시글을 작성하려면 실제 계정으로 로그인해 주세요."
-                    >
-                      <button
-                        type="button"
-                        className="mapl-button pointer-events-none"
-                        disabled
-                      >
+                    <div className="board-heading-action flex items-center gap-1.5">
+                      <button type="button" className="mapl-button" disabled>
                         글쓰기
                       </button>
-                    </Tooltip>
+                      <Tooltip
+                        triggerLabel="글쓰기 이용 안내"
+                        content={
+                          isDemoBoard ? (
+                            <>
+                              게시글을 작성하려면
+                              <br />
+                              실제 계정으로 로그인해 주세요.
+                            </>
+                          ) : (
+                            <>
+                              게시글을 작성하려면
+                              <br />
+                              로그인해 주세요.
+                            </>
+                          )
+                        }
+                      />
+                    </div>
                   )
                 : canWrite && (
                     <button
@@ -545,7 +611,7 @@ export default function BoardPage() {
             className={
               formMode === POST_FORM_MODE.VIEW
                 ? "board-main-scroll board-detail-scroll"
-                : "board-main-scroll"
+                : "board-compose"
             }
           >
             <BoardPost
@@ -594,42 +660,28 @@ export default function BoardPage() {
         ) : (
           <>
             <div className="board-controls">
-              <div className="board-search mapl-input">
-                <input
-                  aria-label="제목·본문 검색"
-                  type="search"
-                  placeholder="제목·본문 검색"
-                  maxLength={150}
-                  value={query.q}
-                  onChange={(event) => changeQuery("q", event.target.value)}
-                />
-                {query.q && (
-                  <button
-                    type="button"
-                    aria-label="검색어 지우기"
-                    onClick={() => changeQuery("q", "")}
-                  >
-                    ×
-                  </button>
+              <BoardSearch
+                key={activeBoard}
+                value={query.q}
+                onSearch={(value) => changeQuery("q", value)}
+              />
+              <div className="board-filters">
+                {isReport && (
+                  <>
+                    <Filter
+                      label="분류"
+                      options={{ "": "전체 분류", ...REPORT_TYPE_MAP }}
+                      value={query.type}
+                      onChange={(value) => changeQuery("type", value)}
+                    />
+                    <Filter
+                      label="상태"
+                      options={{ "": "전체 상태", ...STATUS_LABEL_MAP }}
+                      value={query.status}
+                      onChange={(value) => changeQuery("status", value)}
+                    />
+                  </>
                 )}
-              </div>
-              {isReport && (
-                <div className="board-report-filters">
-                  <Filter
-                    label="분류"
-                    options={{ "": "전체 분류", ...REPORT_TYPE_MAP }}
-                    value={query.type}
-                    onChange={(value) => changeQuery("type", value)}
-                  />
-                  <Filter
-                    label="상태"
-                    options={{ "": "전체 상태", ...STATUS_LABEL_MAP }}
-                    value={query.status}
-                    onChange={(value) => changeQuery("status", value)}
-                  />
-                </div>
-              )}
-              <div className="board-sort">
                 <Filter
                   label="정렬"
                   options={
@@ -691,11 +743,11 @@ export default function BoardPage() {
                 />
               )}
             </div>
-            {data?.totalCount > PAGE_SIZE && (
+            {data && countBoardPages(data) > 1 && (
               <nav className="board-paging" aria-label="게시판 페이지 이동">
                 <Paging
                   currentPage={query.page}
-                  totalPages={Math.ceil(data.totalCount / PAGE_SIZE)}
+                  totalPages={countBoardPages(data)}
                   onPageChange={(page) =>
                     showList(activeBoard, { ...query, page })
                   }

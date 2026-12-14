@@ -18,7 +18,7 @@ export default function Calendar({
   loadDashboardDatas,
   loadCalendarDatas,
   periods,
-  setSelectedPeriod,
+  onMoreClick,
   setActiveTab,
   activeTab,
 }) {
@@ -70,7 +70,7 @@ export default function Calendar({
           loadDashboardDatas={loadDashboardDatas}
           loadCalendarDatas={loadCalendarDatas}
           periods={periods}
-          setSelectedPeriod={setSelectedPeriod}
+          onMoreClick={onMoreClick}
         />
       ) : (
         <AccountBookCalendarDate
@@ -83,8 +83,7 @@ export default function Calendar({
           calendarDatas={calendarDatas}
           loadDashboardDatas={loadDashboardDatas}
           loadCalendarDatas={loadCalendarDatas}
-          periods={periods}
-          setSelectedPeriod={setSelectedPeriod}
+          onMoreClick={onMoreClick}
         />
       )}
     </div>

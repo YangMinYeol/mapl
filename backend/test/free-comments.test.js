@@ -6,6 +6,26 @@ const { once } = require("node:events");
 const express = require("express");
 const jwt = require("jsonwebtoken");
 const { PGlite } = require("@electric-sql/pglite");
+const resolveBoardImages = require("../util/boardInlineImages");
+
+test("게시글 본문은 2,000자와 본문 이미지 6장까지만 허용한다", () => {
+  const text = "가".repeat(2000);
+  const images = "\n\n![예시](https://example.com/image.png)".repeat(6);
+  assert.equal(resolveBoardImages(text + images, undefined, []), text + images);
+  assert.throws(
+    () => resolveBoardImages(text + "가", undefined, []),
+    /2,000자/,
+  );
+  assert.throws(
+    () =>
+      resolveBoardImages(
+        images + " ![예시](https://example.com/extra.png)",
+        undefined,
+        [],
+      ),
+    /최대 6장/,
+  );
+});
 
 const pg = new PGlite();
 const dbPath = require.resolve("../db");

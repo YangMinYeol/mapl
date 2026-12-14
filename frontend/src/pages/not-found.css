@@ -1,0 +1,15 @@
+.not-found-page .mapl-logo {
+  color: var(--mapl-ink);
+}
+
+.not-found-page .not-found-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  margin-block-start: 26px;
+  padding: 8px 13px;
+}
+
+.not-found-back-icon {
+  font-size: 11px;
+}

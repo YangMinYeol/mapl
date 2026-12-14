@@ -37,9 +37,11 @@ export default function MainPage() {
   const [periods, setPeriods] = useState(demoPeriods ?? []);
   const [periodError, setPeriodError] = useState(false);
   const [periodAttempt, setPeriodAttempt] = useState(0);
-  const [selectedPeriod, setSelectedPeriod] = useState(
-    demoPeriods?.[0] ?? null,
-  );
+  const [selectedPeriods, setSelectedPeriods] = useState({});
+  const defaultPeriod =
+    periods.find((period) => period.name === "Day") ?? periods[0] ?? null;
+  const selectedPeriod = selectedPeriods[activeTab] ?? defaultPeriod;
+  const ledgerPeriod = selectedPeriods[TABS.ACCOUNTBOOK] ?? defaultPeriod;
   const [currentDate, setCurrentDate] = useState(today);
   const [selectedDate, setSelectedDate] = useState(formatDateYYYYMMDD(today));
 
@@ -51,7 +53,7 @@ export default function MainPage() {
     user,
     selectedDate,
     currentDate,
-    selectedPeriod,
+    ledgerPeriod,
   );
 
   const {
@@ -66,7 +68,8 @@ export default function MainPage() {
   const periodsPending = !selectedPeriod && !periodError;
   const showPeriodsLoading = useDelayedBusy(periodsPending);
   const showCalendarLoading = useDelayedBusy(calendarState.pending);
-  const showDashboardLoading = useDelayedBusy(dashboardState.pending);
+  const dashboardInitialLoad = dashboardState.pending && !dashboardState.ready;
+  const showDashboardLoading = useDelayedBusy(dashboardInitialLoad);
   const monthKey = currentDate.getFullYear() * 12 + currentDate.getMonth();
   const lastReadyMonth = useRef(null);
   useEffect(() => {
@@ -83,6 +86,10 @@ export default function MainPage() {
     setSelectedDate(formatDateYYYYMMDD(date));
   };
 
+  function setSelectedPeriod(period) {
+    setSelectedPeriods((previous) => ({ ...previous, [activeTab]: period }));
+  }
+
   useEffect(() => {
     if (demoPeriods) return;
     const controller = new AbortController();
@@ -95,9 +102,6 @@ export default function MainPage() {
         if (!response.ok || !Array.isArray(data) || data.length === 0)
           throw new Error("기간 정보를 불러오지 못했습니다.");
         setPeriods(data);
-        setSelectedPeriod(
-          data.find((period) => period.name === "Day") ?? data[0],
-        );
       } catch {
         if (!controller.signal.aborted) setPeriodError(true);
       }
@@ -122,7 +126,11 @@ export default function MainPage() {
           selectedDate={selectedDate}
           setSelectedDate={handleSetSelectedDate}
           periods={periods}
-          setSelectedPeriod={setSelectedPeriod}
+          onMoreClick={(date) => {
+            handleSetSelectedDate(date);
+            const day = periods.find((period) => period.name === "Day");
+            if (day) setSelectedPeriod(day);
+          }}
           activeTab={activeTab}
           setActiveTab={setActiveTab}
         />
@@ -145,9 +153,7 @@ export default function MainPage() {
         className="dashboard-container"
         tabIndex={-1}
         aria-busy={periodsPending || dashboardState.pending}
-        data-records-pending={
-          (showDashboardLoading && !dashboardState.ready) || undefined
-        }
+        data-records-pending={showDashboardLoading || undefined}
         data-records-unavailable={!dashboardState.ready || undefined}
       >
         {periodError ? (

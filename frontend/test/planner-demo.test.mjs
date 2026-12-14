@@ -20,6 +20,18 @@ function memoryStorage() {
   };
 }
 
+test("체험에서도 지출 카테고리와 같은 이름으로 수입 카테고리를 추가할 수 없다", async () => {
+  const repository = createPlannerDemo(loadPlannerDemo(null), () => {});
+  await assert.rejects(
+    repository.categoryApi.addAccountBookCategory({
+      name: "　식비　",
+      type: "income",
+      colorId: 1,
+    }),
+    { status: 422 },
+  );
+});
+
 test("익명A를 초기화하고 회원으로 로그인해도 익명B의 체험 기록이 남는다", async (t) => {
   for (const [name, value] of Object.entries({
     localStorage: memoryStorage(),

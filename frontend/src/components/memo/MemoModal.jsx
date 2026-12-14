@@ -227,6 +227,13 @@ export default function MemoModal({
                 />
                 <DateTimeInput
                   label="종료일"
+                  minDate={startDate}
+                  minTime={
+                    formatDateYYYYMMDD(startDate) ===
+                    formatDateYYYYMMDD(endDate)
+                      ? startTime
+                      : undefined
+                  }
                   showDateSelect={showEndDateSelect}
                   setShowDateSelect={setShowEndDateSelect}
                   date={endDate}
@@ -239,7 +246,7 @@ export default function MemoModal({
               </div>
               {dateTimeError && (
                 <p className="record-error" role="alert">
-                  날짜 또는 시간을 다시 확인해 주세요.
+                  종료는 시작과 같거나 이후여야 해요.
                 </p>
               )}
             </section>
@@ -252,7 +259,10 @@ export default function MemoModal({
             <textarea
               id="memo-content"
               value={content}
-              onChange={(event) => setContent(event.target.value)}
+              onChange={(event) => {
+                setContent(event.target.value);
+                setContentError(false);
+              }}
               maxLength={100}
               placeholder="메모를 입력하세요"
               aria-invalid={contentError}

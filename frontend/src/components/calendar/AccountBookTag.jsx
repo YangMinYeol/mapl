@@ -21,7 +21,8 @@ export default function AccountBookTag({ tag, onClick }) {
       type={editable ? "button" : undefined}
       aria-label={editable ? tag.content || tag.categoryName : undefined}
       data-palette-color={tag?.colorId != null || undefined}
-      className={`${tag && "hover:cursor-pointer hover:font-bold"} ${
+      data-calendar-tag={editable ? "daily" : undefined}
+      className={`${tag && "hover:cursor-pointer"} ${
         !isHoliday && "text-right"
       } text-mapl-on-ink rounded mx-1 px-1 h-5 truncate`}
       style={

@@ -19,6 +19,12 @@
   padding-inline: 0;
 }
 
+.site-header[data-align-to-landing] {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+
 .site-header-guest {
   display: flex;
   align-items: center;
@@ -84,6 +90,17 @@
 @media (hover: hover) {
   .site-header-link:hover {
     background: var(--mapl-ink-hover);
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1023.98px) {
+  .site-header[data-demo] .site-header-inner {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .site-header-demo {
+    flex-wrap: nowrap;
+    white-space: nowrap;
   }
 }
 

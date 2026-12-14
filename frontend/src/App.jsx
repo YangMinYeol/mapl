@@ -40,13 +40,18 @@ import NotFoundPage from "./pages/NotFoundPage";
 import SignupPage from "./pages/SignupPage";
 import useAssetStore from "./stores/useAssetStore";
 import useCategoryStore from "./stores/useCategoryStore";
-import { authReturnState } from "./util/authDestination";
+import {
+  authReturnState,
+  isProtectedSessionLocation,
+} from "./util/authDestination";
 
 const authPagePaths = [
   "/login",
   "/signup",
   "/social-login",
-  "/account-recovery/*",
+  "/account-recovery/id",
+  "/account-recovery/password",
+  "/account-recovery/reset",
 ];
 const AccountRecoveryPage = lazy(() => import("./pages/AccountRecoveryPage"));
 const BoardPage = lazy(() => import("./pages/BoardPage"));
@@ -110,29 +115,46 @@ function AppContent({ expired }) {
     showBoard ||
     Boolean(user && matchPath("/user/accountbook/category", pathname));
   const isAuthPage = authPagePaths.some((path) => matchPath(path, pathname));
+  const isUserPage = [
+    "/user/profile",
+    "/user/profile/edit",
+    "/user/accountbook/category",
+  ].some((path) => matchPath(path, pathname));
+
+  if (
+    !matchPath("/", pathname) &&
+    !isAuthPage &&
+    !isUserPage &&
+    !isDemo &&
+    !showBoard
+  )
+    return <NotFoundPage />;
 
   return (
-    <div
-      className="flex flex-col app-container"
-      data-planner-route={showPlanner || undefined}
-      data-workspace-route={showWorkspace || undefined}
-      data-board-route={showBoard || undefined}
-      inert={expired ? "" : undefined}
-    >
-      {!isAuthPage && (!demoPage || showDemoPlanner) && (
-        <Header isLanding={showLanding} isDemo={demoBoard || showDemoPlanner} />
-      )}
-      <div className="flex-1 content">
-        <RetryBoundary key={pathname} message="화면을 불러오지 못했어요.">
-          <Suspense
-            fallback={
-              <DelayedFallback
-                className={isAuthPage ? "auth-route-wait" : "route-wait"}
-              >
-                <Loading placement="inline" showLabel={false} />
-              </DelayedFallback>
-            }
+    <RetryBoundary key={pathname} message="화면을 불러오지 못했어요.">
+      <Suspense
+        fallback={
+          <DelayedFallback
+            className={isAuthPage ? "auth-route-wait" : "app-page-wait"}
           >
+            <Loading placement="inline" showLabel={false} />
+          </DelayedFallback>
+        }
+      >
+        <div
+          className="flex flex-col app-container"
+          data-planner-route={showPlanner || undefined}
+          data-workspace-route={showWorkspace || undefined}
+          data-board-route={showBoard || undefined}
+          inert={expired ? "" : undefined}
+        >
+          {!isAuthPage && (!demoPage || showDemoPlanner) && (
+            <Header
+              isLanding={showLanding}
+              isDemo={demoBoard || showDemoPlanner}
+            />
+          )}
+          <div className="flex-1 content">
             <Routes>
               <Route path="/" element={user ? <MainPage /> : <LandingPage />} />
               <Route path="/login" element={<LoginPage />} />
@@ -156,11 +178,11 @@ function AppContent({ expired }) {
               <Route path="/user/*" element={<UserPage />} />
               <Route path="*" element={<NotFoundPage />} />
             </Routes>
-          </Suspense>
-        </RetryBoundary>
-      </div>
-      {!isAuthPage && !showLanding && <Footer />}
-    </div>
+          </div>
+          {!isAuthPage && !showLanding && <Footer />}
+        </div>
+      </Suspense>
+    </RetryBoundary>
   );
 }
 
@@ -183,8 +205,6 @@ function SessionContent() {
       if (notified.current) return;
       notified.current = true;
       const returnState = authReturnState(location);
-      localStorage.removeItem("user");
-      localStorage.removeItem("accessToken");
       setExpired(true);
       openSessionNotice(
         "로그인이 만료됐어요.",
@@ -222,41 +242,55 @@ function SessionRoot() {
 
 const router = createBrowserRouter([{ path: "*", Component: SessionRoot }]);
 
+function readStoredUser() {
+  try {
+    const stored = JSON.parse(localStorage.getItem("user"));
+    return stored?.id && localStorage.getItem("accessToken") ? stored : null;
+  } catch {
+    return null;
+  }
+}
+
 // 로그인 상태를 관리하고 다른 탭의 계정 변경을 반영한다.
 export default function App() {
-  const [user, setUser] = useState(() => {
-    try {
-      const storedUser = JSON.parse(localStorage.getItem("user"));
-      return storedUser?.id ? storedUser : null;
-    } catch {
-      return null;
-    }
-  });
+  const [user, setUser] = useState(readStoredUser);
 
   useLayoutEffect(() => {
     bindAuthOwner(user?.id);
 
     // 다른 탭에서 계정이 바뀌면 이전 요청과 캐시를 정리한다.
-    function syncAccount(event) {
-      if (
-        event.storageArea !== localStorage ||
-        (event.key !== null && event.key !== "user")
-      )
-        return;
-      let next;
-      try {
-        next = JSON.parse(localStorage.getItem("user"));
-      } catch {
-        next = null;
-      }
+    function syncAccount() {
+      const next = readStoredUser();
       if ((next?.id ?? null) === (user?.id ?? null)) return;
       resetAuthRequests();
       useCategoryStore.getState().resetCategories();
       useAssetStore.getState().resetAsset();
-      setUser(next?.id ? next : null);
+      const location = router.state.location;
+      if (user?.id && !next && isProtectedSessionLocation(location)) {
+        void router.navigate("/login", {
+          replace: true,
+          state: authReturnState(location),
+        });
+      }
+      setUser(next);
     }
-    window.addEventListener("storage", syncAccount);
-    return () => window.removeEventListener("storage", syncAccount);
+    function onStorage(event) {
+      if (
+        event.storageArea === localStorage &&
+        (event.key === null ||
+          event.key === "user" ||
+          event.key === "accessToken")
+      ) {
+        syncAccount();
+      }
+    }
+    window.addEventListener("storage", onStorage);
+    // 같은 탭에서 개발자 도구로 삭제한 경우에는 storage 이벤트가 오지 않는다.
+    const timer = user?.id ? window.setInterval(syncAccount, 1000) : undefined;
+    return () => {
+      window.removeEventListener("storage", onStorage);
+      window.clearInterval(timer);
+    };
   }, [user?.id]);
 
   useEffect(() => {
