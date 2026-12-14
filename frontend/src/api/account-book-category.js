@@ -35,7 +35,7 @@ export async function addAccountBookCategory(categoryItem) {
   const data = await response.json();
 
   if (!response.ok) {
-    throw new Error(data.message);
+    throw Object.assign(new Error(data.message), { status: response.status });
   }
   return data;
 }

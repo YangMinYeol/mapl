@@ -8,20 +8,17 @@ function categoryConflict() {
   );
 }
 
-const categoryNameKey = (name) => name.trim().normalize("NFKC").toLowerCase();
+const categoryNameKey = (name) =>
+  name.normalize("NFKC").trim().replace(/\s+/g, " ").toLowerCase();
 
-async function checkCategoryName(client, userId, type, name, existing) {
+async function checkCategoryName(client, userId, name, existing) {
   const key = categoryNameKey(name);
   if (existing && categoryNameKey(existing.name) === key) return;
   const { rows } = await client.query(
-    "SELECT id, name FROM account_book_category WHERE user_id = $1 AND type = $2",
-    [userId, type],
+    "SELECT name FROM account_book_category WHERE user_id = $1",
+    [userId],
   );
-  if (
-    rows.some(
-      (row) => row.id !== existing?.id && categoryNameKey(row.name) === key,
-    )
-  ) {
+  if (rows.some((row) => categoryNameKey(row.name) === key)) {
     throw Object.assign(new Error("이미 사용 중인 카테고리 이름이에요."), {
       status: 422,
     });
@@ -75,7 +72,7 @@ async function addAccountBookCategory(userId, name, type, colorId) {
     await client.query("SELECT id FROM users WHERE id = $1 FOR UPDATE", [
       userId,
     ]);
-    await checkCategoryName(client, userId, type, name);
+    await checkCategoryName(client, userId, name);
     const result = await client.query(
       `
       INSERT INTO account_book_category(user_id, name, type, color_id, sort_order)
@@ -107,11 +104,11 @@ async function updateAccountBookCategory(id, name, colorId, userId) {
     const {
       rows: [existing],
     } = await client.query(
-      "SELECT id, name, type FROM account_book_category WHERE id = $1 AND user_id = $2",
+      "SELECT name FROM account_book_category WHERE id = $1 AND user_id = $2",
       [id, userId],
     );
     if (!existing) throw categoryConflict();
-    await checkCategoryName(client, userId, existing.type, name, existing);
+    await checkCategoryName(client, userId, name, existing);
     await client.query(
       "UPDATE account_book_category SET name = $1, color_id = $2 WHERE id = $3 AND user_id = $4",
       [name, colorId, id, userId],

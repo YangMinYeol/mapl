@@ -15,6 +15,10 @@ export const ACCOUNT_TYPE = {
   EXPENSE: "expense",
 };
 
+export function getCategoryNameKey(name) {
+  return name.normalize("NFKC").trim().replace(/\s+/g, " ").toLowerCase();
+}
+
 // 편집을 시작할 때 보았던 거래 값을 보관한다.
 export function getAccountBookSnapshot(item) {
   return {
