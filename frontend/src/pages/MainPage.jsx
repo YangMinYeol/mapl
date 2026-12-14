@@ -68,7 +68,8 @@ export default function MainPage() {
   const periodsPending = !selectedPeriod && !periodError;
   const showPeriodsLoading = useDelayedBusy(periodsPending);
   const showCalendarLoading = useDelayedBusy(calendarState.pending);
-  const showDashboardLoading = useDelayedBusy(dashboardState.pending);
+  const dashboardInitialLoad = dashboardState.pending && !dashboardState.ready;
+  const showDashboardLoading = useDelayedBusy(dashboardInitialLoad);
   const monthKey = currentDate.getFullYear() * 12 + currentDate.getMonth();
   const lastReadyMonth = useRef(null);
   useEffect(() => {
@@ -152,9 +153,7 @@ export default function MainPage() {
         className="dashboard-container"
         tabIndex={-1}
         aria-busy={periodsPending || dashboardState.pending}
-        data-records-pending={
-          (showDashboardLoading && !dashboardState.ready) || undefined
-        }
+        data-records-pending={showDashboardLoading || undefined}
         data-records-unavailable={!dashboardState.ready || undefined}
       >
         {periodError ? (
