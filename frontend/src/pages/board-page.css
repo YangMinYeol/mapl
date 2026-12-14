@@ -416,15 +416,57 @@
   border-radius: 5px 5px 0 0;
 }
 .board-editor-body {
-  min-height: clamp(240px, 38vh, 420px);
+  min-height: 0;
   padding: 8px 10px;
   overflow-wrap: anywhere;
 }
 .board-editor-body [data-editor-block-type="image"] {
+  position: relative;
   display: block;
   clear: both;
-  width: 100%;
+  inline-size: fit-content;
+  max-inline-size: min(100%, 480px);
   margin-block: 8px;
+}
+.board-editor-body
+  [data-editor-block-type="image"]
+  > div:has(> button[title="이미지 삭제"]) {
+  inset-block-start: 6px;
+  inset-inline-end: 6px;
+}
+.board-compose {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+.board-compose > .board-post {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+.board-compose .board-post-fields {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.board-post-editor-field {
+  flex: 1;
+  min-height: 0;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+.board-post-editor-field .board-editor {
+  min-height: 0;
+}
+.board-post-editor-field .mdxeditor-root-contenteditable {
+  overflow-x: hidden;
+  overscroll-behavior-y: contain;
+}
+@media (max-width: 767.98px), (max-height: 660px) {
+  .board-post-editor-field .mdxeditor-root-contenteditable {
+    max-block-size: clamp(200px, 39dvh, 420px);
+    min-block-size: clamp(200px, 39dvh, 420px);
+  }
 }
 .board-editor-skeleton-toolbar {
   display: flex;

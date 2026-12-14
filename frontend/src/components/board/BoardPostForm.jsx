@@ -192,7 +192,7 @@ export default function BoardPostForm({
             />
           </label>
         )}
-        <div className="board-post-field">
+        <div className="board-post-field board-post-editor-field">
           <span>내용</span>
           <RetryBoundary
             key={editorAttempt}

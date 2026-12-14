@@ -596,7 +596,7 @@ export default function BoardPage() {
             className={
               formMode === POST_FORM_MODE.VIEW
                 ? "board-main-scroll board-detail-scroll"
-                : "board-main-scroll"
+                : "board-compose"
             }
           >
             <BoardPost

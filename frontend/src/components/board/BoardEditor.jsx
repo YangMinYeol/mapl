@@ -79,6 +79,7 @@ const labels = {
   "toolbar.removeItalic": "기울임 해제",
   "toolbar.bulletedList": "글머리 목록",
   "toolbar.numberedList": "번호 목록",
+  "imageEditor.deleteImage": "이미지 삭제",
 };
 
 export default function BoardEditor({
@@ -101,7 +102,7 @@ export default function BoardEditor({
       }}
     >
       <MDXEditor
-        className="board-editor"
+        className="board-editor mdxeditor-full-height"
         contentEditableClassName="board-editor-body"
         markdown={initialMarkdown}
         onChange={(value, initialNormalize) => {
