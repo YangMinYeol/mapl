@@ -116,6 +116,8 @@ export default function BoardPostForm({
     if (!content.trim()) return openModal("내용을 입력해 주세요.");
     if (textLength > MAX_CONTENT_LENGTH)
       return openModal("내용은 서식 포함 2,000자까지 입력할 수 있어요.");
+    if (Array.from(content.matchAll(markdownImage)).length > MAX_IMAGES)
+      return notify("이미지는 최대 6장까지 첨부할 수 있어요.", "error");
 
     savingRef.current = true;
     setSaving(true);
@@ -242,6 +244,12 @@ export default function BoardPostForm({
                 attachmentLimitReached={imageCount >= MAX_IMAGES}
                 onAttachmentLimit={() =>
                   notify("이미지는 최대 6장까지 첨부할 수 있어요.", "error")
+                }
+                onImagesSkipped={() =>
+                  notify(
+                    "이미지는 글쓰기 도구의 첨부 버튼으로 넣어 주세요.",
+                    "info",
+                  )
                 }
               />
             </Suspense>
