@@ -56,9 +56,10 @@ export default function MemoTag({
           : undefined
       }
       data-palette-color={tag?.colorId != null || undefined}
+      data-calendar-tag={editable ? (range ? "range" : "daily") : undefined}
       data-range-active={rangeActive || undefined}
       className={`block w-auto max-w-full text-left px-1 h-5 truncate ${getMemoTagClass(tag, isStart, isEnd)} ${
-        tag && "hover:cursor-pointer"
+        editable && "cursor-pointer"
       }`}
       style={
         tag ? { backgroundColor: tag.colorHex, "--tag-ink": tag.colorHex } : {}
