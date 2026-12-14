@@ -73,6 +73,62 @@ function Filter({ label, options, value, onChange }) {
   );
 }
 
+function BoardSearch({ value, onSearch }) {
+  const [draft, setDraft] = useState(value);
+  const composing = useRef(false);
+  const timer = useRef(null);
+  const search = useRef(onSearch);
+
+  useLayoutEffect(() => {
+    search.current = onSearch;
+  }, [onSearch]);
+
+  useLayoutEffect(() => {
+    setDraft(value);
+    return () => clearTimeout(timer.current);
+  }, [value]);
+
+  function updateDraft(next, submit = true) {
+    setDraft(next);
+    clearTimeout(timer.current);
+    if (submit && next !== value) {
+      timer.current = setTimeout(() => search.current(next), 180);
+    }
+  }
+
+  return (
+    <div className="board-search mapl-input">
+      <input
+        aria-label="제목·본문 검색"
+        type="search"
+        placeholder="제목·본문 검색"
+        maxLength={150}
+        value={draft}
+        onChange={(event) =>
+          updateDraft(event.target.value, !composing.current)
+        }
+        onCompositionStart={() => {
+          composing.current = true;
+          clearTimeout(timer.current);
+        }}
+        onCompositionEnd={(event) => {
+          composing.current = false;
+          updateDraft(event.currentTarget.value);
+        }}
+      />
+      {draft && (
+        <button
+          type="button"
+          aria-label="검색어 지우기"
+          onClick={() => updateDraft("")}
+        >
+          ×
+        </button>
+      )}
+    </div>
+  );
+}
+
 function BoardListFrame({ board, children, loading, pending }) {
   const headings = columns[board];
   return (
@@ -234,7 +290,6 @@ export default function BoardPage() {
   const cache = useRef(new Map());
   const commentRequests = useRef(new Map());
   const [openedComments, setOpenedComments] = useState(null);
-  const searchDelay = useRef(null);
   const listScroll = useRef(null);
   const returnScroll = useRef(null);
   const [, renderCache] = useState(0);
@@ -385,13 +440,8 @@ export default function BoardPage() {
           setFinished({ error: true, url: listUrl, reload });
       }
     }
-    const timer =
-      searchDelay.current === location.search ? setTimeout(load, 180) : null;
-    if (timer === null) void load();
-    return () => {
-      clearTimeout(timer);
-      controller.abort();
-    };
+    void load();
+    return () => controller.abort();
   }, [
     activeBoard,
     formMode,
@@ -405,20 +455,16 @@ export default function BoardPage() {
 
   function changeQuery(key, value) {
     const next = { ...query, [key]: value, page: 1 };
-    searchDelay.current =
-      key === "q" ? boardSearch(activeBoard, next, isDemoBoard) : null;
     showList(activeBoard, next);
   }
 
   function showList(board, listQuery) {
     const search = boardSearch(board, listQuery, isDemoBoard);
-    if (searchDelay.current !== search) searchDelay.current = null;
     navigate({ pathname: "/board", search }, { replace: true });
   }
 
   function changeBoard(board) {
     if (savingPost || board === activeBoard) return;
-    searchDelay.current = null;
     setFormMode(null);
     showList(board, initialBoardQuery);
   }
@@ -434,7 +480,6 @@ export default function BoardPage() {
       top: listScroll.current?.scrollTop ?? 0,
       windowTop: window.scrollY,
     };
-    searchDelay.current = null;
     navigate(
       { pathname: location.pathname, search: location.search },
       {
@@ -594,25 +639,11 @@ export default function BoardPage() {
         ) : (
           <>
             <div className="board-controls">
-              <div className="board-search mapl-input">
-                <input
-                  aria-label="제목·본문 검색"
-                  type="search"
-                  placeholder="제목·본문 검색"
-                  maxLength={150}
-                  value={query.q}
-                  onChange={(event) => changeQuery("q", event.target.value)}
-                />
-                {query.q && (
-                  <button
-                    type="button"
-                    aria-label="검색어 지우기"
-                    onClick={() => changeQuery("q", "")}
-                  >
-                    ×
-                  </button>
-                )}
-              </div>
+              <BoardSearch
+                key={activeBoard}
+                value={query.q}
+                onSearch={(value) => changeQuery("q", value)}
+              />
               {isReport && (
                 <div className="board-report-filters">
                   <Filter
