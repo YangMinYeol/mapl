@@ -50,6 +50,7 @@ const boardTopics = [
 ];
 
 const previewVisibilityThreshold = 0.4;
+const previewRevealDuration = 740;
 
 function ScreenPreview({ motion, poster, videoWidth, videoLabel }) {
   const preview = useRef(null);
@@ -77,10 +78,14 @@ function ScreenPreview({ motion, poster, videoWidth, videoLabel }) {
         video.pause();
         return;
       }
+      // 처음 보이는 영상은 미리보기의 이동이 끝난 뒤 재생한다.
+      const delay = video.hasAttribute("src")
+        ? 160
+        : previewRevealDuration + 100;
       startTimer = window.setTimeout(() => {
         if (!video.hasAttribute("src")) video.src = motion;
         video.play().catch(() => {});
-      }, 450);
+      }, delay);
     }
 
     const observer = new IntersectionObserver(
@@ -129,17 +134,23 @@ function PlannerStory() {
       aria-labelledby="landing-story-heading"
     >
       <div className="landing-wrap">
-        <h2 id="landing-story-heading">
+        <h2 id="landing-story-heading" data-landing-motion="copy">
           다가올 날에는 계획을, 지나간 날에는 기록을
         </h2>
         {chapters.map((chapter) => (
           <article key={chapter.label} className="landing-story-step">
-            <div className="landing-story-copy">
+            <div className="landing-story-copy" data-landing-motion="copy">
               <p className="landing-story-label">{chapter.label}</p>
               <h3>{chapter.title}</h3>
               <p className="landing-story-description">{chapter.description}</p>
             </div>
-            <div className="landing-preview">
+            <div
+              className="landing-preview"
+              data-landing-motion="preview"
+              style={{
+                "--landing-preview-duration": `${previewRevealDuration}ms`,
+              }}
+            >
               <ScreenPreview
                 motion={chapter.motion}
                 poster={chapter.poster}
@@ -155,9 +166,34 @@ function PlannerStory() {
 }
 
 export default function LandingPage() {
+  const main = useRef(null);
+
+  useEffect(() => {
+    if (!("IntersectionObserver" in window)) return;
+    const page = main.current;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          entry.target.dataset.motionVisible = "";
+          observer.unobserve(entry.target);
+        }
+      },
+      { rootMargin: "0px 0px -5% 0px", threshold: 0.12 },
+    );
+    page.dataset.motionReady = "";
+    page
+      .querySelectorAll("[data-landing-motion]")
+      .forEach((element) => observer.observe(element));
+    return () => {
+      observer.disconnect();
+      delete page.dataset.motionReady;
+    };
+  }, []);
+
   return (
     <div className="mapl-landing">
-      <main>
+      <main ref={main}>
         <section className="landing-hero landing-section">
           <div className="landing-wrap landing-hero-grid">
             <div>
@@ -174,7 +210,7 @@ export default function LandingPage() {
                 </Link>
               </div>
             </div>
-            <figure className="landing-hero-print">
+            <figure className="landing-hero-photo">
               <img
                 className="landing-hero-image"
                 src={heroPhoto}
@@ -188,7 +224,9 @@ export default function LandingPage() {
         </section>
         <div className="landing-index">
           <div className="landing-wrap">
-            <p lang="en">Write the day. Read the month.</p>
+            <p lang="en" data-landing-motion="ribbon">
+              Write the day. Read the month.
+            </p>
           </div>
         </div>
         <PlannerStory />
@@ -197,7 +235,7 @@ export default function LandingPage() {
           aria-labelledby="landing-board-heading"
         >
           <div className="landing-wrap">
-            <div>
+            <div data-landing-motion="copy">
               <h2 id="landing-board-heading">기록 너머의 이야기.</h2>
               <p>
                 마플을 쓰다가 나누고 싶은 이야기가 생기면 게시판에 들러보세요.
@@ -209,7 +247,7 @@ export default function LandingPage() {
                 게시판 둘러보기
               </Link>
             </div>
-            <dl>
+            <dl data-landing-motion="stagger">
               {boardTopics.map(([title, description]) => (
                 <div key={title}>
                   <dt>{title}</dt>
@@ -223,7 +261,7 @@ export default function LandingPage() {
           className="landing-close landing-section"
           aria-labelledby="landing-close-heading"
         >
-          <div className="landing-wrap">
+          <div className="landing-wrap" data-landing-motion="stagger">
             <h2 id="landing-close-heading">
               오늘의 계획과 기록을 마플에 모아보세요
             </h2>
