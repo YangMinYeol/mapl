@@ -13,18 +13,24 @@ export default function SubMemoHeader({
   return (
     <div className="flex p-2 border-b header border-mapl-slate h-[40px]">
       <div className="w-14/16">
-        <Dropdown
-          compact
-          aria-label="상위 메모 기간"
-          value={selectedValue}
-          onChange={handleChange}
-        >
-          {filterPeriods.map((period) => (
-            <option key={period.id} value={period.id}>
-              {getPeriodDisplayName(period.name, "memo")}
-            </option>
-          ))}
-        </Dropdown>
+        {isBucketList ? (
+          <h2 className="px-1 text-sm font-medium leading-6">
+            버킷리스트 한마디
+          </h2>
+        ) : (
+          <Dropdown
+            compact
+            aria-label="상위 메모 기간"
+            value={selectedValue}
+            onChange={handleChange}
+          >
+            {filterPeriods.map((period) => (
+              <option key={period.id} value={period.id}>
+                {getPeriodDisplayName(period.name, "memo")}
+              </option>
+            ))}
+          </Dropdown>
+        )}
       </div>
       <div className="ml-auto flex items-center">
         {!isBucketList && handleAddMemo && (
@@ -39,15 +45,10 @@ export default function SubMemoHeader({
           </button>
         )}
         {!isBucketList && !handleAddMemo && (
-          <Tooltip content="메모를 가져오려면 실제 계정으로 로그인해 주세요.">
-            <button
-              type="button"
-              className="planner-import-help"
-              aria-label="메모 가져오기 안내"
-            >
-              ?
-            </button>
-          </Tooltip>
+          <Tooltip
+            triggerLabel="메모 가져오기 안내"
+            content="메모를 가져오려면 실제 계정으로 로그인해 주세요."
+          />
         )}
       </div>
     </div>

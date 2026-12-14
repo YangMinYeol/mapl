@@ -1,20 +1,4 @@
 /* Main planner */
-.planner-import-help {
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border: 1px solid var(--mapl-control-border);
-  border-radius: 50%;
-  color: var(--mapl-ink);
-  font-size: 13px;
-  font-weight: 650;
-  line-height: 1;
-  cursor: default;
-}
-.planner-import-help:hover {
-  background: var(--mapl-hover-strong);
-}
 .app-container:has(.planner-workspace) {
   --planner-header-height: 42px;
   --planner-header-padding: 14px;

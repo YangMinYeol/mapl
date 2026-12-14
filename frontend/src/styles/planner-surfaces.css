@@ -732,3 +732,23 @@ button.record-date-value:hover,
     grid-template-columns: 1fr;
   }
 }
+.mapl-help-trigger {
+  display: inline-grid;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  border: 1px solid var(--mapl-slate);
+  border-radius: 50%;
+  color: var(--mapl-ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.mapl-help-trigger:hover {
+  background: var(--mapl-hover);
+}
+
+.mapl-help-trigger:focus-visible {
+  outline: 2px solid var(--mapl-focus);
+  outline-offset: 2px;
+}

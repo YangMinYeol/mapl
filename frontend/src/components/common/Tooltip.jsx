@@ -6,6 +6,7 @@ export default function Tooltip({
   content,
   className = "",
   focusable = false,
+  triggerLabel,
 }) {
   const id = useId();
   const anchor = useRef(null);
@@ -39,12 +40,13 @@ export default function Tooltip({
       window.removeEventListener("scroll", position, true);
     };
   }, [visible, content]);
+  const describedBy = visible ? id : undefined;
   return (
     <div
       ref={anchor}
       className={`relative inline-block ${className}`}
       tabIndex={focusable ? 0 : undefined}
-      aria-describedby={focusable && visible ? id : undefined}
+      aria-describedby={focusable ? describedBy : undefined}
       onMouseEnter={() => setVisible(true)}
       onMouseLeave={() => setVisible(false)}
       onFocus={() => setVisible(true)}
@@ -53,7 +55,19 @@ export default function Tooltip({
         if (event.key === "Escape") setVisible(false);
       }}
     >
-      {children}
+      {triggerLabel ? (
+        <button
+          type="button"
+          className="mapl-help-trigger"
+          aria-label={triggerLabel}
+          aria-describedby={describedBy}
+          onClick={() => setVisible(true)}
+        >
+          ?
+        </button>
+      ) : (
+        children
+      )}
       {visible &&
         createPortal(
           <div

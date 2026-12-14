@@ -559,21 +559,21 @@ export default function BoardPage() {
               <p>{tabs[activeBoard].description}</p>
             </div>
             {!formMode &&
-              (isDemoBoard
+              (!user
                 ? !isNotice && (
-                    <Tooltip
-                      className="board-heading-action"
-                      focusable
-                      content="게시글을 작성하려면 실제 계정으로 로그인해 주세요."
-                    >
-                      <button
-                        type="button"
-                        className="mapl-button pointer-events-none"
-                        disabled
-                      >
+                    <div className="board-heading-action flex items-center gap-1.5">
+                      <button type="button" className="mapl-button" disabled>
                         글쓰기
                       </button>
-                    </Tooltip>
+                      <Tooltip
+                        triggerLabel="글쓰기 이용 안내"
+                        content={
+                          isDemoBoard
+                            ? "게시글을 작성하려면 실제 계정으로 로그인해 주세요."
+                            : "게시글을 작성하려면 로그인해 주세요."
+                        }
+                      />
+                    </div>
                   )
                 : canWrite && (
                     <button
