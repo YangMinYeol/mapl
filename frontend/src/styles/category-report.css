@@ -91,7 +91,13 @@
   flex-wrap: wrap;
   margin-bottom: 16px;
 }
-.category-report-toolbar > small {
+.category-count {
+  display: grid;
+  justify-items: end;
+  gap: 2px;
+  text-align: end;
+}
+.category-count > small {
   margin-left: auto;
 }
 .category-tabs {

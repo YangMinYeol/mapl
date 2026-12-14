@@ -230,16 +230,18 @@ export default function AccountBookCategory() {
             ))}
           </div>
           {loaded && (
-            <small>
-              {categories.length} / {limit}개
-            </small>
+            <div className="category-count">
+              <small>
+                {categories.length} / {limit}개
+              </small>
+              {limitReached && (
+                <small id="category-limit" role="status">
+                  유형별로 최대 {limit}개까지 추가할 수 있어요.
+                </small>
+              )}
+              {showReorderLoading && <small role="status">순서 저장 중</small>}
+            </div>
           )}
-          {limitReached && (
-            <small id="category-limit" role="status">
-              수입과 지출은 각각 {limit}개까지 추가할 수 있어요.
-            </small>
-          )}
-          {showReorderLoading && <small role="status">순서 저장 중</small>}
         </div>
         {loaded && status === "error" && (
           <LoadError
