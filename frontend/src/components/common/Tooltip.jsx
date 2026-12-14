@@ -73,7 +73,7 @@ export default function Tooltip({
           <div
             ref={popup}
             id={id}
-            className="planner-tooltip planner-tag-tooltip"
+            className={`planner-tooltip planner-tag-tooltip${triggerLabel ? " mapl-help-tooltip" : ""}`}
             role="tooltip"
           >
             {content}

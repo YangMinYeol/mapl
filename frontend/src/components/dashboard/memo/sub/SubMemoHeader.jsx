@@ -47,7 +47,13 @@ export default function SubMemoHeader({
         {!isBucketList && !handleAddMemo && (
           <Tooltip
             triggerLabel="메모 가져오기 안내"
-            content="메모를 가져오려면 실제 계정으로 로그인해 주세요."
+            content={
+              <>
+                메모를 가져오려면
+                <br />
+                실제 계정으로 로그인해 주세요.
+              </>
+            }
           />
         )}
       </div>

@@ -132,7 +132,13 @@ export default function UserSidebar({ selectedItem, demoAsset, demoIdentity }) {
                     {button}
                     <Tooltip
                       triggerLabel="회원정보 이용 안내"
-                      content="회원정보를 보려면 실제 계정으로 로그인해 주세요."
+                      content={
+                        <>
+                          회원정보를 보려면
+                          <br />
+                          실제 계정으로 로그인해 주세요.
+                        </>
+                      }
                     />
                   </div>
                 ) : (

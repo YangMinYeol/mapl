@@ -747,6 +747,9 @@ button.record-date-value:hover,
 .mapl-help-trigger:hover {
   background: var(--mapl-hover);
 }
+.mapl-help-tooltip {
+  text-wrap: balance;
+}
 
 .mapl-help-trigger:focus-visible {
   outline: 2px solid var(--mapl-focus);

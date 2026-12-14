@@ -568,9 +568,19 @@ export default function BoardPage() {
                       <Tooltip
                         triggerLabel="글쓰기 이용 안내"
                         content={
-                          isDemoBoard
-                            ? "게시글을 작성하려면 실제 계정으로 로그인해 주세요."
-                            : "게시글을 작성하려면 로그인해 주세요."
+                          isDemoBoard ? (
+                            <>
+                              게시글을 작성하려면
+                              <br />
+                              실제 계정으로 로그인해 주세요.
+                            </>
+                          ) : (
+                            <>
+                              게시글을 작성하려면
+                              <br />
+                              로그인해 주세요.
+                            </>
+                          )
                         }
                       />
                     </div>
