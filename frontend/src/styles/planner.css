@@ -1113,28 +1113,24 @@
   opacity: 0.72;
 }
 
-.date-cell [data-calendar-tag]:is(:hover, :focus-visible, [data-range-active]) {
-  background-image: linear-gradient(
-    to bottom,
-    color-mix(in srgb, var(--mapl-surface) 38%, transparent),
-    transparent
-  );
-  box-shadow:
-    inset 0 1px color-mix(in srgb, var(--mapl-surface) 75%, transparent),
-    inset 0 -1px color-mix(in srgb, var(--mapl-ink) 30%, transparent);
+.date-cell [data-calendar-tag] {
+  --calendar-tag-edge: color-mix(in srgb, var(--mapl-ink) 22%, transparent);
 }
-.date-cell [data-calendar-tag="daily"]:is(:hover, :focus-visible) {
-  outline: 1px solid color-mix(in srgb, var(--mapl-ink) 26%, transparent);
+.date-cell [data-calendar-tag="range"]:is(:hover, [data-range-active]) {
+  box-shadow:
+    inset 0 1px var(--calendar-tag-edge),
+    inset 0 -1px var(--calendar-tag-edge);
+}
+.date-cell [data-calendar-tag="daily"]:hover {
+  box-shadow: inset 0 0 0 1px var(--calendar-tag-edge);
+}
+.date-cell [data-calendar-tag]:focus-visible {
+  outline: 2px solid var(--mapl-focus);
   outline-offset: -1px;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .date-cell [data-calendar-tag="daily"] {
-    transition:
-      translate var(--mapl-motion-fast),
-      box-shadow var(--mapl-motion-fast);
-  }
-  .date-cell [data-calendar-tag="daily"]:hover {
-    translate: 0 -1px;
+  .date-cell [data-calendar-tag] {
+    transition: box-shadow var(--mapl-motion-fast);
   }
 }
 @media (max-width: 420px) {
