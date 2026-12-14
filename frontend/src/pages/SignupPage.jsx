@@ -1,12 +1,10 @@
 import { useEffect, useReducer, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { authReturnState } from "../util/authDestination";
-import { checkDuplicate, getSignupOptions } from "../api/user";
+import { checkDuplicate } from "../api/user";
 import FloatingLabelInput from "../components/common/FloatingLabelInput";
 import Logo from "../components/common/Logo";
 import BusyButton from "../components/common/BusyButton";
-import { useDelayedBusy } from "../hooks/useDelayedBusy";
-import { LoadError } from "../components/common/LoadFeedback";
 import { useModal } from "../context/ModalContext";
 import {
   EMAIL_REGEX,
@@ -21,6 +19,7 @@ const API_URL = import.meta.env.VITE_API_URL;
 const fieldLabels = {
   nickname: { label: "닉네임", autoComplete: "nickname" },
   userId: { label: "아이디", autoComplete: "username" },
+  email: { label: "이메일", autoComplete: "email", type: "email" },
   password: {
     label: "비밀번호",
     autoComplete: "new-password",
@@ -31,7 +30,6 @@ const fieldLabels = {
     autoComplete: "new-password",
     type: "password",
   },
-  email: { label: "이메일", autoComplete: "email" },
 };
 
 const initialState = Object.keys(fieldLabels).reduce(
@@ -101,12 +99,6 @@ export default function SignupPage() {
   const [state, dispatch] = useReducer(reducer, initialState);
   const [formError, setFormError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [nicknameRequired, setNicknameRequired] = useState(null);
-  const [optionsError, setOptionsError] = useState(false);
-  const [optionsAttempt, setOptionsAttempt] = useState(0);
-  const showOptionsLoading = useDelayedBusy(
-    nicknameRequired === null && !optionsError,
-  );
   const submitting = useRef(null);
   const { openModal } = useModal();
   const inputRefs = useRef({});
@@ -114,15 +106,6 @@ export default function SignupPage() {
   const location = useLocation();
   const loginState = authReturnState(location.state?.returnTo);
   useEffect(() => () => submitting.current?.abort(), []);
-  useEffect(() => {
-    const controller = new AbortController();
-    getSignupOptions(controller.signal)
-      .then((options) => setNicknameRequired(options.nicknameRequired === true))
-      .catch(() => {
-        if (!controller.signal.aborted) setOptionsError(true);
-      });
-    return () => controller.abort();
-  }, [optionsAttempt]);
   function handleChange({ target: { id, value } }) {
     dispatch({ type: "SET_VALUE", field: id, value });
     setFormError("");
@@ -144,13 +127,13 @@ export default function SignupPage() {
   async function handleSubmit(event) {
     event.preventDefault();
     if (submitting.current) return;
-    if (nicknameRequired === null) return;
     setFormError("");
 
     const errors = Object.fromEntries(
-      Object.keys(fieldLabels)
-        .filter((field) => field !== "nickname" || nicknameRequired)
-        .map((field) => [field, getFieldError(field, state, true)]),
+      Object.keys(fieldLabels).map((field) => [
+        field,
+        getFieldError(field, state, true),
+      ]),
     );
     if (Object.values(errors).some(Boolean)) {
       showFieldErrors(errors);
@@ -189,7 +172,7 @@ export default function SignupPage() {
         },
         body: JSON.stringify({
           userId: state.userId,
-          nickname: nicknameRequired ? state.nickname.trim() : undefined,
+          nickname: state.nickname.trim(),
           password: state.password,
           email: state.email,
         }),
@@ -199,7 +182,6 @@ export default function SignupPage() {
         const data = await response.json();
         if (!Object.hasOwn(fieldLabels, data.field))
           throw new Error("Signup failed");
-        if (data.field === "nickname") setNicknameRequired(true);
         showFieldErrors({ [data.field]: data.message });
         return;
       }
@@ -227,27 +209,11 @@ export default function SignupPage() {
       <form
         className="w-full max-w-[466px] rounded-lg border border-mapl-slate bg-mapl-surface p-5 sm:p-10"
         aria-label="회원가입"
+        noValidate
         onSubmit={handleSubmit}
       >
-        {showOptionsLoading && (
-          <span
-            className="mapl-placeholder mb-3 !h-12"
-            role="status"
-            aria-label="닉네임 설정 확인 중"
-          />
-        )}
-        {optionsError && (
-          <LoadError
-            message="회원가입 설정을 불러오지 못했어요."
-            onRetry={() => {
-              setOptionsError(false);
-              setOptionsAttempt((count) => count + 1);
-            }}
-          />
-        )}
-        {Object.entries(fieldLabels)
-          .filter(([key]) => key !== "nickname" || nicknameRequired)
-          .map(([key, { label, autoComplete, type = "text" }]) => (
+        {Object.entries(fieldLabels).map(
+          ([key, { label, autoComplete, type = "text" }]) => (
             <FloatingLabelInput
               key={key}
               id={key}
@@ -264,7 +230,8 @@ export default function SignupPage() {
               ref={(el) => (inputRefs.current[key] = el)}
               isPassword={type === "password"}
             />
-          ))}
+          ),
+        )}
         {formError && (
           <p role="alert" className="mapl-field-error mb-3">
             {formError}
@@ -274,7 +241,6 @@ export default function SignupPage() {
           className="mapl-button flex h-12 mb-2 w-full items-center justify-center"
           type="submit"
           busy={isSubmitting}
-          disabled={nicknameRequired === null}
         >
           회원가입
         </BusyButton>
