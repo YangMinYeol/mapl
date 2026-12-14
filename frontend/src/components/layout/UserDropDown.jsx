@@ -14,6 +14,8 @@ export default function UserDropDown({ user, handleLogout, isDemo = false }) {
   const container = useRef(null);
   const trigger = useRef(null);
   const isBoardPage = Boolean(useMatch("/board"));
+  const onMemberPage = useMatch("/user/*");
+  const onDemoCategory = useMatch("/demo/categories");
   const navigate = useNavigate();
   const location = useLocation();
   const logoutTo = isDemo
@@ -113,6 +115,14 @@ export default function UserDropDown({ user, handleLogout, isDemo = false }) {
           </div>
         )}
       </div>
+      {(onMemberPage || onDemoCategory) && (
+        <Link
+          to={isDemo ? "/demo" : "/"}
+          className="shrink-0 rounded-md px-2 py-1 hover:bg-mapl-on-ink/10 focus-visible:outline-2 focus-visible:outline-offset-2"
+        >
+          달력
+        </Link>
+      )}
       <Link
         to={
           isBoardPage

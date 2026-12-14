@@ -1,5 +1,5 @@
 import { useContext, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { menuGroups } from "../../constants/menuGroups";
 import { UserContext } from "../../context/UserContext";
 import { usePlannerAsset } from "../../context/PlannerDataContext";
@@ -142,9 +142,6 @@ export default function UserSidebar({ selectedItem, demoAsset, demoIdentity }) {
             </div>
           </div>
         ))}
-        <Link to={demoAsset ? "/demo" : "/"} className="mapl-nav-item">
-          달력으로
-        </Link>
       </nav>
     </aside>
   );
