@@ -242,3 +242,58 @@ test("재설정은 만료·재사용을 거절하고 기존 액세스 및 갱신
   assert.equal((await request(body)).status, 429);
   assert.equal((await request(body)).status, 429);
 });
+
+test("운영에서는 Brevo로 발송하고 실패한 재설정 링크는 폐기한다", async (t) => {
+  const production = {
+    RENDER: "true",
+    ACCOUNT_RECOVERY_ENABLED: "true",
+    BREVO_API_KEY: "test-brevo-key",
+    ACCOUNT_RECOVERY_FROM: "sender@example.test",
+  };
+  for (const [key, value] of Object.entries(production)) {
+    const original = process.env[key];
+    t.after(() => {
+      if (original === undefined) delete process.env[key];
+      else process.env[key] = original;
+    });
+    process.env[key] = value;
+  }
+  await pg.query(
+    "INSERT INTO users (id, user_id, email, password) VALUES (4, 'brevo4', 'brevo@example.test', 'old')",
+  );
+  const originalFetch = globalThis.fetch;
+  const messages = [];
+  t.mock.method(globalThis, "fetch", (url, options) => {
+    if (url !== "https://api.brevo.com/v3/smtp/email")
+      return originalFetch(url, options);
+    assert.equal(options.method, "POST");
+    assert.equal(options.headers["api-key"], "test-brevo-key");
+    messages.push(JSON.parse(options.body));
+    return messages.length === 1
+      ? Response.json({ code: "unauthorized" }, { status: 401 })
+      : Response.json({ messageId: "<test@example.test>" }, { status: 201 });
+  });
+
+  const account = {
+    mode: "password",
+    userId: "brevo4",
+    email: "brevo@example.test",
+  };
+  assert.equal((await request(account)).status, 503);
+  assert.equal((await request(account)).status, 200);
+  assert.equal(messages.length, 2);
+  assert.deepEqual(messages[1].sender, {
+    email: "sender@example.test",
+    name: "마플",
+  });
+  assert.deepEqual(messages[1].to, [{ email: account.email }]);
+
+  const tokens = messages.map(({ htmlContent }) => {
+    const url = new URL(htmlContent.match(/href="([^"]+)"/)[1]);
+    assert.equal(url.origin, "https://example.test");
+    assert.equal(url.pathname, "/account-recovery/reset");
+    return new URLSearchParams(url.hash.slice(1)).get("token");
+  });
+  assert.equal((await reset(tokens[0])).status, 400);
+  assert.equal((await reset(tokens[1])).status, 200);
+});
