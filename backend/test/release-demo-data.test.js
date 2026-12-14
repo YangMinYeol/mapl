@@ -113,13 +113,17 @@ test("계정·기록과 게시판을 한 트랜잭션에서 입력하고 다시 
   assert.equal(content.linked, 5);
   const allIds = new Set();
   const featuredIds = [];
-  for (let page = 1; page <= 10; page++) {
+  for (let page = 1; page <= 11; page++) {
     const listing = await getBoardList("free", { page });
     assert.equal(listing.totalCount, 100);
-    assert.equal(listing.posts.length, 10);
+    assert.equal(listing.featuredCount, 5);
+    assert.equal(listing.posts.length, page === 1 || page === 11 ? 5 : 10);
     assert.equal(listing.popular.length, page === 1 ? 5 : 0);
     for (const { id } of listing.popular) featuredIds.push(id);
-    for (const { id } of listing.posts) allIds.add(id);
+    for (const { id } of listing.posts) {
+      assert.ok(!allIds.has(id));
+      allIds.add(id);
+    }
   }
   assert.equal(allIds.size, 100);
   assert.ok(featuredIds.every((id) => allIds.has(id)));

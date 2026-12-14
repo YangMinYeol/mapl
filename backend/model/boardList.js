@@ -26,7 +26,7 @@ function mapBoardPost(board, row) {
   return post;
 }
 
-// 인기글을 별도로 뽑고 일반 목록의 정렬과 페이지 계산은 전체 글을 기준으로 한다.
+// 첫 페이지의 인기글은 표시 칸만 차지하며 일반 목록의 정렬에서는 빠지지 않는다.
 async function getBoardList(board, query) {
   const { table, images, foreignKey } = boards[board];
   const page = Math.min(
@@ -80,8 +80,8 @@ async function getBoardList(board, query) {
       FROM matching
     ), picked AS (
       SELECT id, position, false AS featured FROM ordinary ORDER BY position
-      LIMIT ${PAGE_SIZE}
-      OFFSET (($1::int - 1) * ${PAGE_SIZE})
+      LIMIT (${PAGE_SIZE} - CASE WHEN $1::int = 1 THEN (SELECT count(*) FROM popular) ELSE 0 END)
+      OFFSET GREATEST(0, ($1::int - 1) * ${PAGE_SIZE} - (SELECT count(*) FROM popular))
     ), visible AS (
       SELECT * FROM picked
       ${page === 1 && showPopular ? "UNION ALL SELECT id, position, true FROM popular" : ""}
@@ -91,15 +91,17 @@ async function getBoardList(board, query) {
       FROM visible v JOIN matching p ON p.id = v.id LEFT JOIN users u ON u.id = p.user_id
     )
     SELECT (SELECT count(*) FROM matching) AS total,
+           (SELECT count(*) FROM popular) AS featured_count,
            COALESCE(json_agg(rows ORDER BY position) FILTER (WHERE NOT featured), '[]') AS posts,
            COALESCE(json_agg(rows ORDER BY position) FILTER (WHERE featured), '[]') AS popular
     FROM rows
   `,
     values,
   );
-  const { total, posts, popular } = result.rows[0];
+  const { total, featured_count, posts, popular } = result.rows[0];
   return {
     totalCount: Number(total),
+    featuredCount: Number(featured_count),
     posts: posts.map((row) => mapBoardPost(board, row)),
     popular: popular.map((row) => mapBoardPost(board, row)),
   };

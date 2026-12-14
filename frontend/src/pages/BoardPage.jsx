@@ -29,6 +29,11 @@ import {
   initialBoardQuery,
   readBoardLocation,
 } from "../util/boardLocation";
+import {
+  BOARD_PAGE_SIZE,
+  countBoardPages,
+  fetchBoardPage,
+} from "../util/boardPagination.mjs";
 import BoardTime, { useBoardClock } from "../components/board/BoardTime";
 import "../styles/category-report.css";
 import "./board-page.css";
@@ -53,7 +58,6 @@ const columns = {
   [BOARD_TYPE.REPORT]: ["번호", "제목", "분류", "상태", "작성일"],
 };
 const API_URL = import.meta.env.VITE_API_URL;
-const PAGE_SIZE = 10;
 
 function Filter({ label, options, value, onChange }) {
   return (
@@ -139,7 +143,7 @@ function BoardListFrame({ board, children, loading, pending }) {
             게시글을 불러오는 중이에요.
           </span>
           <div className="board-skeleton" aria-hidden="true">
-            {Array.from({ length: PAGE_SIZE }, (_, index) => (
+            {Array.from({ length: BOARD_PAGE_SIZE }, (_, index) => (
               <div className="board-row" key={index}>
                 {headings.map((heading) => (
                   <span className="board-skeleton-cell" key={heading} />
@@ -223,7 +227,7 @@ function PostList({ board, data, onOpen }) {
             <span>
               <span className="inline-flex max-w-full items-center">
                 {post.isAdmin && <AdminBadge />}
-                <span>{post.name}</span>
+                <span className="min-w-0 truncate">{post.name}</span>
               </span>
             </span>
             <span>{post.viewCount ?? 0}</span>
@@ -248,7 +252,7 @@ function PostList({ board, data, onOpen }) {
   return (
     <>
       {popular.length > 0 && (
-        <section className="board-popular" aria-label="인기글">
+        <section aria-label="인기글">
           {popular.map((post) => renderPost(post, true))}
         </section>
       )}
@@ -415,11 +419,12 @@ export default function BoardPage() {
     const controller = new AbortController();
     async function load() {
       try {
-        const result = await fetch(listUrl, { signal: controller.signal });
-        if (!result.ok) throw new Error("목록을 불러오지 못했어요.");
-        const payload = await result.json();
+        const payload = await fetchBoardPage(listUrl, {
+          signal: controller.signal,
+          legacyPopular: isFree && !query.q.trim(),
+        });
         if (controller.signal.aborted) return;
-        const last = Math.max(1, Math.ceil(payload.totalCount / PAGE_SIZE));
+        const last = countBoardPages(payload);
         if (query.page > last) {
           navigate(
             {
@@ -451,6 +456,7 @@ export default function BoardPage() {
     activeBoard,
     formMode,
     isDemoBoard,
+    isFree,
     listUrl,
     location.search,
     navigate,
@@ -737,11 +743,11 @@ export default function BoardPage() {
                 />
               )}
             </div>
-            {data?.totalCount > PAGE_SIZE && (
+            {data && countBoardPages(data) > 1 && (
               <nav className="board-paging" aria-label="게시판 페이지 이동">
                 <Paging
                   currentPage={query.page}
-                  totalPages={Math.ceil(data.totalCount / PAGE_SIZE)}
+                  totalPages={countBoardPages(data)}
                   onPageChange={(page) =>
                     showList(activeBoard, { ...query, page })
                   }
