@@ -8,6 +8,26 @@ function categoryConflict() {
   );
 }
 
+const categoryNameKey = (name) => name.trim().normalize("NFKC").toLowerCase();
+
+async function checkCategoryName(client, userId, type, name, existing) {
+  const key = categoryNameKey(name);
+  if (existing && categoryNameKey(existing.name) === key) return;
+  const { rows } = await client.query(
+    "SELECT id, name FROM account_book_category WHERE user_id = $1 AND type = $2",
+    [userId, type],
+  );
+  if (
+    rows.some(
+      (row) => row.id !== existing?.id && categoryNameKey(row.name) === key,
+    )
+  ) {
+    throw Object.assign(new Error("이미 사용 중인 카테고리 이름이에요."), {
+      status: 422,
+    });
+  }
+}
+
 function mapCategoryRow(row) {
   return {
     id: row.id,
@@ -55,6 +75,7 @@ async function addAccountBookCategory(userId, name, type, colorId) {
     await client.query("SELECT id FROM users WHERE id = $1 FOR UPDATE", [
       userId,
     ]);
+    await checkCategoryName(client, userId, type, name);
     const result = await client.query(
       `
       INSERT INTO account_book_category(user_id, name, type, color_id, sort_order)
@@ -76,16 +97,32 @@ async function addAccountBookCategory(userId, name, type, colorId) {
 }
 
 async function updateAccountBookCategory(id, name, colorId, userId) {
-  const query = `
-    UPDATE account_book_category
-    SET 
-      name = $1,
-      color_id = $2
-    WHERE id = $3 AND user_id = $4
-  `;
-
-  const result = await db.query(query, [name, colorId, id, userId]);
-  if (result.rowCount === 0) throw categoryConflict();
+  const client = await db.connect();
+  try {
+    await client.query("BEGIN");
+    // 추가와 이름 변경이 동시에 실행돼도 같은 계정의 이름 검사는 차례로 실행한다.
+    await client.query("SELECT id FROM users WHERE id = $1 FOR UPDATE", [
+      userId,
+    ]);
+    const {
+      rows: [existing],
+    } = await client.query(
+      "SELECT id, name, type FROM account_book_category WHERE id = $1 AND user_id = $2",
+      [id, userId],
+    );
+    if (!existing) throw categoryConflict();
+    await checkCategoryName(client, userId, existing.type, name, existing);
+    await client.query(
+      "UPDATE account_book_category SET name = $1, color_id = $2 WHERE id = $3 AND user_id = $4",
+      [name, colorId, id, userId],
+    );
+    await client.query("COMMIT");
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
 }
 
 // 같은 유형의 기본 카테고리로 거래를 옮기고 삭제한다. 이동에 실패하면 삭제도 취소한다.

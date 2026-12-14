@@ -21,6 +21,7 @@ export default function AccountBookCategoryModal({
   type,
   onSuccess,
   selectedItem,
+  defaultCategoryName,
 }) {
   const nameId = useId();
   const user = usePlannerUser();
@@ -141,7 +142,9 @@ export default function AccountBookCategoryModal({
           ? () => {
               openConfirm(
                 "카테고리를 삭제할까요?",
-                "이 분류의 거래는 같은 유형의 기본 카테고리로 이동합니다.",
+                defaultCategoryName
+                  ? `이 카테고리의 거래는 ‘${defaultCategoryName}’ 카테고리로 이동해요.`
+                  : "이 카테고리의 거래는 같은 유형의 기본 카테고리로 이동해요.",
                 async () => {
                   await deleteAccountBookCategory(
                     user.id,

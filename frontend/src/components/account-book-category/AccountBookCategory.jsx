@@ -83,6 +83,10 @@ export default function AccountBookCategory() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const { categories, loaded, status, limit, disabled, reload } =
     useAccountBookCategory(selectedTab);
+  const limitReached = loaded && categories.length >= limit;
+  const defaultCategoryName = categories.find(
+    (category) => category.isDefault,
+  )?.name;
   const [draggedCategory, setDraggedCategory] = useState(null);
   const [categoryItems, setCategoryItems] = useState([]);
   const reorderPending = useRef(false);
@@ -207,6 +211,7 @@ export default function AccountBookCategory() {
           <button
             className="category-action category-primary mapl-button"
             disabled={disabled}
+            aria-describedby={limitReached ? "category-limit" : undefined}
             onClick={openCategoryModal}
           >
             <span aria-hidden="true">＋</span>카테고리 추가
@@ -227,6 +232,11 @@ export default function AccountBookCategory() {
           {loaded && (
             <small>
               {categories.length} / {limit}개
+            </small>
+          )}
+          {limitReached && (
+            <small id="category-limit" role="status">
+              수입과 지출은 각각 {limit}개까지 추가할 수 있어요.
             </small>
           )}
           {showReorderLoading && <small role="status">순서 저장 중</small>}
@@ -308,6 +318,7 @@ export default function AccountBookCategory() {
           title={`${selectedTab === ACCOUNT_TYPE.EXPENSE ? "지출" : "수입"} 카테고리 ${mode === ACCOUNTBOOK_MODAL_MODE.EDIT ? "편집" : "추가"}`}
           mode={mode}
           selectedItem={selectedItem}
+          defaultCategoryName={defaultCategoryName}
           type={selectedTab}
           isOpen={isModalOpen}
           onClose={closeCategoryModal}
