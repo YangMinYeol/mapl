@@ -44,9 +44,11 @@ export default function NotFoundPage() {
           <button
             type="button"
             onClick={goBack}
-            className="mapl-button mt-7 inline-flex items-center gap-2"
+            className="mapl-button mapl-button-outline not-found-back"
           >
-            <FontAwesomeIcon icon={faArrowLeft} aria-hidden="true" />
+            <span className="not-found-back-icon" aria-hidden="true">
+              <FontAwesomeIcon icon={faArrowLeft} />
+            </span>
             이전 페이지로
           </button>
         </div>
