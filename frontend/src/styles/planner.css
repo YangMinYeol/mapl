@@ -23,6 +23,10 @@
 .planner-workspace > * {
   min-width: 0;
 }
+.planner-workspace > .sr-only {
+  inset-block-start: 0;
+  inset-inline-start: 0;
+}
 .planner-calendar-region {
   position: relative;
 }
