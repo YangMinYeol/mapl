@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { TABS } from "../../constants/tab";
 import AccountBookDashboard from "./account-book/AccountBookDashboard";
 import MemoDashboard from "./memo/MemoDashboard";
@@ -14,6 +15,7 @@ export default function Dashboard({
   feedback,
   applyDetachedMemos,
 }) {
+  const [chartType, setChartType] = useState(null);
   return (
     <div
       className="planner-panels"
@@ -33,6 +35,8 @@ export default function Dashboard({
         />
       ) : (
         <AccountBookDashboard
+          chartType={chartType}
+          setChartType={setChartType}
           feedback={feedback}
           dashboardDatas={dashboardDatas}
           loadDashboardDatas={loadDashboardDatas}

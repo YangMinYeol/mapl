@@ -205,7 +205,7 @@ export default function AccountBookDashboardContent({
             </dt>
             <dd>
               <span className="ledger-summary-value">
-                {sign}
+                {accountSummary[type].amount > 0 && sign}
                 {Number(accountSummary[type].amount).toLocaleString()}원
               </span>
               <span

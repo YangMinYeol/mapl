@@ -15,6 +15,8 @@ export default function AccountBookDashboard({
   selectedPeriod,
   setSelectedPeriod,
   feedback,
+  chartType,
+  setChartType,
 }) {
   const [filterType, setFilterType] = useState(ACCOUNT_TYPE.ALL);
 
@@ -45,7 +47,11 @@ export default function AccountBookDashboard({
       </section>
       <SecondaryPanel label="수입·지출 차트" className="ledger-chart-panel">
         <h2 className="ledger-chart-heading">수입·지출 차트</h2>
-        <AccountBookPieChart dashboardDatas={dashboardDatas} />
+        <AccountBookPieChart
+          dashboardDatas={dashboardDatas}
+          selectedType={chartType}
+          onSelectType={setChartType}
+        />
       </SecondaryPanel>
     </>
   );
