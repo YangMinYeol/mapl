@@ -407,9 +407,15 @@
   border-radius: 5px 5px 0 0;
 }
 .board-editor-body {
-  min-height: 180px;
+  min-height: clamp(240px, 38vh, 420px);
   padding: 8px 10px;
   overflow-wrap: anywhere;
+}
+.board-editor-body [data-editor-block-type="image"] {
+  display: block;
+  clear: both;
+  width: 100%;
+  margin-block: 8px;
 }
 .board-editor-skeleton-toolbar {
   display: flex;
@@ -496,6 +502,9 @@
 .board-post-field small {
   justify-self: end;
   color: var(--mapl-muted);
+}
+.board-post-field small[data-over-limit] {
+  color: var(--mapl-danger);
 }
 .board-post-pin {
   display: inline-flex;

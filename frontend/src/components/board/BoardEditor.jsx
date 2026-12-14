@@ -7,6 +7,7 @@ import {
   insertImage$,
   ListsToggle,
   listsPlugin,
+  maxLengthPlugin,
   MDXEditor,
   toolbarPlugin,
   usePublisher,
@@ -16,7 +17,12 @@ import "@mdxeditor/editor/style.css";
 const AttachmentAction = createContext(null);
 
 function AttachButton() {
-  const { prepareImage, attachmentDisabled } = useContext(AttachmentAction);
+  const {
+    prepareImage,
+    attachmentDisabled,
+    attachmentLimitReached,
+    onAttachmentLimit,
+  } = useContext(AttachmentAction);
   const insertImage = usePublisher(insertImage$);
   const inputRef = useRef(null);
   return (
@@ -26,7 +32,11 @@ function AttachButton() {
         className="board-editor-attach"
         title="이미지 첨부"
         aria-label="이미지 첨부"
-        onClick={() => inputRef.current?.click()}
+        onClick={() =>
+          attachmentLimitReached
+            ? onAttachmentLimit()
+            : inputRef.current?.click()
+        }
         disabled={attachmentDisabled}
       >
         <FontAwesomeIcon icon={faImage} aria-hidden="true" />
@@ -73,13 +83,23 @@ const labels = {
 
 export default function BoardEditor({
   initialMarkdown,
+  maxLength,
   onChange,
   prepareImage,
   previewImage,
   attachmentDisabled,
+  attachmentLimitReached,
+  onAttachmentLimit,
 }) {
   return (
-    <AttachmentAction.Provider value={{ prepareImage, attachmentDisabled }}>
+    <AttachmentAction.Provider
+      value={{
+        prepareImage,
+        attachmentDisabled,
+        attachmentLimitReached,
+        onAttachmentLimit,
+      }}
+    >
       <MDXEditor
         className="board-editor"
         contentEditableClassName="board-editor-body"
@@ -90,6 +110,7 @@ export default function BoardEditor({
         translation={(key, fallback) => labels[key] ?? fallback}
         plugins={[
           ...plugins,
+          maxLengthPlugin(maxLength),
           imagePlugin({
             imagePreviewHandler: previewImage,
             disableImageResize: true,

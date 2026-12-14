@@ -62,6 +62,7 @@ export default function BoardPostForm({
     sources.has(token),
   );
   const textLength = content.replace(markdownImage, "").trim().length;
+  const imageCount = retainedImages.length + newImages.length;
 
   const blocker = useBlocker(
     () => savingRef.current && Boolean(localStorage.getItem("accessToken")),
@@ -85,6 +86,10 @@ export default function BoardPostForm({
   }, []);
 
   function prepareImage(file) {
+    if (imageCount >= MAX_IMAGES) {
+      notify("이미지는 최대 6장까지 첨부할 수 있어요.", "error");
+      return null;
+    }
     if (file.size > MAX_IMAGE_BYTES) {
       openModal("이미지는 한 장당 5MB까지 첨부할 수 있어요.");
       return null;
@@ -226,20 +231,22 @@ export default function BoardPostForm({
             >
               <Editor
                 initialMarkdown={initialContent}
+                maxLength={MAX_CONTENT_LENGTH}
                 onChange={setContent}
                 prepareImage={prepareImage}
                 previewImage={async (src) =>
                   pendingImages.current.get(src)?.preview ??
                   resolveBoardImageUrl(src)
                 }
-                attachmentDisabled={
-                  saving ||
-                  retainedImages.length + newImages.length >= MAX_IMAGES
+                attachmentDisabled={saving}
+                attachmentLimitReached={imageCount >= MAX_IMAGES}
+                onAttachmentLimit={() =>
+                  notify("이미지는 최대 6장까지 첨부할 수 있어요.", "error")
                 }
               />
             </Suspense>
           </RetryBoundary>
-          <small>
+          <small data-over-limit={textLength > MAX_CONTENT_LENGTH || undefined}>
             {textLength} / {MAX_CONTENT_LENGTH}
           </small>
         </div>
