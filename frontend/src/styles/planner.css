@@ -8,6 +8,7 @@
   font-variant-numeric: tabular-nums;
 }
 .planner-workspace {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1.78fr) minmax(340px, 1fr);
   align-items: start;
@@ -1027,6 +1028,11 @@
   .app-container:has(.planner-workspace) {
     --planner-header-height: 38px;
     --planner-header-padding: 12px;
+  }
+  .dashboard-main-content,
+  .dashboard-sub-content,
+  .ledger-chart-categories {
+    overscroll-behavior-y: auto;
   }
   .planner-workspace {
     display: flex;
