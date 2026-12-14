@@ -129,15 +129,11 @@ function PlannerStory() {
       aria-labelledby="landing-story-heading"
     >
       <div className="landing-wrap">
-        <h2 id="landing-story-heading" data-landing-reveal>
+        <h2 id="landing-story-heading">
           다가올 날에는 계획을, 지나간 날에는 기록을
         </h2>
         {chapters.map((chapter) => (
-          <article
-            key={chapter.label}
-            className="landing-story-step"
-            data-landing-reveal
-          >
+          <article key={chapter.label} className="landing-story-step">
             <div className="landing-story-copy">
               <p className="landing-story-label">{chapter.label}</p>
               <h3>{chapter.title}</h3>
@@ -159,34 +155,9 @@ function PlannerStory() {
 }
 
 export default function LandingPage() {
-  const main = useRef(null);
-
-  useEffect(() => {
-    if (!("IntersectionObserver" in window)) return;
-    const content = main.current;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (!entry.isIntersecting) continue;
-          entry.target.setAttribute("data-revealed", "");
-          observer.unobserve(entry.target);
-        }
-      },
-      { rootMargin: "0px 0px -32px 0px" },
-    );
-    content.setAttribute("data-reveal-ready", "");
-    content
-      .querySelectorAll("[data-landing-reveal]")
-      .forEach((element) => observer.observe(element));
-    return () => {
-      observer.disconnect();
-      content.removeAttribute("data-reveal-ready");
-    };
-  }, []);
-
   return (
     <div className="mapl-landing">
-      <main ref={main}>
+      <main>
         <section className="landing-hero landing-section">
           <div className="landing-wrap landing-hero-grid">
             <div>
@@ -225,10 +196,7 @@ export default function LandingPage() {
           className="landing-board landing-section"
           aria-labelledby="landing-board-heading"
         >
-          <div
-            className="landing-wrap landing-reveal-group"
-            data-landing-reveal
-          >
+          <div className="landing-wrap">
             <div>
               <h2 id="landing-board-heading">기록 너머의 이야기.</h2>
               <p>
@@ -255,10 +223,7 @@ export default function LandingPage() {
           className="landing-close landing-section"
           aria-labelledby="landing-close-heading"
         >
-          <div
-            className="landing-wrap landing-reveal-group"
-            data-landing-reveal
-          >
+          <div className="landing-wrap">
             <h2 id="landing-close-heading">
               오늘의 계획과 기록을 마플에 모아보세요
             </h2>

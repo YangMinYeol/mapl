@@ -19,6 +19,12 @@
   padding-inline: 0;
 }
 
+.site-header[data-align-to-landing] {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+
 .site-header-guest {
   display: flex;
   align-items: center;

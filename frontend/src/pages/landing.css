@@ -1,7 +1,6 @@
 @import url("https://fonts.googleapis.com/css2?family=Anton&family=Instrument+Serif:ital@1&display=swap");
 
 .mapl-landing {
-  --landing-ease: cubic-bezier(0.2, 0.75, 0.22, 1);
   --landing-hero-gap: clamp(20px, 3.4vw, 48px);
   --landing-hero-padding: clamp(14px, 2.4vw, 32px);
   --landing-photo-height: clamp(330px, 56vw, 710px);
@@ -266,28 +265,6 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  [data-reveal-ready]
-    :is(
-      h2[data-landing-reveal],
-      .landing-story-copy,
-      .landing-preview,
-      .landing-reveal-group
-    ) {
-    transition: opacity 0.75s var(--landing-ease) 0.12s;
-  }
-  [data-reveal-ready]
-    :is(h2[data-landing-reveal], .landing-reveal-group):not(
-      [data-revealed],
-      :focus-within
-    ),
-  [data-reveal-ready]
-    .landing-story-step:not([data-revealed], :focus-within)
-    :is(.landing-story-copy, .landing-preview) {
-    opacity: 0;
-  }
-  [data-reveal-ready] .landing-preview {
-    transition-delay: 0.36s;
-  }
   .landing-hero h1,
   .landing-hero p,
   .landing-hero .landing-actions {
