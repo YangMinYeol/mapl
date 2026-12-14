@@ -69,6 +69,8 @@ export async function fetchWithAuth(url, options = {}) {
     ? AbortSignal.any([options.signal, sessionSignal])
     : sessionSignal;
   const accessToken = localStorage.getItem("accessToken");
+  // 저장소에서 토큰을 지운 상태는 만료로 간주해 다시 발급하지 않는다.
+  if (!accessToken) throw new DOMException("계정이 변경됐어요.", "AbortError");
   let response = await fetchWithToken(url, { ...options, signal }, accessToken);
 
   assertAuthOwner();

@@ -40,7 +40,10 @@ import NotFoundPage from "./pages/NotFoundPage";
 import SignupPage from "./pages/SignupPage";
 import useAssetStore from "./stores/useAssetStore";
 import useCategoryStore from "./stores/useCategoryStore";
-import { authReturnState } from "./util/authDestination";
+import {
+  authReturnState,
+  isProtectedSessionLocation,
+} from "./util/authDestination";
 
 const authPagePaths = [
   "/login",
@@ -183,8 +186,6 @@ function SessionContent() {
       if (notified.current) return;
       notified.current = true;
       const returnState = authReturnState(location);
-      localStorage.removeItem("user");
-      localStorage.removeItem("accessToken");
       setExpired(true);
       openSessionNotice(
         "로그인이 만료됐어요.",
@@ -222,41 +223,55 @@ function SessionRoot() {
 
 const router = createBrowserRouter([{ path: "*", Component: SessionRoot }]);
 
+function readStoredUser() {
+  try {
+    const stored = JSON.parse(localStorage.getItem("user"));
+    return stored?.id && localStorage.getItem("accessToken") ? stored : null;
+  } catch {
+    return null;
+  }
+}
+
 // 로그인 상태를 관리하고 다른 탭의 계정 변경을 반영한다.
 export default function App() {
-  const [user, setUser] = useState(() => {
-    try {
-      const storedUser = JSON.parse(localStorage.getItem("user"));
-      return storedUser?.id ? storedUser : null;
-    } catch {
-      return null;
-    }
-  });
+  const [user, setUser] = useState(readStoredUser);
 
   useLayoutEffect(() => {
     bindAuthOwner(user?.id);
 
     // 다른 탭에서 계정이 바뀌면 이전 요청과 캐시를 정리한다.
-    function syncAccount(event) {
-      if (
-        event.storageArea !== localStorage ||
-        (event.key !== null && event.key !== "user")
-      )
-        return;
-      let next;
-      try {
-        next = JSON.parse(localStorage.getItem("user"));
-      } catch {
-        next = null;
-      }
+    function syncAccount() {
+      const next = readStoredUser();
       if ((next?.id ?? null) === (user?.id ?? null)) return;
       resetAuthRequests();
       useCategoryStore.getState().resetCategories();
       useAssetStore.getState().resetAsset();
-      setUser(next?.id ? next : null);
+      const location = router.state.location;
+      if (user?.id && !next && isProtectedSessionLocation(location)) {
+        void router.navigate("/login", {
+          replace: true,
+          state: authReturnState(location),
+        });
+      }
+      setUser(next);
     }
-    window.addEventListener("storage", syncAccount);
-    return () => window.removeEventListener("storage", syncAccount);
+    function onStorage(event) {
+      if (
+        event.storageArea === localStorage &&
+        (event.key === null ||
+          event.key === "user" ||
+          event.key === "accessToken")
+      ) {
+        syncAccount();
+      }
+    }
+    window.addEventListener("storage", onStorage);
+    // 같은 탭에서 개발자 도구로 삭제한 경우에는 storage 이벤트가 오지 않는다.
+    const timer = user?.id ? window.setInterval(syncAccount, 1000) : undefined;
+    return () => {
+      window.removeEventListener("storage", onStorage);
+      window.clearInterval(timer);
+    };
   }, [user?.id]);
 
   useEffect(() => {
