@@ -4,7 +4,7 @@ import MiniCalendarHeader from "./MiniCalendarHeader";
 import MiniCalendarDays from "./MiniCalendarDays";
 import MiniCalendarDate from "./MiniCalendarDate";
 
-export default function MiniCalendar({ date, setDate }) {
+export default function MiniCalendar({ date, setDate, minDate }) {
   const [calendarDate, setCalendarDate] = useState(date);
 
   function handleChangeMonth(amount) {
@@ -22,6 +22,7 @@ export default function MiniCalendar({ date, setDate }) {
         calendarDate={calendarDate}
         date={date}
         setDate={setDate}
+        minDate={minDate}
       />
     </div>
   );

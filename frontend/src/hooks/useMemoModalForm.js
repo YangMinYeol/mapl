@@ -1,5 +1,10 @@
 import { useEffect, useState } from "react";
-import { setDateByPeriod } from "../util/dateUtil";
+import { addDays } from "date-fns";
+import {
+  formatDateYYYYMMDD,
+  setDateByPeriod,
+  toCalendarDate,
+} from "../util/dateUtil";
 import { getDefaultMemoTimes } from "../util/timeUtil";
 import { DEFAULT_COLOR_ID } from "../util/util";
 
@@ -28,6 +33,36 @@ export function useMemoModalForm({
 
   // 팔레트
   const [selectedColorId, setSelectedColorId] = useState(DEFAULT_COLOR_ID);
+
+  // 시작 시각에서 한 시간이 지나 자정을 넘으면 종료일도 다음 날로 옮긴다.
+  function setEndOneHourLater(date, time) {
+    const [hour, minute] = time.split(":");
+    const nextHour = Number(hour) + 1;
+    setEndDate(
+      formatDateYYYYMMDD(
+        addDays(toCalendarDate(date), nextHour === 24 ? 1 : 0),
+      ),
+    );
+    setEndTime(`${String(nextHour % 24).padStart(2, "0")}:${minute}`);
+    setDateTimeError(false);
+  }
+
+  function changeStartTime(time) {
+    if (time === startTime) return;
+    setStartTime(time);
+    if (selectedPeriod.name === "Day") setEndOneHourLater(startDate, time);
+  }
+
+  function changeAllDay(value) {
+    setAllDay(value);
+    if (
+      !value &&
+      mode === "create" &&
+      selectedPeriod.name === "Day" &&
+      startTime
+    )
+      setEndOneHourLater(startDate, startTime);
+  }
 
   useEffect(() => {
     setShowStartDateSelect(false);
@@ -61,7 +96,7 @@ export function useMemoModalForm({
 
   return {
     allDay,
-    setAllDay,
+    setAllDay: changeAllDay,
     startDate,
     setStartDate,
     endDate,
@@ -71,7 +106,7 @@ export function useMemoModalForm({
     showEndDateSelect,
     setShowEndDateSelect,
     startTime,
-    setStartTime,
+    setStartTime: changeStartTime,
     endTime,
     setEndTime,
     content,
