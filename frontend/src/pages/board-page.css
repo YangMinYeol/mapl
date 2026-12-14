@@ -760,15 +760,20 @@
   width: min(72%, 350px);
   justify-self: start;
 }
-.board-popular {
-  margin-block-end: 8px;
-}
-
-.board-popular-icon {
-  width: 11px;
-  height: 12px;
+.board-popular-badge {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 3px;
   margin-inline-end: 6px;
+  padding: 2px 4px;
+  border-radius: var(--mapl-control-radius);
+  background: var(--mapl-warning-fill);
   color: var(--mapl-warning);
+  font-size: 9px;
+  font-weight: 650;
+  line-height: 1;
+  letter-spacing: 0.02em;
 }
 
 .board-skeleton .board-row:nth-child(even) .board-skeleton-cell:nth-child(2) {

@@ -7,7 +7,7 @@ import {
   useState,
 } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { faFire, faImage } from "@fortawesome/free-solid-svg-icons";
+import { faFireFlameSimple, faImage } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { updateNoticePin } from "../api/board";
 import { fetchBoardComments } from "../api/boardComments";
@@ -198,12 +198,14 @@ function PostList({ board, data, onOpen }) {
           <span className="board-title-text">
             {post.pinned && <NoticePin label="고정 공지" />}
             {popular && (
-              <FontAwesomeIcon
-                icon={faFire}
+              <span
                 role="img"
                 aria-label="인기글"
-                className="board-popular-icon"
-              />
+                className="board-popular-badge"
+              >
+                <FontAwesomeIcon icon={faFireFlameSimple} aria-hidden="true" />
+                <span aria-hidden="true">HOT</span>
+              </span>
             )}
             <span className="board-title-label">{post.title}</span>
             {post.images?.length > 0 && (
