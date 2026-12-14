@@ -18,12 +18,14 @@ const router = express.Router();
 const TOKEN = /^[a-zA-Z0-9_-]{43}$/;
 const invalidLink = "링크가 만료되었거나 이미 사용됐어요.";
 const resetLinkMinutes = 5;
+const dailyMailLimit = 100;
+const dailyMailBucket = "brevo:password-reset:daily";
+const isHosted = () =>
+  process.env.NODE_ENV === "production" || process.env.RENDER === "true";
 
 router.use((_req, res, next) => {
   res.set({ "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" });
-  const isHosted =
-    process.env.NODE_ENV === "production" || process.env.RENDER === "true";
-  if (isHosted && process.env.ACCOUNT_RECOVERY_ENABLED !== "true") {
+  if (isHosted() && process.env.ACCOUNT_RECOVERY_ENABLED !== "true") {
     return res
       .status(503)
       .json({ message: "계정 찾기를 지금 이용할 수 없어요." });
@@ -35,31 +37,29 @@ function getMailSettings() {
   const {
     GMAIL_USER,
     GMAIL_APP_PASSWORD,
-    NHN_EMAIL_APP_KEY,
-    NHN_EMAIL_SECRET_KEY,
+    BREVO_API_KEY,
     ACCOUNT_RECOVERY_FROM,
     ACCOUNT_RECOVERY_ORIGIN,
   } = process.env;
-  const gmail = GMAIL_USER && GMAIL_APP_PASSWORD?.replace(/\s/g, "");
-  const nhn =
-    NHN_EMAIL_APP_KEY && NHN_EMAIL_SECRET_KEY && ACCOUNT_RECOVERY_FROM;
-  if ((!gmail && !nhn) || !ACCOUNT_RECOVERY_ORIGIN) return null;
-  const origin = new URL(ACCOUNT_RECOVERY_ORIGIN);
-  if (origin.protocol !== "https:" && origin.origin !== "http://localhost:5173")
+  const hosted = isHosted();
+  const origin = URL.parse(ACCOUNT_RECOVERY_ORIGIN ?? "");
+  if (
+    !origin ||
+    (origin.protocol !== "https:" &&
+      (hosted || origin.origin !== "http://localhost:5173"))
+  )
     return null;
-  if (gmail) {
+  // Render 무료 서비스의 SMTP 연결 제한 때문에 운영에서는 Brevo API를 사용한다.
+  if (BREVO_API_KEY && ACCOUNT_RECOVERY_FROM)
+    return { apiKey: BREVO_API_KEY, from: ACCOUNT_RECOVERY_FROM, origin };
+  const password = GMAIL_APP_PASSWORD?.replace(/\s/g, "");
+  if (!hosted && GMAIL_USER && password)
     return {
-      gmail: { user: GMAIL_USER, pass: gmail },
+      gmail: { user: GMAIL_USER, pass: password },
       from: GMAIL_USER,
       origin,
     };
-  }
-  return {
-    appKey: NHN_EMAIL_APP_KEY,
-    mailSecret: NHN_EMAIL_SECRET_KEY,
-    from: ACCOUNT_RECOVERY_FROM,
-    origin,
-  };
+  return null;
 }
 
 const digestToken = (token) => createHash("sha256").update(token).digest("hex");
@@ -98,33 +98,24 @@ async function sendEmail(settings, to, title, body) {
     });
     return;
   }
-  const endpoint = `https://email.api.nhncloudservice.com/email/v2.0/appKeys/${encodeURIComponent(settings.appKey)}/sender/mail`;
-  const response = await fetch(endpoint, {
+  const response = await fetch("https://api.brevo.com/v3/smtp/email", {
     method: "POST",
     headers: {
-      "X-Secret-Key": settings.mailSecret,
-      "Content-Type": "application/json;charset=UTF-8",
+      "api-key": settings.apiKey,
+      "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      senderAddress: settings.from,
-      senderName: "마플",
-      title,
-      body,
-      receiverList: [{ receiveMailAddr: to, receiveType: "MRT0" }],
+      sender: { name: "마플", email: settings.from },
+      to: [{ email: to }],
+      subject: title,
+      htmlContent: body,
     }),
     signal: AbortSignal.timeout(8000),
   });
   const data = await response.json().catch(() => null);
-  const recipient = data?.body?.data?.results?.[0];
-  if (
-    !response.ok ||
-    data?.header?.isSuccessful !== true ||
-    recipient?.resultCode !== 0
-  ) {
-    const code =
-      recipient?.resultCode ?? data?.header?.resultCode ?? response.status;
-    throw Object.assign(new Error("NHN Cloud Email rejected the request"), {
-      code,
+  if (response.status !== 201 || !data?.messageId) {
+    throw Object.assign(new Error("Brevo rejected the request"), {
+      code: `BREVO_HTTP_${response.status}`,
     });
   }
 }
@@ -142,21 +133,56 @@ async function findRecoveryAccount(mode, email, userId) {
   return rows.length === 1 ? rows[0] : null;
 }
 
+// 발송 직전에 DB에서 한 통을 예약한다. 응답이 유실된 발송도 한도에 포함한다.
+async function reserveDailyMail(client) {
+  const { rowCount } = await client.query(
+    `INSERT INTO account_recovery_limit (bucket, attempts, expires_at)
+       VALUES ($1, 1, (date_trunc('day', now() AT TIME ZONE 'Asia/Seoul') + interval '1 day') AT TIME ZONE 'Asia/Seoul')
+     ON CONFLICT (bucket) DO UPDATE SET
+       attempts = CASE WHEN account_recovery_limit.expires_at <= now() THEN 1 ELSE account_recovery_limit.attempts + 1 END,
+       expires_at = EXCLUDED.expires_at
+     WHERE account_recovery_limit.expires_at <= now() OR account_recovery_limit.attempts < $2
+     RETURNING attempts`,
+    [dailyMailBucket, dailyMailLimit],
+  );
+  if (rowCount) return null;
+  const { rows } = await client.query(
+    "SELECT expires_at FROM account_recovery_limit WHERE bucket = $1",
+    [dailyMailBucket],
+  );
+  return new Date(rows[0].expires_at).toISOString();
+}
+
 async function sendResetEmail(settings, user, email) {
   const token = randomBytes(32).toString("base64url");
   const digest = digestToken(token);
-  // 회원정보 변경과 같은 순서로 사용자 행을 먼저 잠근 뒤 복구 링크를 발급한다.
-  const { rows: inserted } = await db.query(
-    `INSERT INTO account_recovery_token (user_id, digest, email, expires_at)
+  const client = await db.connect();
+  try {
+    await client.query("BEGIN");
+    // 계정 정보를 먼저 잠그고, 발송 한도에 걸리면 기존 링크를 보존한다.
+    const { rowCount } = await client.query(
+      `INSERT INTO account_recovery_token (user_id, digest, email, expires_at)
        SELECT id, $2, $3, now() + $4::integer * interval '1 minute'
        FROM users WHERE id = $1 AND lower(btrim(email)) = $3 FOR UPDATE
      ON CONFLICT (user_id) DO UPDATE SET
        digest = EXCLUDED.digest, email = EXCLUDED.email, expires_at = EXCLUDED.expires_at
      WHERE account_recovery_token.expires_at <= EXCLUDED.expires_at - interval '1 minute'
      RETURNING digest`,
-    [user.id, digest, email, resetLinkMinutes],
-  );
-  if (!inserted.length) return false;
+      [user.id, digest, email, resetLinkMinutes],
+    );
+    const retryAt =
+      rowCount && settings.apiKey ? await reserveDailyMail(client) : null;
+    if (!rowCount || retryAt) {
+      await client.query("ROLLBACK");
+      return { sent: false, retryAt };
+    }
+    await client.query("COMMIT");
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => {});
+    throw error;
+  } finally {
+    client.release();
+  }
   const link = new URL("/account-recovery/reset", settings.origin);
   link.hash = new URLSearchParams({ token });
   try {
@@ -166,7 +192,7 @@ async function sendResetEmail(settings, user, email) {
       resetEmailSubject,
       renderResetEmail(link, resetLinkMinutes),
     );
-    return true;
+    return { sent: true };
   } catch (error) {
     await db.query("DELETE FROM account_recovery_token WHERE digest = $1", [
       digest,
@@ -213,7 +239,16 @@ router.post("/request", async (req, res, next) => {
         .json({ message: "입력하신 정보와 일치하는 일반 계정이 없어요." });
     }
     if (mode === "id") return res.json({ userId: user.user_id });
-    if (!(await sendResetEmail(mail, user, normalizedEmail))) {
+    const { sent, retryAt } = await sendResetEmail(mail, user, normalizedEmail);
+    if (retryAt) {
+      return res.status(429).json({
+        code: "DAILY_MAIL_LIMIT",
+        message:
+          "오늘 보낼 수 있는 비밀번호 재설정 메일을 모두 보냈어요. 한국시간 자정 이후 다시 시도해 주세요.",
+        retryAt,
+      });
+    }
+    if (!sent) {
       return res.status(429).json({
         message: "최근에 재설정 메일을 요청했어요. 잠시 뒤 다시 시도해 주세요.",
       });
