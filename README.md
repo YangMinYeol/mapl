@@ -78,6 +78,7 @@
 - 공개 배포에서는 발송 서비스, 발신 주소, 아이디 공개 범위를 확정한 뒤 `ACCOUNT_RECOVERY_ENABLED=true`로 켠다. Render 무료 환경에서는 SMTP 포트가 제한되므로 HTTPS 발송 경로를 사용한다. [Render SMTP 안내](https://render.com/articles/can-i-send-email-over-smtp-from-render)
 - Brevo에서 발신 이메일을 등록하고 발송용 API 키를 만든다. Render 백엔드에 `BREVO_API_KEY`에는 발급받은 키, `ACCOUNT_RECOVERY_FROM`에는 등록한 발신 이메일, `ACCOUNT_RECOVERY_ORIGIN`에는 프런트엔드 주소 `https://mapl.vercel.app`을 설정한다. [Brevo 발신자 등록](https://help.brevo.com/hc/en-us/articles/208836149-Create-a-new-sender-From-name-and-From-email) · [Brevo API 키 발급](https://help.brevo.com/hc/en-us/articles/209467485-Create-and-manage-your-API-keys)
 - 일반 회원은 등록 이메일로 화면에서 아이디를 확인할 수 있다. 비밀번호 찾기는 아이디와 이메일을 확인한 뒤 5분 동안 유효한 일회용 링크를 보낸다. 비밀번호를 재설정하면 이전 로그인 세션은 종료된다.
+- 운영 재설정 메일은 마플 전체에서 한국시간 기준 하루 100통까지 요청할 수 있다. 이후에는 비밀번호 찾기 화면에서 자정 이후 이용할 수 있다고 안내한다.
 
 ## 핵심 기능
 

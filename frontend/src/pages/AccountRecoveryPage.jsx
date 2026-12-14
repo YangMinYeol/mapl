@@ -1,4 +1,4 @@
-import { useContext, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import BusyButton from "../components/common/BusyButton";
 import FloatingLabelInput from "../components/common/FloatingLabelInput";
@@ -24,15 +24,29 @@ export default function AccountRecoveryPage({ mode }) {
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
   const [error, setError] = useState("");
+  const [retryAt, setRetryAt] = useState(null);
   const [foundId, setFoundId] = useState("");
   const [pending, setPending] = useState(false);
   const busy = useRef(false);
   const isReset = mode === "reset";
   const validLink = /^[A-Za-z0-9_-]{43}$/.test(token ?? "");
+  const dailyLimitReached = mode === "password" && retryAt !== null;
+
+  useEffect(() => {
+    if (retryAt === null) return;
+    const timeout = window.setTimeout(
+      () => {
+        setRetryAt(null);
+        setError("");
+      },
+      Math.max(0, retryAt - Date.now()),
+    );
+    return () => window.clearTimeout(timeout);
+  }, [retryAt]);
 
   async function submit(event) {
     event.preventDefault();
-    if (busy.current || (isReset && !validLink)) return;
+    if (busy.current || dailyLimitReached || (isReset && !validLink)) return;
     setError("");
     if (
       isReset &&
@@ -73,6 +87,10 @@ export default function AccountRecoveryPage({ mode }) {
         },
       );
       const data = await response.json().catch(() => ({}));
+      if (mode === "password" && data.code === "DAILY_MAIL_LIMIT") {
+        const resetTime = Date.parse(data.retryAt);
+        if (Number.isFinite(resetTime)) setRetryAt(resetTime);
+      }
       if (!response.ok)
         throw new Error(
           data.message ?? "요청을 완료하지 못했어요. 다시 시도해 주세요.",
@@ -182,6 +200,7 @@ export default function AccountRecoveryPage({ mode }) {
               className="mapl-button login-submit"
               type="submit"
               busy={pending}
+              disabled={dailyLimitReached}
             >
               {mode === "id"
                 ? "아이디 찾기"

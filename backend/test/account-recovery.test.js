@@ -296,4 +296,33 @@ test("운영에서는 Brevo로 발송하고 실패한 재설정 링크는 폐기
   });
   assert.equal((await reset(tokens[0])).status, 400);
   assert.equal((await reset(tokens[1])).status, 200);
+
+  await pg.query(
+    "UPDATE account_recovery_limit SET attempts = 99 WHERE bucket = 'brevo:password-reset:daily'",
+  );
+  await pg.query(
+    "INSERT INTO users (id, user_id, email, password) VALUES (5, 'brevo5', 'next@example.test', 'old')",
+  );
+  const nextAccount = {
+    ...account,
+    userId: "brevo5",
+    email: "next@example.test",
+  };
+  assert.equal((await request(account)).status, 200);
+  const blocked = await request(nextAccount);
+  assert.equal(blocked.status, 429);
+  const { code, retryAt } = await blocked.json();
+  assert.equal(code, "DAILY_MAIL_LIMIT");
+  assert.ok(Date.parse(retryAt) > Date.now());
+  assert.equal(messages.length, 3);
+  assert.equal(
+    (await request({ mode: "id", email: nextAccount.email })).status,
+    200,
+  );
+
+  await pg.query(
+    "UPDATE account_recovery_limit SET expires_at = now() - interval '1 second' WHERE bucket = 'brevo:password-reset:daily'",
+  );
+  assert.equal((await request(nextAccount)).status, 200);
+  assert.equal(messages.length, 4);
 });
