@@ -252,7 +252,10 @@ export default function MemoModal({
             <textarea
               id="memo-content"
               value={content}
-              onChange={(event) => setContent(event.target.value)}
+              onChange={(event) => {
+                setContent(event.target.value);
+                setContentError(false);
+              }}
               maxLength={100}
               placeholder="메모를 입력하세요"
               aria-invalid={contentError}
