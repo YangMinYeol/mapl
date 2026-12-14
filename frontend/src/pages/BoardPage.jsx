@@ -75,25 +75,13 @@ function Filter({ label, options, value, onChange }) {
 
 function BoardSearch({ value, onSearch }) {
   const [draft, setDraft] = useState(value);
-  const composing = useRef(false);
-  const timer = useRef(null);
-  const search = useRef(onSearch);
-
-  useLayoutEffect(() => {
-    search.current = onSearch;
-  }, [onSearch]);
 
   useLayoutEffect(() => {
     setDraft(value);
-    return () => clearTimeout(timer.current);
   }, [value]);
 
-  function updateDraft(next, submit = true) {
-    setDraft(next);
-    clearTimeout(timer.current);
-    if (submit && next !== value) {
-      timer.current = setTimeout(() => search.current(next), 180);
-    }
+  function submitSearch() {
+    onSearch(draft.trim());
   }
 
   return (
@@ -104,27 +92,34 @@ function BoardSearch({ value, onSearch }) {
         placeholder="제목·본문 검색"
         maxLength={150}
         value={draft}
-        onChange={(event) =>
-          updateDraft(event.target.value, !composing.current)
-        }
-        onCompositionStart={() => {
-          composing.current = true;
-          clearTimeout(timer.current);
-        }}
-        onCompositionEnd={(event) => {
-          composing.current = false;
-          updateDraft(event.currentTarget.value);
+        onChange={(event) => setDraft(event.target.value)}
+        onKeyDown={(event) => {
+          if (
+            event.key !== "Enter" ||
+            event.nativeEvent.isComposing ||
+            event.nativeEvent.keyCode === 229
+          )
+            return;
+          event.preventDefault();
+          submitSearch();
         }}
       />
       {draft && (
         <button
           type="button"
           aria-label="검색어 지우기"
-          onClick={() => updateDraft("")}
+          onClick={() => setDraft("")}
         >
           ×
         </button>
       )}
+      <button
+        type="button"
+        className="board-search-submit"
+        onClick={submitSearch}
+      >
+        검색
+      </button>
     </div>
   );
 }

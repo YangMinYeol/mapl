@@ -98,6 +98,17 @@
   padding: 4px 9px;
   cursor: pointer;
 }
+.board-search .board-search-submit {
+  margin-inline-end: 4px;
+  border-radius: var(--mapl-control-radius);
+  color: var(--mapl-ink);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.board-search .board-search-submit:hover {
+  background: var(--mapl-selected);
+}
 .board-filters {
   display: flex;
   gap: 6px;
