@@ -30,6 +30,7 @@ export default function AccountBookModal({
   loadDashboardDatas,
   loadCalendarDatas,
   item,
+  initialType,
 }) {
   const {
     type,
@@ -53,7 +54,13 @@ export default function AccountBookModal({
     categories,
     isLoading,
     setIsLoading,
-  } = useAccountBookModalForm({ mode, selectedDate, isOpen, item });
+  } = useAccountBookModalForm({
+    mode,
+    selectedDate,
+    isOpen,
+    item,
+    initialType,
+  });
 
   const user = usePlannerUser();
   const {

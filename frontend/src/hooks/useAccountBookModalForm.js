@@ -5,8 +5,14 @@ import { ACCOUNTBOOK_MODAL_MODE, ACCOUNT_TYPE } from "../util/accountBookUtil";
 import { extractDateAndTime } from "../util/dateUtil";
 import { getDefaultTransactionTime } from "../util/timeUtil";
 
-export function useAccountBookModalForm({ mode, selectedDate, isOpen, item }) {
-  const [type, setType] = useState(ACCOUNT_TYPE.EXPENSE);
+export function useAccountBookModalForm({
+  mode,
+  selectedDate,
+  isOpen,
+  item,
+  initialType = ACCOUNT_TYPE.EXPENSE,
+}) {
+  const [type, setType] = useState(initialType);
   const [date, setDate] = useState(selectedDate);
   const [time, setTime] = useState("12:00");
   const [hasTime, setHasTime] = useState(true);
@@ -34,7 +40,7 @@ export function useAccountBookModalForm({ mode, selectedDate, isOpen, item }) {
     setShowDateSelect(false);
     if (!isOpen) return;
     if (mode === ACCOUNTBOOK_MODAL_MODE.ADD) {
-      setType(ACCOUNT_TYPE.EXPENSE);
+      setType(initialType);
       setDate(selectedDate);
       setTime(getDefaultTransactionTime());
       setHasTime(true);
@@ -55,7 +61,7 @@ export function useAccountBookModalForm({ mode, selectedDate, isOpen, item }) {
       setAmount(item.amount);
       setIsAmountError(false);
     }
-  }, [mode, isOpen, selectedDate, item]);
+  }, [mode, isOpen, selectedDate, item, initialType]);
 
   return {
     type,

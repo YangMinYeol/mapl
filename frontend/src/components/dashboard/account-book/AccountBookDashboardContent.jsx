@@ -301,6 +301,11 @@ export default function AccountBookDashboardContent({
         loadDashboardDatas={loadDashboardDatas}
         loadCalendarDatas={loadCalendarDatas}
         item={selectedItem}
+        initialType={
+          filterType === ACCOUNT_TYPE.INCOME
+            ? ACCOUNT_TYPE.INCOME
+            : ACCOUNT_TYPE.EXPENSE
+        }
       />
     </div>
   );
