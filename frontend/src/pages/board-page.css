@@ -98,10 +98,11 @@
   padding: 4px 9px;
   cursor: pointer;
 }
-.board-report-filters {
+.board-filters {
   display: flex;
   gap: 6px;
   min-width: 0;
+  margin-inline-start: auto;
 }
 .board-filter {
   inline-size: 86px;
@@ -115,9 +116,6 @@
 }
 .board-workspace .mapl-dropdown select::picker(select) {
   min-inline-size: max(108px, anchor-size(width));
-}
-.board-sort {
-  margin-inline-start: auto;
 }
 
 .board-table {
@@ -765,7 +763,7 @@
   .board-filter::after {
     right: 7px;
   }
-  .board-controls:has(.board-report-filters) .board-search {
+  .board-controls:has(.board-filters > :nth-child(2)) .board-search {
     flex: 1 0 100%;
     max-width: none;
   }

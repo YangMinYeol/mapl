@@ -645,23 +645,23 @@ export default function BoardPage() {
                 value={query.q}
                 onSearch={(value) => changeQuery("q", value)}
               />
-              {isReport && (
-                <div className="board-report-filters">
-                  <Filter
-                    label="분류"
-                    options={{ "": "전체 분류", ...REPORT_TYPE_MAP }}
-                    value={query.type}
-                    onChange={(value) => changeQuery("type", value)}
-                  />
-                  <Filter
-                    label="상태"
-                    options={{ "": "전체 상태", ...STATUS_LABEL_MAP }}
-                    value={query.status}
-                    onChange={(value) => changeQuery("status", value)}
-                  />
-                </div>
-              )}
-              <div className="board-sort">
+              <div className="board-filters">
+                {isReport && (
+                  <>
+                    <Filter
+                      label="분류"
+                      options={{ "": "전체 분류", ...REPORT_TYPE_MAP }}
+                      value={query.type}
+                      onChange={(value) => changeQuery("type", value)}
+                    />
+                    <Filter
+                      label="상태"
+                      options={{ "": "전체 상태", ...STATUS_LABEL_MAP }}
+                      value={query.status}
+                      onChange={(value) => changeQuery("status", value)}
+                    />
+                  </>
+                )}
                 <Filter
                   label="정렬"
                   options={

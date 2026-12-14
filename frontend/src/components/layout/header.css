@@ -87,6 +87,17 @@
   }
 }
 
+@media (min-width: 768px) and (max-width: 1023.98px) {
+  .site-header[data-demo] .site-header-inner {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .site-header-demo {
+    flex-wrap: nowrap;
+    white-space: nowrap;
+  }
+}
+
 @media (max-width: 767.98px) {
   .site-header[data-align-to-landing] .site-header-inner {
     width: calc(100% - 32px);
