@@ -190,7 +190,7 @@ function PostList({ board, data, onOpen }) {
   function renderPost(post, popular = false) {
     return (
       <div
-        key={post.id}
+        key={`${popular ? "popular" : "regular"}:${post.id}`}
         className="board-row"
         data-highlighted={popular || post.pinned ? "true" : undefined}
       >
@@ -242,8 +242,13 @@ function PostList({ board, data, onOpen }) {
   const popular = data.popular ?? [];
   return (
     <>
-      {popular.map((post) => renderPost(post, true))}
-      {data.posts.map((post) => renderPost(post))}
+      {popular.length > 0 && (
+        <section className="board-popular" aria-label="인기글">
+          <h2>인기글</h2>
+          {popular.map((post) => renderPost(post, true))}
+        </section>
+      )}
+      <div>{data.posts.map((post) => renderPost(post))}</div>
     </>
   );
 }
@@ -373,11 +378,7 @@ export default function BoardPage() {
         });
       const posts = update(entry.posts);
       const popular = update(entry.popular ?? []);
-      const removed =
-        entry.posts.length -
-        posts.length +
-        (entry.popular?.length ?? 0) -
-        popular.length;
+      const removed = entry.posts.length - posts.length;
       if (
         activeBoard === BOARD_TYPE.NOTICE &&
         changes &&

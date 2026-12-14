@@ -26,7 +26,7 @@ function mapBoardPost(board, row) {
   return post;
 }
 
-// 자유게시판 첫 페이지의 인기글도 10개에 포함하며 이후 페이지에서는 중복 없이 이어서 조회한다.
+// 인기글을 별도로 뽑고 일반 목록의 정렬과 페이지 계산은 전체 글을 기준으로 한다.
 async function getBoardList(board, query) {
   const { table, images, foreignKey } = boards[board];
   const page = Math.min(
@@ -77,11 +77,11 @@ async function getBoardList(board, query) {
       }
     ), ordinary AS (
       SELECT id, row_number() OVER (ORDER BY ${order}) AS position
-      FROM matching WHERE id NOT IN (SELECT id FROM popular)
+      FROM matching
     ), picked AS (
       SELECT id, position, false AS featured FROM ordinary ORDER BY position
-      LIMIT (${PAGE_SIZE} - CASE WHEN $1::int = 1 THEN (SELECT count(*) FROM popular) ELSE 0 END)
-      OFFSET GREATEST(0, ($1::int - 1) * ${PAGE_SIZE} - (SELECT count(*) FROM popular))
+      LIMIT ${PAGE_SIZE}
+      OFFSET (($1::int - 1) * ${PAGE_SIZE})
     ), visible AS (
       SELECT * FROM picked
       ${page === 1 && showPopular ? "UNION ALL SELECT id, position, true FROM popular" : ""}

@@ -700,6 +700,17 @@
   width: min(72%, 350px);
   justify-self: start;
 }
+.board-popular {
+  margin-block-end: 8px;
+}
+
+.board-popular h2 {
+  padding: 6px 8px;
+  color: var(--mapl-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
 .board-skeleton .board-row:nth-child(even) .board-skeleton-cell:nth-child(2) {
   width: min(52%, 270px);
 }
