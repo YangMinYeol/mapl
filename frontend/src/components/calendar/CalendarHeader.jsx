@@ -16,7 +16,7 @@ export default function CalendarHeader({
 }) {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const dropdownButtonRef = useRef(null);
-  const yearMonth = format(currentDate, "yyyy년 MM월");
+  const yearMonth = format(currentDate, "yyyy년 M월");
 
   // 드롭다운 달력 열기/닫기
   function toggleCalendarDropdown() {

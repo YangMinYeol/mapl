@@ -21,7 +21,13 @@ function getMemoTagClass(tag, isStart, isEnd) {
     .join(" ");
 }
 
-export default function MemoTag({ tag, date, onClick }) {
+export default function MemoTag({
+  tag,
+  date,
+  onClick,
+  rangeActive,
+  onRangeChange,
+}) {
   const day = formatDateYYYYMMDD(date);
   const isStart = tag.startDate && day === formatDateYYYYMMDD(tag.startDate);
   const isEnd = tag.endDate && day === formatDateYYYYMMDD(tag.endDate);
@@ -37,6 +43,7 @@ export default function MemoTag({ tag, date, onClick }) {
   };
 
   const editable = tag.type === TAG_TYPE.DAILY || tag.type === TAG_TYPE.RANGE;
+  const range = tag.type === TAG_TYPE.RANGE;
   const Tag = editable ? "button" : "div";
   const memoTag = (
     <Tag
@@ -49,13 +56,18 @@ export default function MemoTag({ tag, date, onClick }) {
           : undefined
       }
       data-palette-color={tag?.colorId != null || undefined}
+      data-range-active={rangeActive || undefined}
       className={`block w-auto max-w-full text-left px-1 h-5 truncate ${getMemoTagClass(tag, isStart, isEnd)} ${
-        tag && "hover:cursor-pointer hover:font-bold"
+        tag && "hover:cursor-pointer"
       }`}
       style={
         tag ? { backgroundColor: tag.colorHex, "--tag-ink": tag.colorHex } : {}
       }
       onClick={handleClick}
+      onPointerEnter={range ? () => onRangeChange(tag.id) : undefined}
+      onPointerLeave={range ? () => onRangeChange(null) : undefined}
+      onFocus={range ? () => onRangeChange(tag.id) : undefined}
+      onBlur={range ? () => onRangeChange(null) : undefined}
     >
       {shouldShow &&
         (editable && tag.isLinked ? (

@@ -1103,6 +1103,15 @@
     opacity: 1;
   }
 }
+
+.date-cell[data-outside-month] .date-label,
+.date-cell[data-outside-month] .calendar-tag-slots {
+  opacity: 0.72;
+}
+
+.date-cell [data-range-active] {
+  filter: brightness(0.91);
+}
 @media (max-width: 420px) {
   .calendar-header-left > div {
     --mode-width: 46px;

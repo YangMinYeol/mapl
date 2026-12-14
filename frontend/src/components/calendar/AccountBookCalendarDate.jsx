@@ -4,7 +4,7 @@ import {
   ACCOUNTBOOK_MODAL_MODE,
   ACCOUNT_TYPE,
 } from "../../util/accountBookUtil";
-import { getWeekDates, handleDateClick } from "../../util/calendarUtil";
+import { getWeekDates } from "../../util/calendarUtil";
 import AccountBookModal from "../account-book/AccountBookModal";
 import AccountBookTag from "./AccountBookTag";
 import CalendarDate from "./CalendarDate";
@@ -17,10 +17,9 @@ export default function AccountBookCalendarDate({
   calendarDatas,
   loadDashboardDatas,
   loadCalendarDatas,
-  periods,
   tagMaxCount,
   onTagCapacityChange,
-  setSelectedPeriod,
+  onMoreClick,
 }) {
   const weeks = getWeekDates(currentDate);
   const [selectedItem, setSelectedItem] = useState(null);
@@ -49,9 +48,8 @@ export default function AccountBookCalendarDate({
       tagMap={tagMap}
       tagMaxCount={tagMaxCount}
       onTagCapacityChange={onTagCapacityChange}
-      onDateClick={(date) =>
-        handleDateClick(date, setSelectedDate, setSelectedPeriod, periods)
-      }
+      onDateClick={setSelectedDate}
+      onMoreClick={onMoreClick}
       onTagClick={handleTagClick}
       TagComponent={AccountBookTag}
       ModalComponent={AccountBookModal}

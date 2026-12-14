@@ -2,7 +2,7 @@ import { useState } from "react";
 import { LINKED_MEMO } from "../../constants/messages";
 import { TAG_TYPE } from "../../constants/tag";
 import { useModal } from "../../context/ModalContext";
-import { getWeekDates, handleDateClick } from "../../util/calendarUtil";
+import { getWeekDates } from "../../util/calendarUtil";
 import { buildMemoLevelMap } from "../../util/memoTagUtil";
 import { MEMO_MODAL_MODE } from "../../util/memoUtil";
 import MemoModal from "../memo/MemoModal";
@@ -20,7 +20,7 @@ export default function MemoCalendarDate({
   periods,
   tagMaxCount,
   onTagCapacityChange,
-  setSelectedPeriod,
+  onMoreClick,
 }) {
   const weeks = getWeekDates(currentDate);
   const [selectedItem, setSelectedItem] = useState(null);
@@ -52,9 +52,8 @@ export default function MemoCalendarDate({
       tagMap={tagMap}
       tagMaxCount={tagMaxCount}
       onTagCapacityChange={onTagCapacityChange}
-      onDateClick={(date) =>
-        handleDateClick(date, setSelectedDate, setSelectedPeriod, periods)
-      }
+      onDateClick={setSelectedDate}
+      onMoreClick={onMoreClick}
       onTagClick={handleTagClick}
       TagComponent={MemoTag}
       ModalComponent={MemoModal}
