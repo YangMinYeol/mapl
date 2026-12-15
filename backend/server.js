@@ -11,6 +11,7 @@ const accountBookRoute = require("./route/accountBookRoute");
 const accountBookCategoryRoute = require("./route/accountBookCategoryRoute");
 const assetRoute = require("./route/assetRoute");
 const socialRoutes = require("./route/socialRoute");
+const holidayRoute = require("./route/holidayRoute");
 const cookieParser = require("cookie-parser");
 const path = require("path");
 
@@ -74,6 +75,7 @@ app.use("/api/account-book", accountBookRoute);
 app.use("/api/account-book-category", accountBookCategoryRoute);
 app.use("/api/asset", assetRoute);
 app.use("/api/social", socialRoutes(authOrigins));
+app.use("/api/holidays", holidayRoute);
 
 // 업로드 이미지 설정
 app.use("/uploads", express.static(path.join(__dirname, "..", "uploads")));

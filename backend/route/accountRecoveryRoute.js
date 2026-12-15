@@ -289,6 +289,7 @@ router.post("/reset", async (req, res, next) => {
     if (!valid.rows.length)
       return res.status(400).json({ message: invalidLink });
     const passwordHash = await bcrypt.hash(password, 10);
+    // 해시를 만드는 동안 같은 링크가 쓰일 수 있어 토큰을 삭제한 요청만 비밀번호와 세션 버전을 바꾼다.
     const { rows } = await db.query(
       `WITH owner AS (
          SELECT u.id FROM users u JOIN account_recovery_token t ON t.user_id = u.id

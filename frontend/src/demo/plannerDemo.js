@@ -323,6 +323,7 @@ function readDemoStorage(profile) {
   }
 }
 
+// 사용자가 지운 예시가 되살아나지 않도록 기록이 비어 있어도 이미 채운 달은 건너뛴다.
 export function loadPlannerDemo(raw, profile = null) {
   const seed = profile ? seedPublicDemo(profile) : seedDemo();
   if (raw === undefined) raw = readDemoStorage(profile);
@@ -355,6 +356,7 @@ export function loadPlannerDemo(raw, profile = null) {
       const transactions = seed.transactions
         .filter((record) => missingMonths.has(record.occurredAt.slice(0, 7)))
         .map((record) => {
+          // 예시에 쓰인 카테고리를 삭제했다면 같은 수입·지출 유형의 기본 항목으로 옮긴다.
           const category =
             categories.find((entry) => entry.id === record.categoryId) ??
             categories.find(

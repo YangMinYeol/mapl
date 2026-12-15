@@ -44,6 +44,8 @@ export default function CalendarDate({
 
   useLayoutEffect(() => {
     const area = firstTagArea.current;
+
+    // 칸마다 높이가 조금씩 달라 가장 낮은 칸을 기준으로 잡아야 기간 메모가 같은 줄에 이어진다.
     function measureCapacity() {
       const styles = getComputedStyle(area);
       const row = parseFloat(styles.getPropertyValue("--calendar-tag-height"));
@@ -54,6 +56,7 @@ export default function CalendarDate({
           (cell) => cell.getBoundingClientRect().height,
         ),
       );
+      // 마지막 태그 아래에는 간격이 필요 없어 높이에 간격 한 번을 더한다.
       onTagCapacityChange(
         Math.max(1, Math.floor((height + gap) / (row + gap))),
       );
