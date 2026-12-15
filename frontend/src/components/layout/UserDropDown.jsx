@@ -14,7 +14,6 @@ export default function UserDropDown({ user, handleLogout, isDemo = false }) {
   const container = useRef(null);
   const trigger = useRef(null);
   const isBoardPage = Boolean(useMatch("/board"));
-  const onMemberPage = useMatch("/user/*");
   const onDemoCategory = useMatch("/demo/categories");
   const navigate = useNavigate();
   const location = useLocation();
@@ -51,6 +50,22 @@ export default function UserDropDown({ user, handleLogout, isDemo = false }) {
       aria-label="주 메뉴"
       className="flex min-w-0 items-center gap-2 whitespace-nowrap"
     >
+      {(!isDemo || onDemoCategory || isBoardPage) && (
+        <Link
+          to={isDemo ? "/demo" : "/"}
+          className="shrink-0 rounded-md px-2 py-1 hover:bg-mapl-on-ink/10 focus-visible:outline-2 focus-visible:outline-offset-2"
+        >
+          달력
+        </Link>
+      )}
+      {(!isDemo || !isBoardPage) && (
+        <Link
+          to={isDemo ? "/board?from=demo" : "/board"}
+          className="shrink-0 rounded-md px-2 py-1 hover:bg-mapl-on-ink/10 focus-visible:outline-2 focus-visible:outline-offset-2"
+        >
+          게시판
+        </Link>
+      )}
       <div
         ref={container}
         className="relative min-w-0"
@@ -115,28 +130,6 @@ export default function UserDropDown({ user, handleLogout, isDemo = false }) {
           </div>
         )}
       </div>
-      {(onMemberPage || onDemoCategory) && (
-        <Link
-          to={isDemo ? "/demo" : "/"}
-          className="shrink-0 rounded-md px-2 py-1 hover:bg-mapl-on-ink/10 focus-visible:outline-2 focus-visible:outline-offset-2"
-        >
-          달력
-        </Link>
-      )}
-      <Link
-        to={
-          isBoardPage
-            ? isDemo
-              ? "/demo"
-              : "/"
-            : isDemo
-              ? "/board?from=demo"
-              : "/board"
-        }
-        className="shrink-0 rounded-md px-2 py-1 hover:bg-mapl-on-ink/10 focus-visible:outline-2 focus-visible:outline-offset-2"
-      >
-        {isBoardPage ? "달력" : "게시판"}
-      </Link>
     </nav>
   );
 }

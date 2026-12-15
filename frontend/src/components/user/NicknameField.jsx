@@ -4,6 +4,7 @@ import { LoadError } from "../common/LoadFeedback";
 import { useDelayedBusy } from "../../hooks/useDelayedBusy";
 import { getNickname, updateNickname } from "../../api/user";
 import { UserContext } from "../../context/UserContext";
+import { useModal } from "../../context/ModalContext";
 import {
   NICKNAME_ERROR,
   NICKNAME_MAX_LENGTH,
@@ -12,6 +13,7 @@ import {
 
 export default function NicknameField({ verification, onRecheck }) {
   const { user, setUser } = useContext(UserContext);
+  const { notify } = useModal();
   const [savedNickname, setSavedNickname] = useState(user.nickname ?? null);
   const [nickname, setNickname] = useState(user.nickname ?? "");
   const [lookupAttempt, setLookupAttempt] = useState(0);
@@ -20,7 +22,6 @@ export default function NicknameField({ verification, onRecheck }) {
   const edited = useRef(false);
   const showPlaceholder = useDelayedBusy(reading && savedNickname === null);
   const [error, setError] = useState("");
-  const [saved, setSaved] = useState(false);
   const [pending, setPending] = useState(false);
   const saving = useRef(false);
 
@@ -60,7 +61,7 @@ export default function NicknameField({ verification, onRecheck }) {
       setSavedNickname(result.nickname);
       setNickname(result.nickname);
       setError("");
-      setSaved(true);
+      notify("닉네임을 저장했어요.", "success");
     } catch (failure) {
       if (failure.type === "PROFILE_VERIFICATION_REQUIRED") {
         onRecheck?.();
@@ -106,7 +107,6 @@ export default function NicknameField({ verification, onRecheck }) {
             edited.current = true;
             setNickname(event.target.value);
             setError("");
-            setSaved(false);
           }}
         />
         <BusyButton
@@ -129,7 +129,6 @@ export default function NicknameField({ verification, onRecheck }) {
           {error}
         </p>
       )}
-      {saved && <p role="status">닉네임을 저장했어요.</p>}
     </div>
   );
 }
