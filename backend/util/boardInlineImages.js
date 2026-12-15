@@ -1,5 +1,6 @@
 class BoardImageError extends Error {}
 
+// 본문에서 이미지를 옮길 수 있으므로 업로드 순서로 ID와 파일을 짝지은 뒤 본문 속 ID를 주소로 바꾼다.
 function resolveBoardImages(content, ids, files) {
   const imagePattern = /!\[(?:\\.|[^\]\\])*\]\((?:<[^>]+>|[^\s)]+)\)/g;
   const body = typeof content === "string" ? content : "";

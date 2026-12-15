@@ -175,6 +175,7 @@ module.exports = function socialRoutes(allowedOrigins) {
     }
   });
 
+  // 로그인을 시작한 탭이 보관한 검증값과 대조한 뒤 일회용 교환권으로 세션을 발급한다.
   router.post("/exchange", async (req, res) => {
     const origin = req.get("Origin");
     const { ticket, verifier, nickname } = req.body ?? {};
@@ -221,6 +222,7 @@ module.exports = function socialRoutes(allowedOrigins) {
         const normalizedNickname = readNickname(nickname);
         const nicknameError = getNicknameError(normalizedNickname);
         if (nickname === undefined || nicknameError) {
+          // 닉네임 입력 후 같은 교환권으로 가입을 마칠 수 있도록 잠금만 해제한다.
           await client.query("ROLLBACK");
           if (nickname === undefined) return res.json({ needsNickname: true });
           return res.status(400).json({ message: nicknameError });

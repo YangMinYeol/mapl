@@ -334,6 +334,7 @@ export default function BoardPage() {
 
     const controller = new AbortController();
     const requests = new Map();
+    // 인기글이 일반 목록에도 나올 수 있어 같은 글의 댓글 요청은 한 번만 보낸다.
     for (const { id } of [...(data.popular ?? []), ...data.posts]) {
       if (requests.has(id)) continue;
       requests.set(

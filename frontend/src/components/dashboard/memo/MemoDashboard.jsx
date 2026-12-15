@@ -42,6 +42,7 @@ export default function MemoDashboard({
   );
   const { openConfirm } = useModal();
 
+  // 완료·미루기를 먼저 화면에 반영하고, 저장에 성공하면 새 목록을 받을 때까지만 유지한다.
   function previewChange(memo, action) {
     const affected = displayedMemos.filter((item) =>
       action === "complete" && memo.isLinked
@@ -58,6 +59,7 @@ export default function MemoDashboard({
         );
         for (const item of affected) {
           if (rollback) {
+            // 다른 메모의 변경은 그대로 두고 이번 요청에 포함된 항목만 복원한다.
             const previous = memoPreviews.get(item.id);
             if (previous) next.set(item.id, previous);
             else next.delete(item.id);
