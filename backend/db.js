@@ -13,6 +13,11 @@ const pool = new Pool({
   },
 });
 
+// 대기 중인 연결이 끊기면 풀에서 해당 연결을 제거한다.
+pool.on("error", (error) => {
+  console.error("PostgreSQL 유휴 연결 오류:", error.code ?? error.name);
+});
+
 // 연결 테스트 (옵션)
 pool
   .connect()
