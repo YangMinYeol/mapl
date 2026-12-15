@@ -48,6 +48,22 @@
 .site-header-demo [aria-current="page"] {
   background: var(--mapl-ink-hover);
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .mapl-user-menu {
+    animation: site-user-menu-open var(--mapl-motion-fast);
+  }
+}
+
+@keyframes site-user-menu-open {
+  from {
+    clip-path: inset(0 -24px 100%);
+  }
+  to {
+    clip-path: inset(0 -24px -24px);
+  }
+}
+
 .site-header[data-demo] .site-header-inner {
   display: grid;
   grid-template-columns: 1fr auto 1fr;

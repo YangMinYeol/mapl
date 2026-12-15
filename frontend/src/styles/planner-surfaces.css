@@ -236,8 +236,7 @@
     animation: planner-dialog-in var(--mapl-motion-fast);
   }
   .planner-month-picker,
-  .record-date-popup,
-  .mapl-user-menu {
+  .record-date-popup {
     animation: planner-surface-in var(--mapl-motion-fast);
   }
   .planner-tag-tooltip {
