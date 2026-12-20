@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { LINKED_MEMO } from "../../constants/messages";
-import { TAG_TYPE } from "../../constants/tag";
 import { useModal } from "../../context/ModalContext";
 import { getWeekDates } from "../../util/calendarUtil";
 import { buildMemoLevelMap } from "../../util/memoTagUtil";
@@ -27,10 +26,10 @@ export default function MemoCalendarDate({
   const [isModalOpen, setIsModalOpen] = useState(false);
   const { openConfirm } = useModal();
 
-  const tagMap = buildMemoLevelMap(weeks, calendarDatas, tagMaxCount, holidays);
+  const tagMap = buildMemoLevelMap(weeks, calendarDatas, tagMaxCount);
 
   function handleTagClick(memo) {
-    if (memo.type === TAG_TYPE.HOLIDAY || !periods.length) return;
+    if (!periods.length) return;
 
     if (memo.isLinked) {
       openConfirm(LINKED_MEMO.TITLE, LINKED_MEMO.EDIT_CONFIRM, () => {

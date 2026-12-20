@@ -1,7 +1,31 @@
+import { getHolidayNames } from "../../util/calendarTagUtil";
 import { format, isSameMonth, isToday } from "date-fns";
 import { useLayoutEffect, useRef, useState } from "react";
 import { TAG_TYPE } from "../../constants/tag";
 import { getDateKey, getDateTextColor } from "../../util/calendarUtil";
+import Tooltip from "../common/Tooltip";
+
+function HolidayLabel({ name, children }) {
+  const label = useRef(null);
+  const [clipped, setClipped] = useState(false);
+
+  useLayoutEffect(() => {
+    if (!name) return;
+    const text = label.current.querySelector(".date-holiday");
+    const measure = () => setClipped(text.scrollWidth > text.clientWidth);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(text);
+    return () => observer.disconnect();
+  }, [name]);
+
+  if (!name) return children;
+  return (
+    <div ref={label}>
+      <Tooltip content={clipped ? name : null}>{children}</Tooltip>
+    </div>
+  );
+}
 
 export default function CalendarDate({
   weeks,
@@ -20,6 +44,7 @@ export default function CalendarDate({
   isModalOpen,
   closeModal,
 }) {
+  const holidayNames = getHolidayNames(holidays);
   const gridRef = useRef(null);
   const firstTagArea = useRef(null);
   const [activeRange, setActiveRange] = useState(null);
@@ -78,6 +103,7 @@ export default function CalendarDate({
         <div key={weekIndex} className="grid grid-cols-7">
           {week.map((date, dateIndex) => {
             const key = getDateKey(date);
+            const holiday = holidayNames[key];
             const selected = key === selectedDate;
             const tags = tagMap[key] ?? new Array(tagMaxCount).fill(null);
 
@@ -95,19 +121,32 @@ export default function CalendarDate({
                 }`}
                 onClick={() => onDateClick(date)}
               >
-                <button
-                  type="button"
-                  aria-label={format(date, "yyyy년 M월 d일")}
-                  aria-pressed={selected}
-                  aria-current={isToday(date) ? "date" : undefined}
-                  className={`flex items-center justify-center rounded-full w-[24px] h-[24px] date-label hover:cursor-default ${getDateTextColor(
-                    date,
-                    currentDate,
-                    holidays,
-                  )}`}
-                >
-                  {format(date, "d")}
-                </button>
+                <HolidayLabel name={holiday}>
+                  <button
+                    type="button"
+                    aria-label={[format(date, "yyyy년 M월 d일"), holiday]
+                      .filter(Boolean)
+                      .join(" ")}
+                    onClick={
+                      holiday
+                        ? (event) =>
+                            event.currentTarget.focus({ preventScroll: true })
+                        : undefined
+                    }
+                    aria-pressed={selected}
+                    aria-current={isToday(date) ? "date" : undefined}
+                    className={`flex items-center date-label hover:cursor-default ${getDateTextColor(
+                      date,
+                      currentDate,
+                      Boolean(holiday),
+                    )}`}
+                  >
+                    <span className="date-number">{format(date, "d")}</span>
+                    {holiday && (
+                      <span className="date-holiday truncate">{holiday}</span>
+                    )}
+                  </button>
+                </HolidayLabel>
 
                 <div
                   className="calendar-tag-area"
