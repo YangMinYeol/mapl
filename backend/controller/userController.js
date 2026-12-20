@@ -110,7 +110,7 @@ async function login(req, res) {
     if (
       !isPasswordValid ||
       user.role === "author" ||
-      (user.role === "demo" && !["test1", "test2"].includes(userId))
+      (user.role === "demo" && !["test1", "test2", "mapldemo"].includes(userId))
     ) {
       const seconds = recordFailure(key);
       if (seconds) return loginWait(res, seconds);
