@@ -253,23 +253,23 @@ export default function LoginPage() {
         {import.meta.env.VITE_PUBLIC_DEMO_ACCOUNTS === "true" && (
           <details className="login-demo-accounts">
             <summary>공개 시연 계정</summary>
-            <p>
-              아이디와 비밀번호는 같아요. 계정을 선택하면 로그인 칸을 채워요.
-            </p>
-            {Object.entries(publicDemoProfiles).map(([id, { nickname }]) => (
-              <button
-                key={id}
-                type="button"
-                className="mapl-button mapl-button-outline"
-                disabled={isSubmitting || isStartingSocial}
-                onClick={() => {
-                  setUserId(id);
-                  setPassword(id);
-                }}
-              >
-                {nickname} <code>{id}</code>
-              </button>
-            ))}
+            <p>계정을 선택하면 아이디와 비밀번호를 채워요.</p>
+            {Object.entries(publicDemoProfiles).map(
+              ([id, { nickname, password }]) => (
+                <button
+                  key={id}
+                  type="button"
+                  className="mapl-button mapl-button-outline"
+                  disabled={isSubmitting || isStartingSocial}
+                  onClick={() => {
+                    setUserId(id);
+                    setPassword(password ?? id);
+                  }}
+                >
+                  {nickname} <code>{id}</code>
+                </button>
+              ),
+            )}
           </details>
         )}
       </section>

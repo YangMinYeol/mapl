@@ -258,6 +258,49 @@ function seedPublicDemo(profile, today = new Date()) {
     );
   }
 
+  if (profile === "mapldemo") {
+    for (const year of [2026, 2027]) {
+      for (let index = 0; index < 12; index++) {
+        const month = `${year}-${String(index + 1).padStart(2, "0")}`;
+        const variant = (year - 2026) * 12 + index;
+        seededMonths.push(month);
+        addMemo(periods[1], 3, month + "-01", 4, month);
+        addMemo(phrases[variant % phrases.length], 1, month + "-08", 2, month);
+        addMemo(
+          phrases[(variant + 3) % phrases.length],
+          1,
+          month + "-19",
+          3,
+          month,
+        );
+        for (const [day, category] of [
+          [5, 5],
+          [12, variant % 5],
+          [22, (variant + 2) % 5],
+        ]) {
+          const [, type, labels, amount] = entries[category];
+          transactions.push(
+            ledgerRecord(
+              {
+                type,
+                categoryId: categories[category].id,
+                content: labels[variant % labels.length],
+                amount,
+                occurredAt: `${month}-${String(day).padStart(2, "0")}`,
+                hasTime: false,
+              },
+              nextId++,
+              "sample",
+              categories,
+            ),
+          );
+        }
+      }
+      addMemo(periods[2], 4, `${year}-01-01`, 5);
+    }
+    return { memos, transactions, nextId, seededMonths, categories };
+  }
+
   for (let offset = -5; offset <= 0; offset++) {
     const date = addMonths(startOfMonth(today), offset);
     const month = formatDateYYYYMMDD(date).slice(0, 7);
