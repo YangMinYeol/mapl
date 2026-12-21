@@ -11,9 +11,10 @@ export default function Tooltip({
   const id = useId();
   const anchor = useRef(null);
   const popup = useRef(null);
+  const touch = useRef(false);
   const [visible, setVisible] = useState(false);
   useLayoutEffect(() => {
-    if (!visible) return;
+    if (!visible || !content) return;
     function position() {
       const rect = anchor.current.getBoundingClientRect();
       const tip = popup.current;
@@ -40,7 +41,7 @@ export default function Tooltip({
       window.removeEventListener("scroll", position, true);
     };
   }, [visible, content]);
-  const describedBy = visible ? id : undefined;
+  const describedBy = visible && content ? id : undefined;
   return (
     <div
       ref={anchor}
@@ -48,7 +49,18 @@ export default function Tooltip({
       tabIndex={focusable ? 0 : undefined}
       aria-describedby={focusable ? describedBy : undefined}
       onMouseEnter={() => setVisible(true)}
-      onMouseLeave={() => setVisible(false)}
+      onPointerEnter={(event) => {
+        touch.current = event.pointerType === "touch";
+      }}
+      onMouseLeave={(event) => {
+        // 터치 직후 발생하는 마우스 이탈은 무시하고 포커스가 이동할 때 닫는다.
+        if (
+          touch.current &&
+          event.currentTarget.contains(document.activeElement)
+        )
+          return;
+        setVisible(false);
+      }}
       onFocus={() => setVisible(true)}
       onBlur={() => setVisible(false)}
       onKeyDown={(event) => {
@@ -69,6 +81,7 @@ export default function Tooltip({
         children
       )}
       {visible &&
+        content &&
         createPortal(
           <div
             ref={popup}

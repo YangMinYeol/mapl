@@ -1,17 +1,12 @@
 import { TAG_TYPE } from "../constants/tag.js";
 import { formatDateYYYYMMDD } from "./dateUtil.js";
 import { separateDailyAndRangeMemos, sortMemos } from "./memoUtil.js";
-import {
-  addHolidayTags,
-  createCalendarTagMap,
-  fitCalendarTags,
-} from "./calendarTagUtil.js";
+import { createCalendarTagMap, fitCalendarTags } from "./calendarTagUtil.js";
 
-// 기간 메모의 줄을 먼저 확보하고 날짜별 빈 줄에 공휴일, 종일 메모, 시간 지정 메모를 배치한다.
-export function buildMemoLevelMap(weeks, calendarDatas, tagMaxCount, holidays) {
+// 기간 메모의 줄을 먼저 확보하고 날짜별 빈 줄에 종일 메모, 시간 지정 메모를 배치한다.
+export function buildMemoLevelMap(weeks, calendarDatas, tagMaxCount) {
   const tagsByDate = createCalendarTagMap(weeks);
   const { dailyMemos, rangeMemos } = separateDailyAndRangeMemos(calendarDatas);
-  addHolidayTags(dailyMemos, holidays);
   placeRangeMemosInLevels(tagsByDate, rangeMemos);
 
   for (const [date, tags] of Object.entries(tagsByDate)) {
@@ -23,7 +18,7 @@ export function buildMemoLevelMap(weeks, calendarDatas, tagMaxCount, holidays) {
       tags[level] = {
         ...memo,
         level,
-        type: memo.type === TAG_TYPE.HOLIDAY ? memo.type : TAG_TYPE.DAILY,
+        type: TAG_TYPE.DAILY,
       };
     }
   }

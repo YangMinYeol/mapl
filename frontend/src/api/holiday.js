@@ -2,10 +2,16 @@ const API_URL = import.meta.env.VITE_API_URL;
 
 // 단일 월 공휴일 요청
 export const fetchHolidays = async (year, month) => {
-  const url = `${API_URL}/api/holidays?year=${year}&month=${month}`;
+  const path = `/api/holidays?year=${year}&month=${month}`;
 
   try {
-    const response = await fetch(url);
+    let response = await fetch(API_URL + path);
+    // 로컬 서버에 공휴일 키가 없을 때만 연월로 공개 데이터를 조회한다.
+    if (import.meta.env.DEV && response.status === 503) {
+      response = await fetch("https://mapl.onrender.com" + path, {
+        credentials: "omit",
+      });
+    }
     if (!response.ok) return [];
     return await response.json();
   } catch (error) {

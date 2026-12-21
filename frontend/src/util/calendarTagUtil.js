@@ -9,17 +9,20 @@ export function createCalendarTagMap(weeks) {
   return tagsByDate;
 }
 
-export function addHolidayTags(tagsByDate, holidays) {
-  for (const holiday of holidays) {
-    const date = formatHolidayDate(holiday.locdate);
-    tagsByDate[date] ??= [];
-    tagsByDate[date].push({
-      id: `holiday-${holiday.locdate}-${holiday.seq}`,
-      content: holiday.dateName,
-      colorHex: "var(--mapl-holiday)",
-      type: TAG_TYPE.HOLIDAY,
-    });
+export function getHolidayNames(holidays = []) {
+  const names = {};
+  for (const { locdate, dateName, isHoliday } of holidays) {
+    if (!locdate || !dateName || isHoliday === "N") continue;
+    const key = formatHolidayDate(locdate);
+    names[key] ??= new Set();
+    names[key].add(dateName);
   }
+  return Object.fromEntries(
+    Object.entries(names).map(([key, values]) => [
+      key,
+      [...values].join(" · "),
+    ]),
+  );
 }
 
 // 기간 메모의 빈 줄은 유지한다. 넘칠 때만 마지막 줄을 +N으로 바꾸고 그 자리에 있던 태그도 센다.

@@ -1,4 +1,3 @@
-import { TAG_TYPE } from "../constants/tag.js";
 import { formatDateYYYYMMDD } from "./dateUtil.js";
 
 export function canPostponeMemo(memo, periodName) {
@@ -43,9 +42,6 @@ export function dailyMemoObjectToArray(dailyMemosObj) {
 export function sortMemos(memos, isDaily) {
   return memos.sort((a, b) => {
     if (isDaily) {
-      if (a.type === TAG_TYPE.HOLIDAY && b.type !== TAG_TYPE.HOLIDAY) return -1;
-      if (a.type !== TAG_TYPE.HOLIDAY && b.type === TAG_TYPE.HOLIDAY) return 1;
-
       if (a.allday && !b.allday) return -1;
       if (!a.allday && b.allday) return 1;
     } else {
