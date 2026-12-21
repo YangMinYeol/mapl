@@ -25,12 +25,7 @@ export default function AccountBookCalendarDate({
   const [selectedItem, setSelectedItem] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  const tagMap = generateAccountBookTagMap(
-    weeks,
-    calendarDatas,
-    holidays,
-    tagMaxCount,
-  );
+  const tagMap = generateAccountBookTagMap(weeks, calendarDatas, tagMaxCount);
 
   function handleTagClick(tag) {
     const type = tag.type;
